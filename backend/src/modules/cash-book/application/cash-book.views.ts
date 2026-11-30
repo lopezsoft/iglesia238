@@ -12,8 +12,10 @@ export interface CashFundOptionView {
 export interface CashAccountOptionView {
   readonly id: number;
   readonly code: string;
+  readonly legacyCode: string | null;
   readonly name: string;
   readonly nature: 'INCOME' | 'EXPENSE';
+  readonly defaultFundId: number | null;
 }
 
 export interface CashBookOptionsView {
@@ -45,6 +47,42 @@ export interface CashBookRowView {
   readonly status: CashRowStatus;
   readonly relatedVoucherCode: string | null;
   readonly reversalBlock: ReversalBlock | null;
+}
+
+export interface UnifiedCashBookRowView {
+  readonly id: number;
+  readonly postedOn: string;
+  readonly voucherCode: string;
+  readonly fundId: number;
+  readonly fundName: string;
+  readonly accountCode: string;
+  readonly accountLegacyCode: string | null;
+  readonly accountName: string;
+  readonly description: string;
+  readonly direction: DirectionValue;
+  readonly amount: number;
+  readonly balance: number;
+  readonly status: CashRowStatus;
+  readonly relatedVoucherCode: string | null;
+}
+
+export interface UnifiedCashBookViewResult {
+  readonly year: number;
+  readonly month: number | null;
+  readonly from: string;
+  readonly to: string;
+  readonly fundId: number | null;
+  readonly fundName: string;
+  readonly opening: number;
+  readonly income: number;
+  readonly expense: number;
+  readonly closing: number;
+  readonly inCount: number;
+  readonly outCount: number;
+  readonly rows: readonly UnifiedCashBookRowView[];
+  readonly totalRows: number;
+  readonly page: number;
+  readonly pageSize: number;
 }
 
 export interface PendingConsolidationView {

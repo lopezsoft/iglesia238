@@ -67,4 +67,36 @@ export class HttpTitheSettlementsRepository extends TitheSettlementsRepository {
       })
       .pipe(map((response) => toExportedFile(response, `acta-liquidacion-${settlementId}.pdf`)));
   }
+
+  override voucherPdf(settlementId: number): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`${BASE}/${settlementId}/voucher.pdf`), {
+        headers: { Accept: 'application/pdf' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `comprobante-diezmo-${settlementId}.pdf`)));
+  }
+
+  override annualPdf(year: number): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`${BASE}/annual.pdf`), {
+        params: new HttpParams().set('year', year),
+        headers: { Accept: 'application/pdf' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `liquidacion-diezmos-${year}.pdf`)));
+  }
+
+  override annualCsv(year: number): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`${BASE}/annual.csv`), {
+        params: new HttpParams().set('year', year),
+        headers: { Accept: 'text/csv' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `liquidacion-diezmos-${year}.csv`)));
+  }
 }

@@ -104,6 +104,20 @@ class FakeReportsRepository extends ReportsRepository {
     this.detailQueries.push(query);
     return this.failDetail ? throwError(() => this.failDetail) : of(new Blob(['csv']));
   }
+
+  accountsSummaryPdf(query: ReportQuery) {
+    return of({
+      blob: new Blob(['%PDF-']),
+      filename: `resumen-cuentas-${query.from}-a-${query.to}.pdf`,
+    });
+  }
+
+  accountsSummaryCsv(query: ReportQuery) {
+    return of({
+      blob: new Blob(['CSV']),
+      filename: `resumen-cuentas-${query.from}-a-${query.to}.csv`,
+    });
+  }
 }
 
 async function render(permissions?: Permission[], pending = { count: 0, amount: 0 }) {

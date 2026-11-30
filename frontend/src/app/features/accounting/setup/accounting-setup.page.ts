@@ -5,6 +5,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { userMessage } from '../../../core/errors/domain-error';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { CustomTooltipDirective } from '../../../shared/ui/custom-tooltip.directive';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent, LoadingComponent, ReadOnlyNoticeComponent } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
@@ -29,6 +30,7 @@ import { TitheRulesPanelComponent } from './components/tithe-rules-panel.compone
 import { TreasuryAccountFormDialogComponent } from './components/treasury-account-form-dialog.component';
 import { TreasuryAccountsPanelComponent } from './components/treasury-accounts-panel.component';
 import { TreasuryHandoverDialogComponent } from './components/treasury-handover-dialog.component';
+import { TreasuryProfileDialogComponent } from './components/treasury-profile-dialog.component';
 import {
   AccountRow,
   ContributionTypeRow,
@@ -67,6 +69,7 @@ interface Todo {
     AccountsTreeComponent,
     ContributionTypeFormDialogComponent,
     ContributionTypesTableComponent,
+    CustomTooltipDirective,
     DialogComponent,
     ErrorBannerComponent,
     FundFormDialogComponent,
@@ -89,6 +92,7 @@ interface Todo {
     TreasuryAccountFormDialogComponent,
     TreasuryAccountsPanelComponent,
     TreasuryHandoverDialogComponent,
+    TreasuryProfileDialogComponent,
   ],
   templateUrl: './accounting-setup.page.html',
   styleUrl: './accounting-setup.page.scss',
@@ -256,6 +260,9 @@ export class AccountingSetupPage {
   protected readonly pendingDelete = signal<PendingDelete | null>(null);
   protected readonly deleteOpen = signal(false);
   protected readonly deleting = signal(false);
+  protected readonly profileDialogOpen = signal(false);
+  protected readonly catalogDialogOpen = signal(false);
+  protected readonly applyingCatalog = signal(false);
 
   protected selectTab(id: string): void {
     const tab = TAB_IDS.find((candidate) => candidate === id);
@@ -433,6 +440,34 @@ export class AccountingSetupPage {
     this.flash.set(`Porcentaje del diezmo desde ${rule.effectiveFrom} guardado.`);
     this.titheRules.reload();
     this.overview.reload();
+  }
+
+  protected onProfileSaved(): void {
+    this.flash.set('Firmantes y membrete de tesorería actualizados.');
+  }
+
+  protected async applyStandardCatalog(): Promise<void> {
+    if (this.applyingCatalog()) {
+      return;
+    }
+    this.applyingCatalog.set(true);
+    this.actionError.set(null);
+    try {
+      const res = await firstValueFrom(this.repository.applyStandardTemplate());
+      this.catalogDialogOpen.set(false);
+      this.flash.set(
+        `Catálogo eclesiástico aplicado: ${res.createdFunds} fondos, ${res.createdAccounts} cuentas y ${res.createdContributionTypes} tipos de aporte creados.`,
+      );
+      this.overview.reload();
+      this.funds.reload();
+      this.accounts.reload();
+      this.types.reload();
+      this.openingMatrix.reload();
+    } catch (error) {
+      this.actionError.set(userMessage(error));
+    } finally {
+      this.applyingCatalog.set(false);
+    }
   }
 
   protected async toggleType(type: ContributionTypeRow): Promise<void> {

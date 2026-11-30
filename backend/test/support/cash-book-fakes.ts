@@ -16,6 +16,7 @@ import type {
   LineIndexEntry,
   NewTransaction,
   PendingContribution,
+  UnifiedLineFilter,
   VoucherRef,
 } from '../../src/modules/cash-book/application/cash-book.repository.js';
 import type {
@@ -130,6 +131,7 @@ export class InMemoryCashBook
       id: this.ids.account++,
       denominationId,
       code,
+      legacyCode: null,
       name: `Cuenta ${code}`,
       nature: 'EXPENSE' as const,
       isPostable: true,
@@ -452,6 +454,7 @@ export class InMemoryCashBook
 
   private toRecord(line: LineRow): CashLineRecord {
     const account = this.accounts.find((a) => a.id === line.accountId)!;
+    const fund = this.funds.find((f) => f.id === line.fundId);
     const reversal = this.lines.find((l) => l.reversalOfId === line.id);
     const original = this.lines.find((l) => l.id === line.reversalOfId);
     const dates = [
@@ -466,8 +469,10 @@ export class InMemoryCashBook
       postedOn: line.postedOn,
       accountId: line.accountId,
       accountCode: account.code,
+      accountLegacyCode: account.legacyCode ?? null,
       accountName: account.name,
       fundId: line.fundId,
+      fundName: fund?.name ?? 'Fondo',
       description: line.description,
       direction: line.direction,
       amount: line.amount,
@@ -492,10 +497,7 @@ export class InMemoryCashBook
         return (
           (!filter.direction || l.direction === filter.direction) &&
           (!filter.accountId || l.accountId === filter.accountId) &&
-          (!search ||
-            l.description.toLowerCase().includes(search) ||
-            account.code.startsWith(search) ||
-            account.name.toLowerCase().includes(search))
+          this.matchesSearch(l, account, search)
         );
       },
     );
@@ -505,6 +507,96 @@ export class InMemoryCashBook
         .map((l) => this.toRecord(l)),
       total: matching.length,
     });
+  }
+
+  unifiedLineIndex(
+    scope: TenantScope,
+    from: string,
+    to: string,
+    fundId?: number,
+  ): Promise<LineIndexEntry[]> {
+    return Promise.resolve(
+      this.lines
+        .filter(
+          (l) =>
+            this.sedeOf(scope)(l) &&
+            l.postedOn >= from &&
+            l.postedOn <= to &&
+            (!fundId || l.fundId === fundId),
+        )
+        .toSorted((a, b) => a.postedOn.localeCompare(b.postedOn) || a.id - b.id)
+        .map((l) => ({ id: l.id, direction: l.direction, amount: l.amount })),
+    );
+  }
+
+  unifiedOpeningBase(
+    scope: TenantScope,
+    year: number,
+    beforeDate: string,
+    fundId?: number,
+  ): Promise<{ yearOpening: number; movedBefore: number }> {
+    const sede = this.sedeOf(scope);
+    const yearOpening = this.openings
+      .filter(
+        (o) => sede(o) && o.year === year && (!fundId || o.fundId === fundId),
+      )
+      .reduce((sum, o) => sum + o.amount, 0);
+    const moved = this.lines
+      .filter(
+        (l) =>
+          sede(l) &&
+          (!fundId || l.fundId === fundId) &&
+          l.postedOn >= `${year}-01-01` &&
+          l.postedOn < beforeDate,
+      )
+      .reduce((sum, l) => sum + signedCents(l.direction, toCents(l.amount)), 0);
+    return Promise.resolve({ yearOpening, movedBefore: fromCents(moved) });
+  }
+
+  findUnifiedLines(
+    scope: TenantScope,
+    filter: UnifiedLineFilter,
+  ): Promise<{ rows: CashLineRecord[]; total: number }> {
+    const search = filter.search?.toLowerCase();
+    const matching = this.lines
+      .filter(
+        (l) =>
+          this.sedeOf(scope)(l) &&
+          l.postedOn >= filter.from &&
+          l.postedOn <= filter.to &&
+          (!filter.fundId || l.fundId === filter.fundId) &&
+          (!filter.direction || l.direction === filter.direction) &&
+          (!filter.accountId || l.accountId === filter.accountId),
+      )
+      .filter((l) => {
+        const account = this.accounts.find((a) => a.id === l.accountId)!;
+        return this.matchesSearch(l, account, search);
+      })
+      .toSorted((a, b) => a.postedOn.localeCompare(b.postedOn) || a.id - b.id);
+    return Promise.resolve({
+      rows: matching
+        .slice(filter.skip, filter.skip + filter.take)
+        .map((l) => this.toRecord(l)),
+      total: matching.length,
+    });
+  }
+
+  private matchesSearch(
+    line: LineRow,
+    account: CashAccountRecord,
+    search: string | undefined,
+  ): boolean {
+    if (!search) {
+      return true;
+    }
+    const voucher = this.voucherRef(line.voucherId);
+    return (
+      line.description.toLowerCase().includes(search) ||
+      account.code.startsWith(search) ||
+      (account.legacyCode?.toLowerCase().startsWith(search) ?? false) ||
+      account.name.toLowerCase().includes(search) ||
+      (voucher !== null && String(voucher.number).includes(search))
+    );
   }
 
   findLine(scope: TenantScope, id: number): Promise<CashLineRecord | null> {

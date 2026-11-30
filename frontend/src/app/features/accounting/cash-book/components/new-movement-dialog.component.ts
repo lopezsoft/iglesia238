@@ -17,7 +17,12 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { CashDirection } from '../../data/accounting.models';
-import { CashAccountOption, CashMovementReceipt, CashPeriodOption } from '../data/cash-book.models';
+import {
+  CashAccountOption,
+  CashFundOption,
+  CashMovementReceipt,
+  CashPeriodOption,
+} from '../data/cash-book.models';
 import { CashBookRepository } from '../data/cash-book.repository';
 
 const MAX_DESCRIPTION = 255;
@@ -75,6 +80,21 @@ const MAX_DESCRIPTION = 255;
             <span class="field__error">Selecciona la cuenta del movimiento.</span>
           }
         </div>
+        @if (activeFundOptions().length > 0) {
+          <div class="field">
+            <label for="new-movement-fund">Fondo *</label>
+            <app-searchable-select
+              selectId="new-movement-fund"
+              placeholder="Selecciona un fondo"
+              [options]="activeFundOptions()"
+              ariaDescribedBy="new-movement-fund-help"
+              formControlName="fundId"
+            />
+            <span id="new-movement-fund-help" class="field__hint">
+              {{ autoFundHint() ?? 'Al elegir una cuenta con fondo sugerido, se selecciona automáticamente.' }}
+            </span>
+          </div>
+        }
         <div class="field">
           <label for="new-movement-description">Descripción *</label>
           <input id="new-movement-description" class="input" type="text" maxlength="200" formControlName="description" placeholder="Ej.: Pago servicio de energía de octubre" />
@@ -119,6 +139,7 @@ export class NewMovementDialogComponent {
   readonly open = model(false);
   readonly fundId = input.required<number>();
   readonly fundName = input.required<string>();
+  readonly funds = input<readonly CashFundOption[]>([]);
   readonly period = input.required<CashPeriodOption>();
   readonly accounts = input.required<readonly CashAccountOption[]>();
   readonly today = input.required<string>();
@@ -128,11 +149,13 @@ export class NewMovementDialogComponent {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly autoFundHint = signal<string | null>(null);
 
   protected readonly form = this.fb.group({
     direction: this.fb.control<CashDirection>('OUT'),
     postedOn: ['', [Validators.required, (control: AbstractControl<string>) => this.insidePeriod(control)]],
     accountId: this.fb.control<number | null>(null, Validators.required),
+    fundId: this.fb.control<number | null>(null),
     description: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
     support: ['', Validators.maxLength(50)],
@@ -154,7 +177,15 @@ export class NewMovementDialogComponent {
     return this.accounts().filter((a) => a.nature === nature);
   });
   protected readonly accountSelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
-    this.accountOptions().map((a) => ({ value: a.id, label: `${a.code} · ${a.name}` })),
+    this.accountOptions().map((a) => ({
+      value: a.id,
+      label: a.legacyCode ? `${a.code} (${a.legacyCode}) · ${a.name}` : `${a.code} · ${a.name}`,
+    })),
+  );
+  protected readonly activeFundOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.funds()
+      .filter((f) => f.isActive || f.id === this.fundId())
+      .map((f) => ({ value: f.id, label: f.name })),
   );
 
   constructor() {
@@ -165,7 +196,13 @@ export class NewMovementDialogComponent {
     });
     this.form.controls.direction.valueChanges
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.form.controls.accountId.setValue(null));
+      .subscribe(() => {
+        this.form.controls.accountId.setValue(null);
+        this.autoFundHint.set(null);
+      });
+    this.form.controls.accountId.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((accountId) => this.applySuggestedFund(accountId));
   }
 
   protected async submit(): Promise<void> {
@@ -181,7 +218,7 @@ export class NewMovementDialogComponent {
     try {
       const receipt = await firstValueFrom(
         this.repository.record({
-          fundId: this.fundId(),
+          fundId: value.fundId ?? this.fundId(),
           direction: value.direction,
           accountId: value.accountId,
           postedOn: value.postedOn,
@@ -211,13 +248,33 @@ export class NewMovementDialogComponent {
     const { from, to } = this.period();
     const today = this.today();
     this.error.set(null);
+    this.autoFundHint.set(null);
     this.form.reset({
       direction: 'OUT',
       postedOn: today >= from && today <= to ? today : from,
       accountId: null,
+      fundId: this.fundId(),
       description: '',
       amount: null,
       support: '',
     });
+  }
+
+  private applySuggestedFund(accountId: number | null): void {
+    if (accountId === null) {
+      this.autoFundHint.set(null);
+      return;
+    }
+    const account = this.accounts().find((a) => a.id === accountId);
+    const suggestedId = account?.defaultFundId ?? null;
+    if (suggestedId !== null) {
+      const fund = this.funds().find((f) => f.id === suggestedId && f.isActive);
+      if (fund) {
+        this.form.controls.fundId.setValue(fund.id);
+        this.autoFundHint.set(`Fondo sugerido asignado automáticamente: ${fund.name}.`);
+        return;
+      }
+    }
+    this.autoFundHint.set(null);
   }
 }

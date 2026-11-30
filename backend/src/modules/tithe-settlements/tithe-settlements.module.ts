@@ -19,6 +19,7 @@ import { VoidTitheSettlementUseCase } from './application/void-tithe-settlement.
 import { PrismaTitheRuleReader } from './infrastructure/prisma-tithe-rule.reader.js';
 import { PrismaTitheSettlementReader } from './infrastructure/prisma-tithe-settlement.reader.js';
 import { PrismaTitheSettlementWriter } from './infrastructure/prisma-tithe-settlement.writer.js';
+import { PdfkitTitheVoucherRenderer } from './infrastructure/pdfkit-tithe-voucher.renderer.js';
 import { TitheSettlementsController } from './presentation/tithe-settlements.controller.js';
 
 /** E-05 Liquidación del diezmo. Cross-cutting services (audit, numbering, clock) come from FoundationModule. */
@@ -34,6 +35,7 @@ import { TitheSettlementsController } from './presentation/tithe-settlements.con
     ListTitheSettlementsUseCase,
     GetTitheSettlementUseCase,
     TitheSettlementReportService,
+    PdfkitTitheVoucherRenderer,
     TitheSettlementWidgets,
     { provide: TITHE_SETTLEMENT_READER, useClass: PrismaTitheSettlementReader },
     { provide: TITHE_SETTLEMENT_WRITER, useClass: PrismaTitheSettlementWriter },

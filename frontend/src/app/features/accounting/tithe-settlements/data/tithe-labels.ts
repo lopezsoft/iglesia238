@@ -1,8 +1,8 @@
 import { TitheComponent, TitheComponentKey, TitheRuleView } from './tithe-settlements.models';
 
-/** 0.27 → "27 %", 0.315 → "31,5 %". */
+/** 0.27 → "27 %", 0.315 → "31,5 %", 0.7663 → "76,63 %". */
 export function percentLabel(rate: number): string {
-  const value = Math.round(rate * 1000) / 10;
+  const value = Math.round(rate * 10_000) / 100;
   return `${String(value).replace('.', ',')} %`;
 }
 

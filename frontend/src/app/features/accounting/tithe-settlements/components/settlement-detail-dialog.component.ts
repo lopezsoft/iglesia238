@@ -53,11 +53,18 @@ import { TitheSettlementsRepository } from '../data/tithe-settlements.repository
               <dd class="amount">{{ data.nationalShare | money }}</dd>
             </div>
             <div>
-              <dt>Fondo local ({{ percent(data.localFundRate) }} del neto)</dt>
+              <dt>Saldo tras participación nacional</dt>
+              <dd class="amount">{{ data.grossTithe - data.nationalShare | money }}</dd>
+            </div>
+            <div>
+              <dt>
+                Fondo local ({{ percent(data.localFundRate) }} del saldo ·
+                {{ percent((1 - data.nationalShareRate) * data.localFundRate) }} del bruto)
+              </dt>
               <dd class="amount">{{ data.localFundShare | money }}</dd>
             </div>
             <div>
-              <dt>Asignación pastoral</dt>
+              <dt>Asignación pastoral ({{ percent((1 - data.nationalShareRate) * (1 - data.localFundRate)) }})</dt>
               <dd class="amount">{{ data.pastorNet | money }}</dd>
             </div>
           </dl>
@@ -156,6 +163,15 @@ import { TitheSettlementsRepository } from '../data/tithe-settlements.repository
           type="button"
           class="btn btn--secondary"
           [disabled]="!detail.hasValue() || downloading()"
+          (click)="downloadVoucher()"
+        >
+          <app-icon name="printer" />
+          Comprobante doble copia (PDF)
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="!detail.hasValue() || downloading()"
           (click)="downloadAct()"
         >
           <app-icon name="download" />
@@ -195,9 +211,22 @@ export class SettlementDetailDialogComponent {
     if (!settlement || this.downloading()) {
       return;
     }
+    this.saveFile(this.repository.reportPdf(settlement.id));
+  }
+
+  /** Compact dual-copy half-letter settlement voucher for Pastor and Treasury signatures. */
+  protected downloadVoucher(): void {
+    const settlement = this.settlement();
+    if (!settlement || this.downloading()) {
+      return;
+    }
+    this.saveFile(this.repository.voucherPdf(settlement.id));
+  }
+
+  private saveFile(source: ReturnType<TitheSettlementsRepository['reportPdf']>): void {
     this.downloading.set(true);
     this.actError.set(null);
-    this.repository.reportPdf(settlement.id).subscribe({
+    source.subscribe({
       next: (file) => {
         this.downloads.save(file.blob, file.filename);
         this.downloading.set(false);

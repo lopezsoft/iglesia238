@@ -478,3 +478,73 @@ describe('CashBookReportService.csv', () => {
     );
   });
 });
+
+describe('CashBookReportService.unified', () => {
+  it('exports unified ledger to landscape PDF and semicolon CSV with real fallback signatories', async () => {
+    const unifiedView = vi.fn().mockResolvedValue({
+      year: 2026,
+      month: 11,
+      from: '2026-11-01',
+      to: '2026-11-30',
+      fundId: null,
+      fundName: 'Todos los fondos',
+      opening: 500_000,
+      income: 300_000,
+      expense: 50_000,
+      closing: 750_000,
+      inCount: 1,
+      outCount: 1,
+      rows: [
+        {
+          id: 1,
+          postedOn: '2026-11-02',
+          voucherCode: 'CI-2026-00001',
+          fundId: 1,
+          fundName: 'Fondo Local',
+          accountCode: '411001',
+          accountLegacyCode: '41',
+          accountName: 'Ofrenda Domingo AM',
+          description: 'Culto domingo',
+          direction: 'IN',
+          amount: 300_000,
+          balance: 800_000,
+          status: 'POSTED',
+          relatedVoucherCode: null,
+        },
+      ],
+      totalRows: 1,
+      page: 1,
+      pageSize: CASH_BOOK_REPORT_MAX_LINES,
+    });
+    const render = vi
+      .fn<(report: ReportDocument) => Promise<Buffer>>()
+      .mockResolvedValue(Buffer.from('%PDF-unified'));
+    const issuer = new ReportIssuer(
+      { find: vi.fn().mockResolvedValue(LETTERHEAD) },
+      { render },
+      {
+        current: vi.fn().mockResolvedValue({}),
+      } as unknown as DocumentBrandingService,
+      { today: () => '2026-11-08' } as Clock,
+    );
+    const service = new CashBookReportService(
+      { unified: unifiedView } as unknown as CashBookQueryService,
+      issuer,
+    );
+
+    const pdf = await service.unifiedPdf(treasurer, { year: 2026, month: 11 });
+    expect(pdf.filename).toBe('contabilidad-unificada-2026-11-todos-los-fondos.pdf');
+    expect(render.mock.calls[0][0].title).toBe('Contabilidad general unificada');
+    expect(render.mock.calls[0][0].signatures).toEqual([
+      'Tesorero(a)',
+      'Pastor(a)',
+      'Fiscal / Revisor',
+    ]);
+
+    const csv = await service.unifiedCsv(treasurer, { year: 2026, month: 11 });
+    expect(csv.filename).toBe('contabilidad-unificada-2026-11-todos-los-fondos.csv');
+    expect(csv.content).toContain(
+      '02/11/2026;CI-2026-00001;Fondo Local;411001;41;Ofrenda Domingo AM;Culto domingo;Entrada;300000;;800000;Vigente',
+    );
+  });
+});

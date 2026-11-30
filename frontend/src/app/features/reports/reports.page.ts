@@ -13,7 +13,10 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { StatCardComponent } from '../../shared/ui/stat-card.component';
 import { TabCardItem, TabCardsComponent } from '../../shared/ui/tab-cards.component';
 import { FileDownloadService } from '../../shared/utils/file-download.service';
-import { AccountStatementComponent } from './components/account-statement.component';
+import {
+  AccountStatementComponent,
+  AccountSummaryExportRequest,
+} from './components/account-statement.component';
 import { CongregationBreakdownComponent } from './components/congregation-breakdown.component';
 import { ContributionTypesComponent } from './components/contribution-types.component';
 import { FundBalancesComponent } from './components/fund-balances.component';
@@ -129,6 +132,7 @@ export class ReportsPage {
   protected readonly exportMessage = signal<string | null>(null);
   protected readonly exportError = signal<string | null>(null);
   protected readonly exportingDetail = signal(false);
+  protected readonly exportingSummary = signal(false);
 
   protected readonly canExportDetail = computed(() => this.auth.can('contributions.write'));
 
@@ -237,6 +241,28 @@ export class ReportsPage {
     this.downloads.save(new Blob([build(report)], { type: 'text/csv;charset=utf-8' }), fileName);
     this.exportError.set(null);
     this.exportMessage.set(`Se descargó ${fileName}.`);
+  }
+
+  protected async exportAccountsSummary(report: FinancialReport, request: AccountSummaryExportRequest): Promise<void> {
+    if (this.exportingSummary()) {
+      return;
+    }
+    this.exportingSummary.set(true);
+    this.exportMessage.set(null);
+    this.exportError.set(null);
+    try {
+      const file = await firstValueFrom(
+        request.format === 'pdf'
+          ? this.repository.accountsSummaryPdf(report.query, request.includeZero)
+          : this.repository.accountsSummaryCsv(report.query, request.includeZero),
+      );
+      this.downloads.save(file.blob, file.filename);
+      this.exportMessage.set(`Se descargó ${file.filename}.`);
+    } catch (error) {
+      this.exportError.set(userMessage(error));
+    } finally {
+      this.exportingSummary.set(false);
+    }
   }
 
   /** The server writes and audits this CSV: it carries the names of the contributors. */

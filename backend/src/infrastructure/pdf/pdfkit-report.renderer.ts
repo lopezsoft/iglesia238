@@ -148,6 +148,18 @@ class ReportLayout {
     doc.text(letterhead.congregationName, left + logoSpace, doc.y + 1, {
       width: width - logoSpace,
     });
+    const extraLocation = [
+      letterhead.municipalityName,
+      letterhead.districtLabel,
+      letterhead.address,
+    ]
+      .filter((part): part is string => Boolean(part && part.trim().length > 0))
+      .join('  ·  ');
+    if (extraLocation) {
+      doc.text(extraLocation, left + logoSpace, doc.y + 1, {
+        width: width - logoSpace,
+      });
+    }
     doc.y = Math.max(doc.y, top + (report.logo ? LOGO_BOX[1] : 0)) + 8;
     this.rule(doc.y, PALETTE.rule);
 
@@ -351,31 +363,58 @@ class ReportLayout {
     if (titles.length === 0) {
       return;
     }
-    if (doc.y + SIGNATURE_HEIGHT > this.bottom) {
+    const maxLines = Math.max(
+      ...titles.map((entry) => entry.split('\n').filter(Boolean).length),
+      1,
+    );
+    const blockHeight = SIGNATURE_HEIGHT + (maxLines - 1) * 10;
+    if (doc.y + blockHeight > this.bottom) {
       this.newPage();
     }
     const slot = width / titles.length;
-    const lineY = Math.min(doc.y + SIGNATURE_HEIGHT - 28, this.bottom - 24);
-    titles.forEach((title, index) => {
+    const lineY = Math.min(doc.y + SIGNATURE_HEIGHT - 28, this.bottom - 14 - maxLines * 10);
+    titles.forEach((rawTitle, index) => {
       const x = left + index * slot + 14;
+      const boxWidth = slot - 28;
       doc
         .moveTo(x, lineY)
-        .lineTo(x + slot - 28, lineY)
+        .lineTo(x + boxWidth, lineY)
         .lineWidth(0.75)
         .strokeColor(PALETTE.ink)
         .stroke();
-      doc
-        .font('Helvetica')
-        .fontSize(8.5)
-        .fillColor(PALETTE.muted)
-        .text(title, x, lineY + 5, {
-          width: slot - 28,
-          align: 'center',
-          lineBreak: false,
-          ellipsis: true,
+      const lines = rawTitle
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+      if (lines.length <= 1) {
+        doc
+          .font('Helvetica')
+          .fontSize(8.5)
+          .fillColor(PALETTE.muted)
+          .text(lines[0] ?? rawTitle, x, lineY + 5, {
+            width: boxWidth,
+            align: 'center',
+            lineBreak: false,
+            ellipsis: true,
+          });
+      } else {
+        let cursorY = lineY + 5;
+        lines.forEach((line, lineIndex) => {
+          doc
+            .font(lineIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
+            .fontSize(lineIndex === 0 ? 8.5 : 7.5)
+            .fillColor(lineIndex === 0 ? PALETTE.ink : PALETTE.muted)
+            .text(line, x, cursorY, {
+              width: boxWidth,
+              align: 'center',
+              lineBreak: false,
+              ellipsis: true,
+            });
+          cursorY += lineIndex === 0 ? 11 : 9.5;
         });
+      }
     });
-    doc.y = lineY + 20;
+    doc.y = lineY + 14 + maxLines * 10;
   }
 
   /** The footer of every page, written last because only then is the number of pages known. */

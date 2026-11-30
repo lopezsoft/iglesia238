@@ -13,7 +13,11 @@ import {
 } from '../../../common/reports/report-format.js';
 import type { GetTitheSettlementUseCase } from './list-tithe-settlements.use-case.js';
 import { TitheSettlementReportService } from './tithe-settlement-report.service.js';
-import type { TitheSettlementDetail } from './tithe-settlement.models.js';
+import type {
+  SettlementRecord,
+  TitheSettlementDetail,
+} from './tithe-settlement.models.js';
+import type { TitheSettlementReader } from './tithe-settlement.ports.js';
 
 const DETAIL: TitheSettlementDetail = {
   id: 5,
@@ -23,8 +27,8 @@ const DETAIL: TitheSettlementDetail = {
   settledOn: '2026-11-08',
   grossTithe: 1_000_000,
   nationalShare: 100_000,
-  localFundShare: 200_000,
-  pastorNet: 700_000,
+  localFundShare: 180_000,
+  pastorNet: 720_000,
   nationalShareRate: 0.1,
   localFundRate: 0.2,
   contributionCount: 2,
@@ -86,6 +90,7 @@ const treasurer = buildTenantContext({
 function build(
   detail: TitheSettlementDetail | Error = DETAIL,
   options: Parameters<typeof buildReportIssuer>[0] = {},
+  yearly: SettlementRecord[] = [],
 ) {
   const execute = vi.fn();
   if (detail instanceof Error) {
@@ -94,11 +99,15 @@ function build(
     execute.mockResolvedValue(detail);
   }
   const printing = buildReportIssuer(options);
+  const reader = {
+    listByYear: vi.fn().mockResolvedValue(yearly),
+  } as unknown as TitheSettlementReader;
   const service = new TitheSettlementReportService(
     { execute } as unknown as GetTitheSettlementUseCase,
     printing.issuer,
+    reader,
   );
-  return { service, execute, ...printing };
+  return { service, execute, reader, ...printing };
 }
 
 describe('TitheSettlementReportService', () => {
@@ -127,7 +136,7 @@ describe('TitheSettlementReportService', () => {
     expect(file.content.equals(Buffer.from('%PDF-fake'))).toBe(true);
   });
 
-  it('shows how the gross was split, with the percentage copied when it was issued', async () => {
+  it('shows how the gross was split using cascading effective rates and intermediate balance', async () => {
     const { service, sent } = build();
 
     await service.pdf(treasurer, 5);
@@ -139,27 +148,37 @@ describe('TitheSettlementReportService', () => {
         value: formatMoney(100_000),
       },
       {
-        label: `Fondo local (${formatPercent(0.2)})`,
-        value: formatMoney(200_000),
+        label: 'Saldo tras T. Nacional',
+        value: formatMoney(900_000),
       },
       {
-        label: `Neto del pastor (${formatPercent(0.7)})`,
-        value: formatMoney(700_000),
+        label: `Fondo local (${formatPercent(0.2)} s/saldo · ${formatPercent(0.18)})`,
+        value: formatMoney(180_000),
+      },
+      {
+        label: `Neto del pastor (${formatPercent(0.72)})`,
+        value: formatMoney(720_000),
       },
     ]);
   });
 
-  it('does not print 70 % as 70.00000000000001 when the rates are awkward fractions', async () => {
+  it('computes 21% national + 3% local over remaining as 76,63% effective pastor share without precision drift', async () => {
     const { service, sent } = build({
       ...DETAIL,
-      nationalShareRate: 0.15,
-      localFundRate: 0.15,
+      nationalShareRate: 0.21,
+      localFundRate: 0.03,
+      nationalShare: 210_000,
+      localFundShare: 23_700,
+      pastorNet: 766_300,
     });
 
     await service.pdf(treasurer, 5);
 
     expect(sent().summary?.[3].label).toBe(
-      `Neto del pastor (${formatPercent(0.7)})`,
+      `Fondo local (${formatPercent(0.03)} s/saldo · ${formatPercent(0.0237)})`,
+    );
+    expect(sent().summary?.[4].label).toBe(
+      `Neto del pastor (${formatPercent(0.7663)})`,
     );
   });
 
@@ -311,5 +330,77 @@ describe('TitheSettlementReportService', () => {
 
     expect(sent().accentColor).toBe('#8b0000');
     expect(sent().logo).toBe(logo);
+  });
+
+  it('uses real signatories when configured for the congregation', async () => {
+    const { service, sent } = build(DETAIL, {
+      signatories: {
+        pastorName: 'Rev. Álvaro Mendoza',
+        pastorDocument: '73.123.456',
+        pastorDocumentPlace: 'Cartagena',
+        treasurerName: 'Marta Lucía Ruiz',
+        fiscalName: 'Carlos Pérez',
+        motto: 'Sal 100:2',
+      },
+    });
+
+    await service.pdf(treasurer, 5);
+
+    expect(sent().signatures).toEqual([
+      'Marta Lucía Ruiz\nTesorero(a)',
+      'Rev. Álvaro Mendoza\nPastor(a)\nC.C. 73.123.456 · Cartagena',
+      'Carlos Pérez\nFiscal / Revisor',
+    ]);
+  });
+
+  it('renders a compact dual-copy PDF voucher with %PDF header', async () => {
+    const { service } = build(DETAIL, {
+      signatories: {
+        pastorName: 'Rev. Álvaro Mendoza',
+        pastorDocument: '73.123.456',
+        pastorDocumentPlace: 'Cartagena',
+        treasurerName: 'Marta Lucía Ruiz',
+        fiscalName: null,
+        motto: 'Sal 100:2',
+      },
+    });
+
+    const file = await service.voucherPdf(treasurer, 5);
+
+    expect(file.filename).toBe('comprobante-diezmo-ld-2026-00005.pdf');
+    expect(file.content.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+  });
+
+  it('exports the annual summary in PDF and CSV in chronological order', async () => {
+    const { service, sent } = build(DETAIL, {}, [
+      {
+        id: 1,
+        voucherType: 'LD',
+        voucherNumber: 1,
+        voucherIssuedOn: '2026-02-01',
+        coveredFrom: '2026-01-01',
+        coveredTo: '2026-01-31',
+        settledOn: '2026-02-01',
+        grossTithe: 2_000_000,
+        nationalShare: 420_000,
+        localFundShare: 47_400,
+        pastorNet: 1_532_600,
+        nationalShareRate: 0.21,
+        localFundRate: 0.03,
+        contributionCount: 4,
+        status: 'ISSUED',
+        voidReason: null,
+        voidedAt: null,
+      },
+    ]);
+
+    const pdf = await service.annualPdf(treasurer, 2026);
+    expect(pdf.filename).toBe('liquidacion-diezmos-2026.pdf');
+    expect(sent().orientation).toBe('landscape');
+    expect(sent().rows[0].cells[6]).toBe(formatMoney(1_580_000));
+
+    const csv = await service.annualCsv(treasurer, 2026);
+    expect(csv.filename).toBe('liquidacion-diezmos-2026.csv');
+    expect(csv.content).toContain('LD-2026-00001;01/02/2026;01/01/2026;31/01/2026;4;2000000;420000;1580000;47400;1532600;ISSUED');
   });
 });

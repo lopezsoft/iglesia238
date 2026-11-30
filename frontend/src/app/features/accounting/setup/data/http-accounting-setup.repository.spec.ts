@@ -81,6 +81,18 @@ describe('HttpAccountingSetupRepository', () => {
     put.flush({ id: 5 });
     await saved;
 
+    const savedWithLegacy = firstValueFrom(repository.saveAccount({ ...command, legacyCode: '41' }));
+    const putWithLegacy = backend.expectOne({ method: 'PUT', url: '/api/accounting/accounts/5' });
+    expect(putWithLegacy.request.body).toEqual({
+      code: '410505',
+      legacyCode: '41',
+      name: 'Diezmos',
+      isPostable: true,
+      defaultFundId: 1,
+    });
+    putWithLegacy.flush({ id: 5 });
+    await savedWithLegacy;
+
     const created = firstValueFrom(repository.saveAccount({ ...command, id: null }));
     const post = backend.expectOne({ method: 'POST', url: '/api/accounting/accounts' });
     expect(post.request.body).toEqual({
@@ -233,5 +245,26 @@ describe('HttpAccountingSetupRepository', () => {
     );
     backend.expectOne({ method: 'POST', url: '/api/accounting/internal-transfers' }).flush({ id: 1, voucherCode: 'TR-2026-00001' });
     expect((await transfer).voucherCode).toBe('TR-2026-00001');
+
+    const profile = firstValueFrom(repository.getTreasuryProfile());
+    backend.expectOne({ method: 'GET', url: '/api/accounting/treasury-profile' }).flush({ congregationId: 10 });
+    expect((await profile).congregationId).toBe(10);
+
+    const savedProfile = firstValueFrom(
+      repository.saveTreasuryProfile({
+        pastorName: 'Rev. Álvaro',
+        pastorDocument: '73.123.456',
+        pastorDocumentPlace: 'Cartagena',
+        treasurerName: 'Marta',
+        fiscalName: null,
+        motto: 'Sal 100:2',
+      }),
+    );
+    backend.expectOne({ method: 'PUT', url: '/api/accounting/treasury-profile' }).flush({ congregationId: 10, motto: 'Sal 100:2' });
+    expect((await savedProfile).motto).toBe('Sal 100:2');
+
+    const catalog = firstValueFrom(repository.applyStandardTemplate());
+    backend.expectOne({ method: 'POST', url: '/api/accounting/setup/apply-standard-template' }).flush({ createdFunds: 8 });
+    expect((await catalog).createdFunds).toBe(8);
   });
 });

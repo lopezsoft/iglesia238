@@ -852,5 +852,131 @@ describe('GetBudgetLineDetailUseCase', () => {
   });
 });
 
+describe('Periodicity, selective copy, and consolidated balance', () => {
+  it('persists custom frequency on a budget line', async () => {
+    const w = world();
+
+    const saved = await w.save.execute(
+      w.treasurer,
+      null,
+      line({
+        accountId: 2,
+        fundId: LOCAL,
+        frequency: 'QUARTERLY',
+        annualAmount: 4_000_000,
+        monthlyAmount: null,
+      }),
+      null,
+    );
+
+    expect(saved.frequency).toBe('QUARTERLY');
+    const overview = await w.overview.execute(w.treasurer, 2026);
+    expect(overview.fixed.lines[0].frequency).toBe('QUARTERLY');
+  });
+
+  it('copies adjusting only INCOME lines and stores incomeIncreaseRate on the target budget', async () => {
+    const w = world();
+    await w.save.execute(
+      w.treasurer,
+      null,
+      line({ year: 2025, accountId: 1, fundId: LOCAL, annualAmount: 10_000_000 }),
+      null,
+    );
+    await w.save.execute(
+      w.treasurer,
+      null,
+      line({ year: 2025, accountId: 2, fundId: LOCAL, annualAmount: 4_000_000 }),
+      null,
+    );
+
+    const copied = await w.copy.execute(
+      w.treasurer,
+      {
+        type: 'FIXED',
+        sourceYear: 2025,
+        targetYear: 2026,
+        adjustmentRate: 0.1,
+        applyToNature: 'INCOME',
+      },
+      null,
+    );
+
+    expect(copied.copied).toBe(2);
+    const overview = await w.overview.execute(w.treasurer, 2026);
+    const incomeLine = overview.fixed.lines.find((l) => l.accountId === 1);
+    const expenseLine = overview.fixed.lines.find((l) => l.accountId === 2);
+    expect(incomeLine?.annualAmount).toBe(11_000_000);
+    expect(expenseLine?.annualAmount).toBe(4_000_000);
+    expect(overview.fixed.incomeIncreaseRate).toBe(0.1);
+  });
+
+  it('computes the consolidated balance across fixed and committee budgets', async () => {
+    const w = world();
+    await w.save.execute(
+      w.treasurer,
+      null,
+      line({ accountId: 1, fundId: LOCAL, annualAmount: 10_000_000 }),
+      null,
+    );
+    await w.save.execute(
+      w.treasurer,
+      null,
+      line({ accountId: 2, fundId: LOCAL, annualAmount: 3_000_000 }),
+      null,
+    );
+    await w.save.execute(
+      w.treasurer,
+      null,
+      line({
+        type: 'COMMITTEE',
+        accountId: 5,
+        fundId: YOUTH,
+        annualAmount: 2_000_000,
+      }),
+      null,
+    );
+    w.store.cash.push({
+      id: 100,
+      denominationId: 1,
+      congregationId: 10,
+      accountId: 1,
+      fundId: LOCAL,
+      direction: 'IN',
+      amount: 6_500_000,
+      postedOn: '2026-04-01',
+      description: 'Diezmos abril',
+      reversalOfId: null,
+    });
+    spend(w.store, 2, LOCAL, 1_500_000, '2026-04-05');
+    spend(w.store, 5, YOUTH, 500_000, '2026-04-08');
+
+    const overview = await w.overview.execute(w.treasurer, 2026);
+
+    expect(overview.balance).toEqual({
+      incomeBudgeted: 10_000_000,
+      incomeExecuted: 6_500_000,
+      fixedExpenseBudgeted: 3_000_000,
+      fixedExpenseExecuted: 1_500_000,
+      committeeExpenseBudgeted: 2_000_000,
+      committeeExpenseExecuted: 500_000,
+      totalExpenseBudgeted: 5_000_000,
+      totalExpenseExecuted: 2_000_000,
+      projectedBalance: 5_000_000,
+      realBalance: 4_500_000,
+      committees: [
+        {
+          fundId: YOUTH,
+          fundName: 'Comité de Jóvenes',
+          lineCount: 1,
+          budgeted: 2_000_000,
+          executed: 500_000,
+          executionPct: 25,
+          difference: 1_500_000,
+        },
+      ],
+    });
+  });
+});
+
 // The cross-tenant helper arranges and acts in separate callbacks; they share one world per test.
 let shared: ReturnType<typeof world> | undefined;

@@ -211,6 +211,38 @@ class FakeRepository extends AccountingSetupRepository {
   listDirectiveOptions(): Observable<DirectiveOption[]> {
     return of([]);
   }
+  getTreasuryProfile() {
+    return of({
+      congregationId: 10,
+      pastorName: null,
+      pastorDocument: null,
+      pastorDocumentPlace: null,
+      treasurerName: null,
+      fiscalName: null,
+      motto: null,
+      resolved: {
+        pastorName: null,
+        pastorDocument: null,
+        pastorDocumentPlace: null,
+        treasurerName: null,
+        fiscalName: null,
+        motto: null,
+      },
+    });
+  }
+  saveTreasuryProfile() {
+    return this.getTreasuryProfile();
+  }
+  applyStandardTemplate() {
+    return of({
+      createdFunds: 8,
+      skippedFunds: 1,
+      createdAccounts: 40,
+      skippedAccounts: 5,
+      createdContributionTypes: 11,
+      skippedContributionTypes: 0,
+    });
+  }
 }
 
 async function render(repository = new FakeRepository(), permissions: string[] = ['budgets.manage']) {

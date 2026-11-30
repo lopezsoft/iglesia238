@@ -99,4 +99,22 @@ describe('HttpReportsRepository', () => {
 
     await expect(result).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
+
+  it('downloads the grouped account summary in PDF and CSV with includeZero', async () => {
+    const { repo, backend } = setup();
+
+    const pdf = firstValueFrom(repo.accountsSummaryPdf(QUERY, true));
+    const pdfReq = backend.expectOne((req) => req.url === '/api/reports/accounts-summary.pdf');
+    expect(pdfReq.request.params.get('includeZero')).toBe('true');
+    expect(pdfReq.request.headers.get('Accept')).toBe('application/pdf');
+    pdfReq.flush(new Blob(['%PDF-']));
+    expect((await pdf).filename).toBe('resumen-cuentas-2026-10-01-a-2026-10-31.pdf');
+
+    const csv = firstValueFrom(repo.accountsSummaryCsv(QUERY, false));
+    const csvReq = backend.expectOne((req) => req.url === '/api/reports/accounts-summary.csv');
+    expect(csvReq.request.params.get('includeZero')).toBe('false');
+    expect(csvReq.request.headers.get('Accept')).toBe('text/csv');
+    csvReq.flush(new Blob(['CSV']));
+    expect((await csv).filename).toBe('resumen-cuentas-2026-10-01-a-2026-10-31.csv');
+  });
 });

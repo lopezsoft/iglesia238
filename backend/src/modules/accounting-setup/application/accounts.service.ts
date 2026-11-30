@@ -34,6 +34,7 @@ import type { AccountNatureValue, AccountRowView } from './setup.views.js';
 export interface CreateAccountInput {
   readonly parentId: number | null;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: AccountNatureValue;
   readonly isPostable: boolean;
@@ -43,6 +44,7 @@ export interface CreateAccountInput {
 /** Parent and nature are fixed once the account exists. */
 export interface UpdateAccountInput {
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly isPostable: boolean;
   readonly defaultFundId: number | null;
@@ -87,6 +89,7 @@ export class AccountsService {
     const all = await this.accounts.list(scope);
     const facts = await this.accounts.facts(scope);
     const code = this.validCode(all, input.code, null);
+    const legacyCode = this.validLegacyCode(input.legacyCode);
     const name = this.validName(input.name);
     const parent =
       input.parentId === null
@@ -117,6 +120,7 @@ export class AccountsService {
         {
           parentId: parent?.id ?? null,
           code,
+          legacyCode,
           name,
           nature: parent?.nature ?? input.nature,
           isPostable: input.isPostable,
@@ -132,8 +136,12 @@ export class AccountsService {
           actor: tenant,
           changes: buildAuditChanges(
             null,
-            { code: account.code, isPostable: account.isPostable },
-            ['code', 'isPostable'],
+            {
+              code: account.code,
+              legacyCode: account.legacyCode,
+              isPostable: account.isPostable,
+            },
+            ['code', 'legacyCode', 'isPostable'],
           ),
         },
         transaction,
@@ -154,6 +162,10 @@ export class AccountsService {
     const facts = (await this.accounts.facts(scope)).get(id) ?? NO_FACTS;
     const name = this.validName(input.name);
     const code = input.code.trim();
+    const legacyCode =
+      input.legacyCode !== undefined
+        ? this.validLegacyCode(input.legacyCode)
+        : account.legacyCode;
     const hasChildren = accountHasChildren(all, id);
 
     if (code !== account.code) {
@@ -186,6 +198,7 @@ export class AccountsService {
         id,
         {
           code,
+          legacyCode,
           name,
           isPostable: input.isPostable,
           defaultFundId: input.defaultFundId,
@@ -199,9 +212,17 @@ export class AccountsService {
           entityId: id,
           actor: tenant,
           changes: buildAuditChanges(
-            { code: account.code, isPostable: account.isPostable },
-            { code: updated.code, isPostable: updated.isPostable },
-            ['code', 'isPostable'],
+            {
+              code: account.code,
+              legacyCode: account.legacyCode,
+              isPostable: account.isPostable,
+            },
+            {
+              code: updated.code,
+              legacyCode: updated.legacyCode,
+              isPostable: updated.isPostable,
+            },
+            ['code', 'legacyCode', 'isPostable'],
           ),
         },
         transaction,
@@ -316,6 +337,23 @@ export class AccountsService {
       );
     }
     return name;
+  }
+
+  private validLegacyCode(raw: string | null | undefined): string | null {
+    if (raw === null || raw === undefined) {
+      return null;
+    }
+    const clean = raw.trim();
+    if (clean.length === 0) {
+      return null;
+    }
+    if (clean.length > 20) {
+      throw new InvalidInputException(
+        'El código corto de referencia no puede superar 20 caracteres.',
+        'ACCOUNT_LEGACY_CODE_INVALID',
+      );
+    }
+    return clean;
   }
 
   private checkChildOf(

@@ -15,6 +15,7 @@ import { Clock } from '../../../../common/time/bogota-time.js';
 import type {
   AccountData,
   BudgetData,
+  BudgetFrequencyValue,
   BudgetHead,
   BudgetLineData,
   BudgetStatusValue,
@@ -68,6 +69,7 @@ interface StoredLine {
   budgetId: number;
   accountId: number;
   fundId: number;
+  frequency?: BudgetFrequencyValue;
   monthlyAmount: number | null;
   annualAmount: number;
 }
@@ -377,6 +379,7 @@ export class InMemoryBudgets implements BudgetReader, BudgetWriter {
       nature: account?.nature ?? 'EXPENSE',
       fundId: line.fundId,
       fundName: fund?.name ?? '?',
+      frequency: line.frequency ?? 'MONTHLY',
       monthlyAmount: line.monthlyAmount,
       annualAmount: line.annualAmount,
     };

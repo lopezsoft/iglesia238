@@ -94,3 +94,11 @@
   gap: $space-2;
   margin: 0 0 $space-2;
 }
+
+.row-strong td {
+  font-weight: $font-weight-semibold;
+}
+
+.over {
+  color: $color-danger;
+}

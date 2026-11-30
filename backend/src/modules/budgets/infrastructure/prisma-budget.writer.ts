@@ -53,6 +53,7 @@ export class PrismaBudgetWriter
         budgetId,
         accountId: values.accountId,
         fundId: values.fundId,
+        frequency: values.frequency ?? 'MONTHLY',
         annualAmount: values.annualAmount,
         monthlyAmount: values.monthlyAmount,
       },
@@ -74,6 +75,7 @@ export class PrismaBudgetWriter
       data: {
         accountId: values.accountId,
         fundId: values.fundId,
+        ...(values.frequency !== undefined ? { frequency: values.frequency } : {}),
         annualAmount: values.annualAmount,
         monthlyAmount: values.monthlyAmount,
       },

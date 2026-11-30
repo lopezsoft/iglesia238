@@ -104,7 +104,7 @@ export class PrismaAccountRepository implements AccountRepository {
     data: Partial<
       Pick<
         AccountRecord,
-        'code' | 'name' | 'isPostable' | 'defaultFundId' | 'isActive'
+        'code' | 'legacyCode' | 'name' | 'isPostable' | 'defaultFundId' | 'isActive'
       >
     >,
     transaction: Transaction,

@@ -37,6 +37,8 @@ import type {
   CashBookRowView,
   CashBookViewResult,
   CashRowStatus,
+  UnifiedCashBookRowView,
+  UnifiedCashBookViewResult,
 } from './cash-book.views.js';
 
 export interface CashBookQueryInput {
@@ -47,6 +49,17 @@ export interface CashBookQueryInput {
   readonly direction?: Direction;
   readonly accountId?: number;
   readonly search?: string;
+}
+
+export interface UnifiedCashBookQueryInput {
+  readonly year?: number;
+  readonly month?: number;
+  readonly fundId?: number;
+  readonly direction?: Direction;
+  readonly accountId?: number;
+  readonly search?: string;
+  readonly page: number;
+  readonly pageSize: number;
 }
 
 /** Reads of the cash book: the catalogs of the screen and the lines of a fund in a month. */
@@ -87,12 +100,86 @@ export class CashBookQueryService {
           isActive,
         })),
       periods: periods.map(toPeriodView),
-      accounts: accounts.map(({ id, code, name: accountName, nature }) => ({
-        id,
-        code,
-        name: accountName,
-        nature,
-      })),
+      accounts: accounts.map(
+        ({ id, code, legacyCode, name: accountName, nature, defaultFundId }) => ({
+          id,
+          code,
+          legacyCode: legacyCode ?? null,
+          name: accountName,
+          nature,
+          defaultFundId,
+        }),
+      ),
+    };
+  }
+
+  /** Contabilidad general unificada cronológica (todos los fondos o un fondo) por año/mes. */
+  async unified(
+    tenant: TenantContext,
+    input: UnifiedCashBookQueryInput,
+  ): Promise<UnifiedCashBookViewResult> {
+    const scope = requireCongregationScope(
+      tenant,
+      'consultar la contabilidad general unificada',
+    );
+    const today = this.clock.today();
+    const year = input.year ?? Number(today.slice(0, 4));
+    const span =
+      input.month !== undefined
+        ? monthRange({ year, month: input.month })
+        : { from: `${year}-01-01`, to: `${year}-12-31` };
+
+    let fundName = 'Todos los fondos';
+    if (input.fundId !== undefined) {
+      const fund = await this.book.findFund(scope, input.fundId);
+      if (!fund) {
+        throw new NotFoundDomainException(
+          'El fondo no existe en la denominación.',
+          'FUND_NOT_FOUND',
+        );
+      }
+      fundName = fund.name;
+    }
+
+    const [index, base, page] = await Promise.all([
+      this.book.unifiedLineIndex(scope, span.from, span.to, input.fundId),
+      this.book.unifiedOpeningBase(scope, year, span.from, input.fundId),
+      this.book.findUnifiedLines(scope, {
+        from: span.from,
+        to: span.to,
+        fundId: input.fundId,
+        direction: input.direction,
+        accountId: input.accountId,
+        search: input.search?.trim() || undefined,
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+    ]);
+
+    const totals = computeBookTotals(
+      toCents(base.yearOpening) + toCents(base.movedBefore),
+      index,
+    );
+
+    return {
+      year,
+      month: input.month ?? null,
+      from: span.from,
+      to: span.to,
+      fundId: input.fundId ?? null,
+      fundName,
+      opening: fromCents(totals.openingCents),
+      income: fromCents(totals.incomeCents),
+      expense: fromCents(totals.expenseCents),
+      closing: fromCents(totals.closingCents),
+      inCount: totals.inCount,
+      outCount: totals.outCount,
+      rows: page.rows.map((line) =>
+        toUnifiedRow(line, totals.balanceAfter.get(line.id) ?? 0),
+      ),
+      totalRows: page.total,
+      page: input.page,
+      pageSize: input.pageSize,
     };
   }
 
@@ -226,5 +313,34 @@ function toRow(
     status,
     relatedVoucherCode: related ? voucherCodeOf(related) : null,
     reversalBlock: reversalBlockOf(line, periods),
+  };
+}
+
+function toUnifiedRow(
+  line: CashLineRecord,
+  balanceCents: number,
+): UnifiedCashBookRowView {
+  const status: CashRowStatus =
+    line.reversalOfId !== null
+      ? 'REVERSAL'
+      : line.reversedBy
+        ? 'REVERSED'
+        : 'POSTED';
+  const related = line.reversalOfVoucher ?? line.reversedBy?.voucher ?? null;
+  return {
+    id: line.id,
+    postedOn: line.postedOn,
+    voucherCode: voucherCodeOf(line.voucher),
+    fundId: line.fundId,
+    fundName: line.fundName ?? 'Fondo',
+    accountCode: line.accountCode,
+    accountLegacyCode: line.accountLegacyCode ?? null,
+    accountName: line.accountName,
+    description: line.description,
+    direction: line.direction,
+    amount: line.amount,
+    balance: fromCents(balanceCents),
+    status,
+    relatedVoucherCode: related ? voucherCodeOf(related) : null,
   };
 }

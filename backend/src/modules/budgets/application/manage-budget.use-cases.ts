@@ -278,6 +278,7 @@ export class CopyBudgetUseCase {
 
       let copied = 0;
       let skipped = 0;
+      const applyToNature = command.applyToNature ?? 'ALL';
       for (const line of source.lines) {
         const exists = target?.lines.some(
           (other) =>
@@ -287,8 +288,11 @@ export class CopyBudgetUseCase {
           skipped += 1;
           continue;
         }
+        const shouldAdjust =
+          rate !== null &&
+          (applyToNature === 'ALL' || line.nature === applyToNature);
         const adjust = (amount: number) =>
-          rate === null ? amount : roundMoney(amount * (1 + rate));
+          shouldAdjust ? roundMoney(amount * (1 + rate)) : amount;
         const annualAmount = adjust(line.annualAmount);
         if (annualAmount <= 0) {
           skipped += 1;
@@ -300,6 +304,7 @@ export class CopyBudgetUseCase {
           {
             accountId: line.accountId,
             fundId: line.fundId,
+            frequency: line.frequency ?? 'MONTHLY',
             annualAmount,
             monthlyAmount:
               line.monthlyAmount === null
@@ -309,6 +314,20 @@ export class CopyBudgetUseCase {
           transaction,
         );
         copied += 1;
+      }
+
+      if (
+        applyToNature === 'INCOME' &&
+        rate !== null &&
+        rate >= 0 &&
+        rate <= 1
+      ) {
+        await this.writer.updateBudget(
+          scope,
+          head.id,
+          { incomeIncreaseRate: rate },
+          transaction,
+        );
       }
 
       await this.audit.record(

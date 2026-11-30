@@ -294,3 +294,75 @@ describe('CashBookQueryService.view', () => {
     ).toBe('CONGREGATION_SCOPE_REQUIRED');
   });
 });
+
+describe('CashBookQueryService.unified', () => {
+  it('computes unified chronological opening, running balance across multiple funds, and searches by legacyCode', async () => {
+    const world = buildCashBookWorld();
+    const dorcas = world.book.addFund(1, 'Damas Dorcas');
+    const sunday = world.book.addAccount(1, '411001', {
+      legacyCode: '41',
+      nature: 'INCOME',
+      name: 'Ofrenda Domingo AM',
+      defaultFundId: world.ids.local,
+    });
+    const oct = world.book.addPeriod(TENANT_A, 2026, 10, 'CLOSED');
+    world.book.setOpening(TENANT_A, world.ids.local, 2026, 500_000);
+    world.book.setOpening(TENANT_A, dorcas.id, 2026, 100_000);
+    world.book.addLine(TENANT_A, {
+      periodId: oct.id,
+      accountId: sunday.id,
+      fundId: world.ids.local,
+      direction: 'IN',
+      postedOn: '2026-10-15',
+      amount: 200_000,
+      description: 'Ofrenda octubre',
+      voucherType: 'CI',
+    });
+    world.book.addLine(TENANT_A, {
+      periodId: world.ids.november,
+      accountId: sunday.id,
+      fundId: world.ids.local,
+      direction: 'IN',
+      postedOn: '2026-11-01',
+      amount: 300_000,
+      description: 'Culto domingo',
+      voucherType: 'CI',
+    });
+    world.book.addLine(TENANT_A, {
+      periodId: world.ids.november,
+      accountId: world.ids.expense,
+      fundId: dorcas.id,
+      direction: 'OUT',
+      postedOn: '2026-11-02',
+      amount: 50_000,
+      description: 'Compra materiales Dorcas',
+      voucherType: 'CE',
+    });
+
+    const november = await world.queries.unified(world.treasurer, {
+      year: 2026,
+      month: 11,
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(november.opening).toBe(800_000);
+    expect(november.income).toBe(300_000);
+    expect(november.expense).toBe(50_000);
+    expect(november.closing).toBe(1_050_000);
+    expect(november.rows.map((r) => [r.fundName, r.balance])).toEqual([
+      ['Fondo Local', 1_100_000],
+      ['Damas Dorcas', 1_050_000],
+    ]);
+
+    const byLegacy = await world.queries.unified(world.treasurer, {
+      year: 2026,
+      month: 11,
+      search: '41',
+      page: 1,
+      pageSize: 20,
+    });
+    expect(byLegacy.totalRows).toBe(1);
+    expect(byLegacy.rows[0].accountLegacyCode).toBe('41');
+  });
+});

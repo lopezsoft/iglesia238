@@ -96,6 +96,7 @@ export interface SaveAccountCommand {
   readonly id: number | null;
   readonly parentId: number | null;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: AccountNature;
   readonly isPostable: boolean;
@@ -294,4 +295,29 @@ export interface CreateInternalTransferCommand {
   readonly fromTreasuryAccountId: number | null;
   readonly toTreasuryAccountId: number | null;
   readonly description: string;
+}
+
+export interface TreasuryProfileValues {
+  readonly pastorName: string | null;
+  readonly pastorDocument: string | null;
+  readonly pastorDocumentPlace: string | null;
+  readonly treasurerName: string | null;
+  readonly fiscalName: string | null;
+  readonly motto: string | null;
+}
+
+export interface TreasuryProfileView extends TreasuryProfileValues {
+  readonly congregationId: number;
+  readonly resolved: TreasuryProfileValues;
+}
+
+export type SaveTreasuryProfileCommand = TreasuryProfileValues;
+
+export interface ApplyStandardCatalogResult {
+  readonly createdFunds: number;
+  readonly skippedFunds: number;
+  readonly createdAccounts: number;
+  readonly skippedAccounts: number;
+  readonly createdContributionTypes: number;
+  readonly skippedContributionTypes: number;
 }

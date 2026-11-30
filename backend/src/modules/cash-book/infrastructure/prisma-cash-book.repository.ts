@@ -26,6 +26,7 @@ import type {
   LineIndexEntry,
   NewTransaction,
   PendingContribution,
+  UnifiedLineFilter,
   VoucherRef,
 } from '../application/cash-book.repository.js';
 
@@ -40,6 +41,7 @@ const PERIOD_SELECT = {
 const ACCOUNT_SELECT = {
   id: true,
   code: true,
+  legacyCode: true,
   name: true,
   nature: true,
   isPostable: true,
@@ -50,7 +52,8 @@ const ACCOUNT_SELECT = {
 const VOUCHER_SELECT = { type: true, number: true, issuedOn: true } as const;
 
 const LINE_INCLUDE = {
-  account: { select: { code: true, name: true } },
+  account: { select: { code: true, legacyCode: true, name: true } },
+  fund: { select: { name: true } },
   voucher: { select: VOUCHER_SELECT },
   reversalOf: { select: { voucher: { select: VOUCHER_SELECT } } },
   reversedBy: { select: { id: true, voucher: { select: VOUCHER_SELECT } } },
@@ -78,8 +81,10 @@ function toLine(row: LineRow, dates: readonly string[]): CashLineRecord {
     postedOn: toIsoDate(row.postedOn),
     accountId: row.accountId,
     accountCode: row.account.code,
+    accountLegacyCode: row.account.legacyCode,
     accountName: row.account.name,
     fundId: row.fundId,
+    fundName: row.fund.name,
     description: row.description,
     direction: row.direction,
     amount: decimalToNumber(row.amount),
@@ -404,11 +409,7 @@ export class PrismaCashBookRepository implements CashBookRepository {
       ...(filter.accountId ? { accountId: filter.accountId } : {}),
       ...(filter.search
         ? {
-            OR: [
-              { description: { contains: filter.search } },
-              { account: { code: { startsWith: filter.search } } },
-              { account: { name: { contains: filter.search } } },
-            ],
+            OR: this.searchOr(filter.search),
           }
         : {}),
     };
@@ -423,6 +424,111 @@ export class PrismaCashBookRepository implements CashBookRepository {
       this.prisma.cashTransaction.count({ where }),
     ]);
     return { rows: await this.withDates(scope, rows), total };
+  }
+
+  async unifiedLineIndex(
+    scope: TenantScope,
+    from: string,
+    to: string,
+    fundId?: number,
+  ): Promise<LineIndexEntry[]> {
+    const rows = await this.prisma.cashTransaction.findMany({
+      where: {
+        ...this.sede(scope),
+        ...(fundId ? { fundId } : {}),
+        postedOn: { gte: parseIsoDate(from), lte: parseIsoDate(to) },
+      },
+      select: { id: true, direction: true, amount: true },
+      orderBy: [{ postedOn: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      direction: row.direction,
+      amount: decimalToNumber(row.amount),
+    }));
+  }
+
+  async unifiedOpeningBase(
+    scope: TenantScope,
+    year: number,
+    beforeDate: string,
+    fundId?: number,
+  ): Promise<{ yearOpening: number; movedBefore: number }> {
+    const sede = this.sede(scope);
+    const [openingAgg, moved] = await Promise.all([
+      this.prisma.fundOpeningBalance.aggregate({
+        where: { ...sede, year, ...(fundId ? { fundId } : {}) },
+        _sum: { amount: true },
+      }),
+      this.prisma.cashTransaction.groupBy({
+        by: ['direction'],
+        where: {
+          ...sede,
+          ...(fundId ? { fundId } : {}),
+          postedOn: {
+            gte: new Date(Date.UTC(year, 0, 1)),
+            lt: parseIsoDate(beforeDate),
+          },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+    const movedCents = moved.reduce(
+      (sum, row) =>
+        sum +
+        signedCents(
+          row.direction,
+          toCents(row._sum.amount ? decimalToNumber(row._sum.amount) : 0),
+        ),
+      0,
+    );
+    return {
+      yearOpening: openingAgg._sum.amount
+        ? decimalToNumber(openingAgg._sum.amount)
+        : 0,
+      movedBefore: fromCents(movedCents),
+    };
+  }
+
+  async findUnifiedLines(
+    scope: TenantScope,
+    filter: UnifiedLineFilter,
+  ): Promise<{ rows: CashLineRecord[]; total: number }> {
+    const where: Prisma.CashTransactionWhereInput = {
+      ...this.sede(scope),
+      postedOn: {
+        gte: parseIsoDate(filter.from),
+        lte: parseIsoDate(filter.to),
+      },
+      ...(filter.fundId ? { fundId: filter.fundId } : {}),
+      ...(filter.direction ? { direction: filter.direction } : {}),
+      ...(filter.accountId ? { accountId: filter.accountId } : {}),
+      ...(filter.search ? { OR: this.searchOr(filter.search) } : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.cashTransaction.findMany({
+        where,
+        include: LINE_INCLUDE,
+        orderBy: [{ postedOn: 'asc' }, { id: 'asc' }],
+        skip: filter.skip,
+        take: filter.take,
+      }),
+      this.prisma.cashTransaction.count({ where }),
+    ]);
+    return { rows: await this.withDates(scope, rows), total };
+  }
+
+  private searchOr(term: string): Prisma.CashTransactionWhereInput[] {
+    const list: Prisma.CashTransactionWhereInput[] = [
+      { description: { contains: term } },
+      { account: { code: { startsWith: term } } },
+      { account: { legacyCode: { startsWith: term } } },
+      { account: { name: { contains: term } } },
+    ];
+    if (/^\d{1,9}$/.test(term)) {
+      list.push({ voucher: { number: Number(term) } });
+    }
+    return list;
   }
 
   async findLine(

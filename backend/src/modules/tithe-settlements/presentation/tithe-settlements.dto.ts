@@ -1,5 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import {
   PageQueryDto,
   PageResponseDto,
@@ -14,6 +24,19 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_MESSAGE = 'Indica una fecha válida (aaaa-mm-dd).';
 
 // ---------- Requests ----------
+
+export class TitheAnnualQueryDto {
+  @ApiPropertyOptional({
+    example: 2026,
+    description: 'Año del resumen anual; si se omite, el año actual.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'El año no es válido.' })
+  @Min(2000)
+  @Max(2100)
+  year?: number;
+}
 
 export class TitheRangeDto {
   @ApiProperty({ example: '2026-10-01', description: 'Primer día cubierto.' })

@@ -65,6 +65,14 @@ enum BudgetStatus {
   CLOSED
 }
 
+enum BudgetFrequency {
+  MONTHLY
+  BIMONTHLY
+  QUARTERLY
+  SEMIANNUAL
+  ANNUAL
+}
+
 enum TreasuryAccountKind {
   CASH_BOX
   PETTY_CASH
@@ -538,10 +546,12 @@ model BudgetLine {
   /// Fondo de la línea; en el presupuesto por comités, el comité (FK a funds.id).
   fundId         Int      @map("fund_id")
   /// Valor mensual planeado en la moneda de la denominación; opcional y no mayor que el anual. Si falta, la ejecución usa el anual entre 12.
-  monthlyAmount  Decimal? @map("monthly_amount") @db.Decimal(14, 2)
+  monthlyAmount  Decimal?        @map("monthly_amount") @db.Decimal(14, 2)
   /// Valor anual planeado en la moneda de la denominación (dos decimales); la base exige que no sea negativo y la aplicación, que sea mayor que cero.
-  annualAmount   Decimal  @map("annual_amount") @db.Decimal(14, 2)
-  budget         Budget   @relation(fields: [denominationId, budgetId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
+  annualAmount   Decimal         @map("annual_amount") @db.Decimal(14, 2)
+  /// Periodicidad de referencia para proyectar el valor anual desde el valor del periodo: MONTHLY (×12), BIMONTHLY (×6), QUARTERLY (×4), SEMIANNUAL (×2) o ANNUAL (×1).
+  frequency      BudgetFrequency @default(MONTHLY)
+  budget         Budget          @relation(fields: [denominationId, budgetId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
   account        Account  @relation(fields: [denominationId, accountId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
   fund           Fund     @relation(fields: [denominationId, fundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -713,4 +723,35 @@ model TreasuryHandover {
 
   @@index([congregationId, year], map: "ix_th_cong_year")
   @@map("treasury_handovers")
+}
+
+/// Ficha de configuración de tesorería y firmantes por congregación (pastor, cédula y lugar de expedición, tesorero, fiscal y lema bíblico/institucional).
+/// Ámbito: por sede; permite sobrescribir o completar los datos que imprimen las actas, comprobantes y balances oficiales.
+model CongregationTreasuryProfile {
+  /// Identificador interno autoincremental.
+  id                  Int          @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId      Int          @map("denomination_id")
+  /// Sede a la que pertenece la ficha de firmantes (FK compuesta a congregations.id).
+  congregationId      Int          @map("congregation_id")
+  /// Nombre del pastor actual mostrado en actas y balances cuando se sobrescribe el periodo pastoral activo; opcional.
+  pastorName          String?      @map("pastor_name") @db.VarChar(150)
+  /// Número de documento o cédula del pastor para el pie de firma en liquidaciones y actas; opcional.
+  pastorDocument      String?      @map("pastor_document") @db.VarChar(40)
+  /// Ciudad o lugar de expedición de la cédula del pastor (ej. «El Carmen de Bolívar (Bol.)»); opcional.
+  pastorDocumentPlace String?      @map("pastor_document_place") @db.VarChar(120)
+  /// Nombre del tesorero o tesorera que firma actas, comprobantes y libros oficiales; opcional.
+  treasurerName       String?      @map("treasurer_name") @db.VarChar(150)
+  /// Nombre del fiscal o revisor que avala informes y actas de tesorería; opcional.
+  fiscalName          String?      @map("fiscal_name") @db.VarChar(150)
+  /// Lema bíblico o nota institucional impresa en balances presupuestales y comprobantes; opcional.
+  motto               String?      @db.VarChar(255)
+  /// Fecha y hora de la última actualización de la ficha de tesorería (UTC).
+  updatedAt           DateTime     @default(now()) @updatedAt @map("updated_at")
+
+  denomination Denomination @relation(fields: [denominationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ctp_denomination")
+  congregation Congregation @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ctp_congregation")
+
+  @@unique([denominationId, congregationId], map: "uq_ctp_den_cong")
+  @@map("congregation_treasury_profiles")
 }

@@ -15,6 +15,8 @@ import {
   ConsolidationResult,
   RecordCashTransactionCommand,
   ReverseCashTransactionCommand,
+  UnifiedCashBookQuery,
+  UnifiedCashBookView,
   VoucherDetail,
   VoucherListItem,
   VoucherQuery,
@@ -104,5 +106,41 @@ export class HttpCashBookRepository extends CashBookRepository {
         responseType: 'blob',
       })
       .pipe(map((response) => toExportedFile(response, `libro-de-caja.${format}`)));
+  }
+
+  override unified(query: UnifiedCashBookQuery): Observable<UnifiedCashBookView> {
+    return this.http.get<UnifiedCashBookView>(apiUrl('/accounting/cash-book/unified'), {
+      params: toParams({
+        year: query.year,
+        month: query.month ?? undefined,
+        fundId: query.fundId ?? undefined,
+        direction: query.direction,
+        accountId: query.accountId ?? undefined,
+        search: query.search?.trim() || undefined,
+        page: query.page,
+        pageSize: query.pageSize,
+      }),
+    });
+  }
+
+  override unifiedReport(
+    format: CashBookReportFormat,
+    query: Omit<UnifiedCashBookQuery, 'page' | 'pageSize'>,
+  ): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`/accounting/cash-book/unified.${format}`), {
+        params: toParams({
+          year: query.year,
+          month: query.month ?? undefined,
+          fundId: query.fundId ?? undefined,
+          direction: query.direction,
+          accountId: query.accountId ?? undefined,
+          search: query.search?.trim() || undefined,
+        }),
+        headers: { Accept: format === 'pdf' ? 'application/pdf' : 'text/csv' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `contabilidad-unificada.${format}`)));
   }
 }

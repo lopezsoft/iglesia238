@@ -12,6 +12,8 @@ import {
   ConsolidationResult,
   RecordCashTransactionCommand,
   ReverseCashTransactionCommand,
+  UnifiedCashBookQuery,
+  UnifiedCashBookView,
   VoucherDetail,
   VoucherListItem,
   VoucherQuery,
@@ -41,4 +43,11 @@ export abstract class CashBookRepository {
   abstract voucherPdf(id: number): Observable<Blob>;
   /** The whole book of a fund in a month, printable (PDF) or for a spreadsheet (CSV), with the name the API proposes. */
   abstract report(format: CashBookReportFormat, fundId: number, periodId: number): Observable<ExportedFile>;
+
+  /** Unified chronological ledger across all funds (or filtered) by year/month. */
+  abstract unified(query: UnifiedCashBookQuery): Observable<UnifiedCashBookView>;
+  abstract unifiedReport(
+    format: CashBookReportFormat,
+    query: Omit<UnifiedCashBookQuery, 'page' | 'pageSize'>,
+  ): Observable<ExportedFile>;
 }

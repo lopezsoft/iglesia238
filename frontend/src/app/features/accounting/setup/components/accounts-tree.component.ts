@@ -71,6 +71,9 @@ import { AccountRow } from '../data/accounting-setup.models';
                       <span class="tree-spacer" aria-hidden="true"></span>
                     }
                     <span [class.tree-group]="row.hasChildren">{{ row.code }}</span>
+                    @if (row.legacyCode) {
+                      <span class="chip mono" [appCustomTooltip]="'Código corto Excel: ' + row.legacyCode">{{ row.legacyCode }}</span>
+                    }
                   </div>
                 </td>
                 <td [class.tree-group]="row.hasChildren" [class.text-muted]="!row.isActive">
@@ -183,7 +186,7 @@ export class AccountsTreeComponent {
   protected readonly visibleRows = computed(() => {
     const term = this.search().trim();
     if (term !== '') {
-      return this.accounts().filter((account) => matchesText([account.code, account.name], term));
+      return this.accounts().filter((account) => matchesText([account.code, account.legacyCode ?? '', account.name], term));
     }
     const collapsed = new Set(this.collapsed());
     const byId = new Map(this.accounts().map((a) => [a.id, a]));

@@ -49,13 +49,26 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
             }
           </div>
           <div class="field">
-            <label for="acc-nature">Naturaleza</label>
-            <app-searchable-select
-              selectId="acc-nature"
-              [options]="natureSelectOptions()"
-              formControlName="nature"
+            <label for="acc-legacy">Código corto / Excel (opcional)</label>
+            <input
+              id="acc-legacy"
+              class="input mono"
+              type="text"
+              formControlName="legacyCode"
+              maxlength="20"
+              placeholder="Ej. 41, 571"
+              aria-describedby="acc-legacy-help"
             />
+            <span id="acc-legacy-help" class="field__hint">Referencia rápida heredada de los libros Excel.</span>
           </div>
+        </div>
+        <div class="field">
+          <label for="acc-nature">Naturaleza</label>
+          <app-searchable-select
+            selectId="acc-nature"
+            [options]="natureSelectOptions()"
+            formControlName="nature"
+          />
         </div>
         <div class="field">
           <label for="acc-name">Nombre *</label>
@@ -117,6 +130,7 @@ export class AccountFormDialogComponent {
   protected readonly form = this.fb.group({
     parentId: this.fb.control<number | null>(null),
     code: ['', [Validators.required, Validators.pattern(/^\d{1,20}$/)]],
+    legacyCode: ['', Validators.maxLength(20)],
     nature: this.fb.control<AccountNature>('INCOME'),
     name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(150)]],
     defaultFundId: this.fb.control<number | null>(null),
@@ -176,6 +190,7 @@ export class AccountFormDialogComponent {
           id: this.account()?.id ?? null,
           parentId: value.parentId,
           code: value.code,
+          legacyCode: value.legacyCode.trim() || null,
           name: value.name,
           nature: value.nature,
           isPostable: value.isPostable,
@@ -199,6 +214,7 @@ export class AccountFormDialogComponent {
       {
         parentId,
         code: account?.code ?? '',
+        legacyCode: account?.legacyCode ?? '',
         nature: account?.nature ?? 'INCOME',
         name: account?.name ?? '',
         defaultFundId: account?.defaultFundId ?? null,

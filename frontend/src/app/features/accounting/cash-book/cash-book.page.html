@@ -58,6 +58,15 @@
       <div role="tabpanel" id="cash-panel-vouchers" aria-labelledby="cash-tab-vouchers">
         <app-vouchers-panel />
       </div>
+    } @else if (tab() === 'unified') {
+      <div role="tabpanel" id="cash-panel-unified" aria-labelledby="cash-tab-unified">
+        <app-unified-ledger-panel
+          [today]="optionsData()!.today"
+          [periods]="optionsData()!.periods"
+          [funds]="optionsData()!.funds"
+          [accounts]="optionsData()!.accounts"
+        />
+      </div>
     } @else {
       <div role="tabpanel" id="cash-panel-book" aria-labelledby="cash-tab-book" class="stack">
         <section class="card toolbar filters" aria-label="Filtros del libro de caja">
@@ -243,6 +252,7 @@
             [(open)]="newOpen"
             [fundId]="data.fundId"
             [fundName]="data.fundName"
+            [funds]="optionsData()!.funds"
             [period]="data.period"
             [accounts]="optionsData()!.accounts"
             [today]="optionsData()!.today"

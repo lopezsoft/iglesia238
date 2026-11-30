@@ -144,4 +144,22 @@ describe('HttpCashBookRepository', () => {
 
     expect((await file).filename).toBe('libro-de-caja.csv');
   });
+
+  it('queries and exports the unified general ledger', async () => {
+    const { repository, backend } = setup();
+
+    const view = firstValueFrom(repository.unified({ year: 2026, month: 11, search: '41', page: 1, pageSize: 20 }));
+    const getReq = backend.expectOne((req) => req.url === '/api/accounting/cash-book/unified');
+    expect(getReq.request.params.get('year')).toBe('2026');
+    expect(getReq.request.params.get('month')).toBe('11');
+    expect(getReq.request.params.get('search')).toBe('41');
+    getReq.flush({ rows: [], totalRows: 0, opening: 0, income: 0, expense: 0, closing: 0 });
+    expect((await view).totalRows).toBe(0);
+
+    const pdf = firstValueFrom(repository.unifiedReport('pdf', { year: 2026 }));
+    const pdfReq = backend.expectOne((req) => req.url === '/api/accounting/cash-book/unified.pdf');
+    expect(pdfReq.request.headers.get('Accept')).toBe('application/pdf');
+    pdfReq.flush(new Blob(['%PDF-']));
+    expect((await pdf).filename).toBe('contabilidad-unificada.pdf');
+  });
 });

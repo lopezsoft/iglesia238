@@ -247,6 +247,7 @@ export class InMemoryAccountRepository implements AccountRepository {
     return Promise.resolve(
       this.add(scope.denominationId, data.code, {
         parentId: data.parentId,
+        legacyCode: data.legacyCode ?? null,
         name: data.name,
         nature: data.nature,
         isPostable: data.isPostable,

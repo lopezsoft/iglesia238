@@ -11,9 +11,11 @@ import { FUND_REPOSITORY } from './application/fund.repository.js';
 import { FundsService } from './application/funds.service.js';
 import { PERIOD_REPOSITORY } from './application/period.repository.js';
 import { SetupOverviewService } from './application/setup-overview.service.js';
+import { StandardCatalogService } from './application/standard-catalog.service.js';
 import { TITHE_RULE_REPOSITORY } from './application/tithe-rule.repository.js';
 import { TitheRulesService } from './application/tithe-rules.service.js';
 import { TREASURY_REPOSITORY } from './application/treasury.repository.js';
+import { TreasuryProfileService } from './application/treasury-profile.service.js';
 import {
   InternalTransfersService,
   OpeningBalancesService,
@@ -40,6 +42,7 @@ import {
   TreasuryAccountsController,
   TreasuryHandoversController,
 } from './presentation/treasury.controllers.js';
+import { TreasuryProfileController } from './presentation/treasury-profile.controller.js';
 
 /**
  * Accounting setup: funds and opening balances, chart of accounts, contribution types, accounting
@@ -58,6 +61,7 @@ import {
     OpeningBalancesController,
     TreasuryHandoversController,
     InternalTransfersController,
+    TreasuryProfileController,
   ],
   providers: [
     FundsService,
@@ -66,6 +70,8 @@ import {
     AccountingPeriodsService,
     TitheRulesService,
     SetupOverviewService,
+    StandardCatalogService,
+    TreasuryProfileService,
     TreasuryAccountsService,
     OpeningBalancesService,
     TreasuryHandoversService,

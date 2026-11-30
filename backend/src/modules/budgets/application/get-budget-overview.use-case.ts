@@ -4,7 +4,7 @@ import type { TenantContext } from '../../../common/tenancy/tenant-context.js';
 import { compareSpanish } from '../../../common/text/comparable-text.js';
 import { Clock } from '../../../common/time/bogota-time.js';
 import { expectedExecutionPct } from './budget-execution.js';
-import { buildView, emptyView } from './budget-view.js';
+import { buildBalanceView, buildView, emptyView } from './budget-view.js';
 import type { BudgetOverview } from './budget.models.js';
 import { BUDGET_READER } from './budget.ports.js';
 import type { BudgetReader } from './budget.ports.js';
@@ -64,6 +64,8 @@ export class GetBudgetOverviewUseCase {
     };
 
     if (scope.congregationId === null) {
+      const fixed = emptyView('FIXED');
+      const committee = emptyView('COMMITTEE');
       return {
         today,
         year,
@@ -73,8 +75,9 @@ export class GetBudgetOverviewUseCase {
         congregationScoped: false,
         congregationName: ALL_CONGREGATIONS,
         expectedPct: expectedExecutionPct(year, today),
-        fixed: emptyView('FIXED'),
-        committee: emptyView('COMMITTEE'),
+        fixed,
+        committee,
+        balance: buildBalanceView(fixed, committee),
         ...options,
       };
     }
@@ -87,6 +90,8 @@ export class GetBudgetOverviewUseCase {
     ]);
     const ofType = (type: 'FIXED' | 'COMMITTEE') =>
       budgets.find((budget) => budget.type === type) ?? null;
+    const fixed = buildView('FIXED', ofType('FIXED'), execution);
+    const committee = buildView('COMMITTEE', ofType('COMMITTEE'), execution);
 
     return {
       today,
@@ -97,8 +102,9 @@ export class GetBudgetOverviewUseCase {
       congregationScoped: true,
       congregationName: name ?? '',
       expectedPct: expectedExecutionPct(year, today),
-      fixed: buildView('FIXED', ofType('FIXED'), execution),
-      committee: buildView('COMMITTEE', ofType('COMMITTEE'), execution),
+      fixed,
+      committee,
+      balance: buildBalanceView(fixed, committee),
       ...options,
     };
   }

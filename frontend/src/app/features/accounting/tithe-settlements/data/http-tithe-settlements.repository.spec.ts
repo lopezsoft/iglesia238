@@ -147,4 +147,34 @@ describe('HttpTitheSettlementsRepository', () => {
 
     expect((await result).filename).toBe('acta-liquidacion-7.pdf');
   });
+
+  it('downloads the dual-copy voucher PDF', async () => {
+    const { repo, backend } = setup();
+
+    const result = firstValueFrom(repo.voucherPdf(7));
+    const request = backend.expectOne('/api/accounting/tithe-settlements/7/voucher.pdf');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['%PDF-']), {
+      headers: { 'Content-Disposition': 'inline; filename="comprobante-diezmo-ld-2026-00007.pdf"' },
+    });
+
+    expect((await result).filename).toBe('comprobante-diezmo-ld-2026-00007.pdf');
+  });
+
+  it('downloads the annual tithe summary in PDF and CSV', async () => {
+    const { repo, backend } = setup();
+
+    const pdfPromise = firstValueFrom(repo.annualPdf(2026));
+    const pdfReq = backend.expectOne('/api/accounting/tithe-settlements/annual.pdf?year=2026');
+    expect(pdfReq.request.method).toBe('GET');
+    pdfReq.flush(new Blob(['%PDF-']));
+    expect((await pdfPromise).filename).toBe('liquidacion-diezmos-2026.pdf');
+
+    const csvPromise = firstValueFrom(repo.annualCsv(2026));
+    const csvReq = backend.expectOne('/api/accounting/tithe-settlements/annual.csv?year=2026');
+    expect(csvReq.request.method).toBe('GET');
+    csvReq.flush(new Blob(['CSV']));
+    expect((await csvPromise).filename).toBe('liquidacion-diezmos-2026.csv');
+  });
 });

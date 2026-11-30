@@ -53,6 +53,7 @@ export interface TitheSettlementReader {
     scope: TenantScope,
     query: SettlementListQuery,
   ): Promise<Page<SettlementRecord>>;
+  listByYear(scope: TenantScope, year: number): Promise<SettlementRecord[]>;
   findById(
     scope: TenantScope,
     id: number,

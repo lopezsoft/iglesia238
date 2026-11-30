@@ -43,15 +43,16 @@ function render(preview: TithePreview = PREVIEW) {
 describe('TithePreviewComponent', () => {
   it('shows each component with its percentage, destination and where it is booked', () => {
     const { element } = render();
-    const rows = Array.from(element.querySelectorAll('tbody tr')).slice(0, 3);
+    const rows = Array.from(element.querySelectorAll('tbody tr')).slice(0, 4);
 
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(rows[0].textContent).toContain('Participación nacional');
     expect(rows[0].textContent).toContain('Monte de Sión');
     expect(rows[0].textContent).toContain('530505 · Cuota de la denominación (Fondo Local)');
-    expect(rows[1].textContent).toContain('30 % del neto (27 % del bruto)');
-    expect(rows[1].textContent).toContain('Se queda en el fondo local');
-    expect(rows[2].textContent).toContain('Pastor de Sede Central');
+    expect(rows[1].textContent).toContain('Saldo tras participación nacional');
+    expect(rows[2].textContent).toContain('30 % del neto (27 % del bruto)');
+    expect(rows[2].textContent).toContain('Se queda en el fondo local');
+    expect(rows[3].textContent).toContain('Pastor de Sede Central');
   });
 
   it('warns that the pastoral allocation will not touch the cash book when its account is missing', () => {

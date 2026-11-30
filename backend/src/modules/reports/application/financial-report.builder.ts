@@ -18,6 +18,8 @@ import type {
   PendingConsolidation,
   PeriodData,
   ReportAccount,
+  ReportAccountGroup,
+  ReportAccountSummaryRow,
   ReportContributionType,
   ReportFundBalance,
   ReportMonth,
@@ -175,15 +177,14 @@ function fundBalances(
     }));
 }
 
-function accountsStatement(
+function accountCentsMap(
   range: readonly CashSumRow[],
   accounts: readonly AccountData[],
-): ReportAccount[] {
+): Map<number, number> {
+  const byId = new Map(accounts.map((candidate) => [candidate.id, candidate]));
   const cents = new Map<number, number>();
   for (const row of range) {
-    const account = accounts.find(
-      (candidate) => candidate.id === row.accountId,
-    );
+    const account = byId.get(row.accountId);
     const natural = account?.nature === 'EXPENSE' ? 'OUT' : 'IN';
     cents.set(
       row.accountId,
@@ -193,6 +194,13 @@ function accountsStatement(
           : -toCents(row.amount)),
     );
   }
+  return cents;
+}
+
+function accountsStatement(
+  cents: ReadonlyMap<number, number>,
+  accounts: readonly AccountData[],
+): ReportAccount[] {
   return accounts
     .filter((account) => (cents.get(account.id) ?? 0) !== 0)
     .map((account) => ({
@@ -203,6 +211,112 @@ function accountsStatement(
       amount: fromCents(cents.get(account.id) ?? 0),
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
+}
+
+function parentMetaOf(
+  account: AccountData,
+  byId: ReadonlyMap<number, AccountData>,
+): { parentCode: string; parentName: string } {
+  const parent = account.parentId ? byId.get(account.parentId) : undefined;
+  if (parent) {
+    return { parentCode: parent.code, parentName: parent.name };
+  }
+  return account.nature === 'INCOME'
+    ? { parentCode: '4', parentName: 'Ingresos' }
+    : { parentCode: '5', parentName: 'Egresos' };
+}
+
+function buildSummaryRow(
+  account: AccountData,
+  amount: number,
+  byId: ReadonlyMap<number, AccountData>,
+): ReportAccountSummaryRow {
+  const { parentCode, parentName } = parentMetaOf(account, byId);
+  return {
+    accountId: account.id,
+    code: account.code,
+    legacyCode: account.legacyCode ?? null,
+    name: account.name,
+    nature: account.nature,
+    parentCode,
+    parentName,
+    amount,
+  };
+}
+
+function groupedAccountStatements(
+  cents: ReadonlyMap<number, number>,
+  accounts: readonly AccountData[],
+): {
+  groups: ReportAccountGroup[];
+  zeroAccounts: ReportAccountSummaryRow[];
+} {
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const nonZeroRows: ReportAccountSummaryRow[] = [];
+  const zeroRows: ReportAccountSummaryRow[] = [];
+
+  for (const account of accounts) {
+    const netCents = cents.get(account.id) ?? 0;
+    if (netCents !== 0) {
+      nonZeroRows.push(buildSummaryRow(account, fromCents(netCents), byId));
+    } else if (account.isPostable !== false && account.isActive !== false) {
+      zeroRows.push(buildSummaryRow(account, 0, byId));
+    }
+  }
+
+  const groupMap = new Map<
+    string,
+    {
+      groupCode: string;
+      groupName: string;
+      nature: AccountData['nature'];
+      rows: ReportAccountSummaryRow[];
+    }
+  >();
+
+  for (const row of nonZeroRows) {
+    const groupCode = row.parentCode ?? (row.nature === 'INCOME' ? '4' : '5');
+    const groupName =
+      row.parentName ?? (row.nature === 'INCOME' ? 'Ingresos' : 'Egresos');
+    const key = `${row.nature}:${groupCode}`;
+    const existing = groupMap.get(key) ?? {
+      groupCode,
+      groupName,
+      nature: row.nature,
+      rows: [],
+    };
+    existing.rows.push(row);
+    groupMap.set(key, existing);
+  }
+
+  const groups: ReportAccountGroup[] = [...groupMap.values()]
+    .map((group) => {
+      const sortedRows = [...group.rows].sort((a, b) =>
+        a.code.localeCompare(b.code),
+      );
+      const totalCents = sortedRows.reduce(
+        (sum, r) => sum + toCents(r.amount),
+        0,
+      );
+      return {
+        groupCode: group.groupCode,
+        groupName: group.groupName,
+        nature: group.nature,
+        total: fromCents(totalCents),
+        rows: sortedRows,
+      };
+    })
+    .sort((a, b) => {
+      if (a.nature !== b.nature) {
+        return a.nature === 'INCOME' ? -1 : 1;
+      }
+      return a.groupCode.localeCompare(b.groupCode);
+    });
+
+  return {
+    groups,
+    zeroAccounts: zeroRows.sort((a, b) => a.code.localeCompare(b.code)),
+  };
 }
 
 function contributionRows(
@@ -285,6 +399,9 @@ export function buildFinancialReport(
         }))
     : null;
 
+  const accountCents = accountCentsMap(range, input.accounts);
+  const grouped = groupedAccountStatements(accountCents, input.accounts);
+
   return {
     query: input.query,
     scopeLabel: input.scopeLabel,
@@ -296,7 +413,9 @@ export function buildFinancialReport(
     },
     months,
     funds: fundBalances(input, range, natures),
-    accounts: accountsStatement(range, input.accounts),
+    accounts: accountsStatement(accountCents, input.accounts),
+    accountGroups: grouped.groups,
+    zeroAccounts: grouped.zeroAccounts,
     contributionTypes: contributions.rows.map((row) => ({
       ...row,
       share: contributions.total === 0 ? 0 : row.amount / contributions.total,

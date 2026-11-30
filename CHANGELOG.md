@@ -8,6 +8,30 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.27.0 - 2026-11-30
+
+### Added
+
+- **Firmantes reales, membrete congregacional y perfil de tesorería (`CongregationTreasuryProfile`, `backend/src/infrastructure/prisma/prisma-report-signatories.reader.ts`):**
+  - Nuevo lector de firmantes reales (`ReportSignatoriesReader`) con prioridad para sobrescrituras por sede (`GET/PUT /api/accounting/treasury-profile`) y respaldo automático desde el período pastoral activo, directivas vigentes y usuarios con rol `TREASURER`.
+  - Extensión de `PdfkitReportRenderer` y `ReportIssuer` para renderizar firmas multilínea (`Nombre / Cargo / C.C.`), ubicación en membrete y modal **Firmantes y membrete** en **Configuración contable**.
+- **Códigos cortos históricos (`legacyCode`) y catálogo eclesiástico estándar (`StandardCatalogService`):**
+  - Campo normalizado `legacyCode` en creación/edición, listado, búsqueda y exportación del plan de cuentas, además de botón de carga idempotente **Catálogo eclesiástico** (`POST /api/accounting/setup/apply-standard-template`).
+- **Liquidación de diezmos mejorada (`tithe-settlements`):**
+  - Comprobante compacto a doble copia (`GET /api/accounting/tithe-settlements/:id/voucher.pdf`), relación cronológica anual en PDF y CSV (`annual.pdf` / `annual.csv`) y fila/columna intermedia **Saldo tras participación nacional**.
+- **Contabilidad general unificada y resumen de cuentas agrupado (`cash-book` y `reports`):**
+  - Nueva pestaña **Contabilidad general** con libro cronológico multi-fondo (`GET /api/accounting/cash-book/unified`, `unified.pdf`, `unified.csv`), búsqueda por código histórico y autoasignación automática de fondo mediante `defaultFundId` al registrar movimientos.
+  - Resumen de cuentas agrupado por cuenta padre (`accountGroups`) con subtotales por categoría, conmutador opcional para mostrar cuentas en `$0` (`zeroAccounts`) y descargas oficiales (`GET /api/reports/accounts-summary.pdf`, `.csv`).
+- **Periodicidad presupuestal, copia selectiva y Balance Presupuestal consolidado (`budgets`):**
+  - Periodicidad por línea (`MONTHLY` ×12, `BIMONTHLY` ×6, `QUARTERLY` ×4, `SEMIANNUAL` ×2, `ANNUAL` ×1) con cálculo automático del valor anual, y copia desde otro año filtrada por naturaleza (`ALL`, `INCOME`, `EXPENSE`) registrando `incomeIncreaseRate` cuando ajusta solo ingresos.
+  - Nueva pestaña **Balance presupuestal** consolidando presupuesto fijo y por comités, junto con los reportes oficiales PDF `GET /api/accounting/budgets/balance.pdf` y `committees.pdf`.
+
+### Changed
+
+- **Precisión en cascada de diezmos y sincronización de esquema (`accounting.prisma`, `organization.prisma`):**
+  - Corrección del cálculo y visualización de porcentajes efectivos en cascada (2 decimales en UI y actas de liquidación).
+  - Migración Prisma `20261130001000_treasury_profile_and_budget_frequency` con documentación completa en los 83 modelos sin deriva contra MariaDB.
+
 ## 0.26.0 - 2026-11-30
 
 ### Added

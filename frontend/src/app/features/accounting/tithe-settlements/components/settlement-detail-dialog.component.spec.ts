@@ -36,7 +36,9 @@ const DETAIL: TitheSettlementDetail = {
 
 class FakeRepository extends TitheSettlementsRepository {
   readonly acts: number[] = [];
+  readonly vouchers: number[] = [];
   actResult: Observable<ExportedFile> = of({ blob: new Blob(['%PDF-']), filename: 'acta-liquidacion-ld-2026-00007.pdf' });
+  voucherResult: Observable<ExportedFile> = of({ blob: new Blob(['%PDF-']), filename: 'comprobante-diezmo-ld-2026-00007.pdf' });
 
   override detail(): Observable<TitheSettlementDetail> {
     return of(DETAIL);
@@ -44,6 +46,16 @@ class FakeRepository extends TitheSettlementsRepository {
   override reportPdf(settlementId: number): Observable<ExportedFile> {
     this.acts.push(settlementId);
     return this.actResult;
+  }
+  override voucherPdf(settlementId: number): Observable<ExportedFile> {
+    this.vouchers.push(settlementId);
+    return this.voucherResult;
+  }
+  override annualPdf(): Observable<ExportedFile> {
+    return throwError(() => new Error('not used'));
+  }
+  override annualCsv(): Observable<ExportedFile> {
+    return throwError(() => new Error('not used'));
   }
   overview = () => throwError(() => new Error('not used'));
   preview = () => throwError(() => new Error('not used'));
@@ -97,5 +109,19 @@ describe('SettlementDetailDialogComponent: the act', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('No pudimos generar el acta.');
     expect(saved).toHaveLength(0);
     expect(button().disabled).toBe(false);
+  });
+
+  it('downloads the dual-copy voucher PDF', async () => {
+    const { fixture, element, repository, saved } = await render();
+
+    const voucherButton = [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes('Comprobante doble copia'),
+    )!;
+    voucherButton.click();
+    fixture.detectChanges();
+
+    expect(repository.vouchers).toEqual([7]);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].filename).toBe('comprobante-diezmo-ld-2026-00007.pdf');
   });
 });

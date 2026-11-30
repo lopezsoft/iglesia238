@@ -110,6 +110,7 @@ export function toLineRow(
     nature: line.nature,
     fundId: line.fundId,
     fundName: line.fundName,
+    frequency: line.frequency ?? 'MONTHLY',
     monthlyAmount: line.monthlyAmount,
     annualAmount: line.annualAmount,
     executed,

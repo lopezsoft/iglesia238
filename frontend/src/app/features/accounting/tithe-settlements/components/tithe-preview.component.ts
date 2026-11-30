@@ -9,6 +9,7 @@ import {
   bookingLabel,
   componentRateLabel,
   componentTarget,
+  percentLabel,
 } from '../data/tithe-labels';
 import { TithePreview } from '../data/tithe-settlements.models';
 
@@ -78,6 +79,15 @@ const VISIBLE_CONTRIBUTIONS = 10;
                     <td class="text-muted text-small">{{ component.booking }}</td>
                     <td class="num">{{ component.amount | money }}</td>
                   </tr>
+                  @if (component.key === 'NATIONAL') {
+                    <tr>
+                      <td><strong>Saldo tras participación nacional</strong></td>
+                      <td class="text-muted">Base disponible para fondo local y pastor</td>
+                      <td>{{ afterNationalRateLabel() }}</td>
+                      <td class="text-muted text-small">Subtotal intermedio</td>
+                      <td class="num"><strong>{{ afterNationalBalance() | money }}</strong></td>
+                    </tr>
+                  }
                 }
               </tbody>
               <tfoot>
@@ -198,6 +208,14 @@ export class TithePreviewComponent {
   protected readonly showAll = signal(false);
 
   protected readonly gross = computed(() => formatMoney(this.preview().grossTithe));
+  protected readonly afterNationalBalance = computed(() => {
+    const p = this.preview();
+    const national = p.components.find((c) => c.key === 'NATIONAL')?.amount ?? 0;
+    return Math.round((p.grossTithe - national) * 100) / 100;
+  });
+  protected readonly afterNationalRateLabel = computed(() =>
+    percentLabel(1 - this.preview().rule.nationalShareRate),
+  );
   protected readonly balanced = computed(() => this.preview().componentsTotal === this.preview().grossTithe);
   protected readonly contributorsHint = computed(() => {
     const { contributorCount, anonymousCount } = this.preview();

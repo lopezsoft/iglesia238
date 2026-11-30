@@ -54,6 +54,16 @@ export class CreateAccountDto {
   @MaxLength(40)
   code!: string;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '41',
+    description: 'Código corto histórico o de Excel (máximo 20 caracteres).',
+  })
+  @IsOptional()
+  @IsString({ message: 'El código corto debe ser texto.' })
+  @MaxLength(20, { message: 'El código corto no puede superar 20 caracteres.' })
+  legacyCode?: string | null;
+
   @ApiProperty({ minLength: 3, maxLength: 150 })
   @IsString({ message: 'El nombre de la cuenta es obligatorio.' })
   @MaxLength(300)
@@ -83,6 +93,16 @@ export class UpdateAccountDto {
   @IsString({ message: 'El código de la cuenta es obligatorio.' })
   @MaxLength(40)
   code!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '41',
+    description: 'Código corto histórico o de Excel (máximo 20 caracteres).',
+  })
+  @IsOptional()
+  @IsString({ message: 'El código corto debe ser texto.' })
+  @MaxLength(20, { message: 'El código corto no puede superar 20 caracteres.' })
+  legacyCode?: string | null;
 
   @ApiProperty({ minLength: 3, maxLength: 150 })
   @IsString({ message: 'El nombre de la cuenta es obligatorio.' })
@@ -275,4 +295,13 @@ export class ContributionTypeDto {
   @ApiProperty() accountCode!: string;
   @ApiProperty() accountName!: string;
   @ApiProperty() contributionCount!: number;
+}
+
+export class ApplyStandardCatalogDto {
+  @ApiProperty() createdFunds!: number;
+  @ApiProperty() skippedFunds!: number;
+  @ApiProperty() createdAccounts!: number;
+  @ApiProperty() skippedAccounts!: number;
+  @ApiProperty() createdContributionTypes!: number;
+  @ApiProperty() skippedContributionTypes!: number;
 }

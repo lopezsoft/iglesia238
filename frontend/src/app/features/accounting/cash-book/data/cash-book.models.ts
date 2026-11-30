@@ -22,8 +22,10 @@ export interface CashPeriodOption {
 export interface CashAccountOption {
   readonly id: number;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: AccountNature;
+  readonly defaultFundId?: number | null;
 }
 
 /** Catalogs of the cash book of the active sede. */
@@ -246,4 +248,51 @@ export interface VoucherContribution {
 export interface VoucherDetail extends VoucherListItem {
   readonly lines: readonly VoucherLine[];
   readonly contributionRows: readonly VoucherContribution[];
+}
+
+export interface UnifiedCashBookQuery {
+  readonly year?: number;
+  readonly month?: number | null;
+  readonly fundId?: number | null;
+  readonly direction?: CashDirection;
+  readonly accountId?: number | null;
+  readonly search?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
+}
+
+export interface UnifiedCashBookRow {
+  readonly id: number;
+  readonly postedOn: string;
+  readonly voucherCode: string;
+  readonly fundId: number;
+  readonly fundName: string;
+  readonly accountCode: string;
+  readonly accountLegacyCode: string | null;
+  readonly accountName: string;
+  readonly description: string;
+  readonly direction: CashDirection;
+  readonly amount: number;
+  readonly balance: number;
+  readonly status: CashRowStatus;
+  readonly relatedVoucherCode: string | null;
+}
+
+export interface UnifiedCashBookView {
+  readonly year: number;
+  readonly month: number | null;
+  readonly from: string;
+  readonly to: string;
+  readonly fundId: number | null;
+  readonly fundName: string;
+  readonly opening: number;
+  readonly income: number;
+  readonly expense: number;
+  readonly closing: number;
+  readonly inCount: number;
+  readonly outCount: number;
+  readonly rows: readonly UnifiedCashBookRow[];
+  readonly totalRows: number;
+  readonly page: number;
+  readonly pageSize: number;
 }

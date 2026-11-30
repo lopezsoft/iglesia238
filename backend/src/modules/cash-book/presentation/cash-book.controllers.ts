@@ -53,6 +53,9 @@ import {
   ConsolidationResultDto,
   RecordMovementDto,
   ReverseMovementDto,
+  UnifiedCashBookQueryDto,
+  UnifiedCashBookReportQueryDto,
+  UnifiedCashBookViewDto,
   VoucherDetailDto,
   VoucherDetailQueryDto,
   VoucherListQueryDto,
@@ -137,6 +140,50 @@ export class CashBookController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     return sendCsv(reply, await this.report.csv(tenant, query));
+  }
+
+  @Get('unified')
+  @RequirePermissions(CASH)
+  @ApiOperation({
+    summary:
+      'Contabilidad general unificada cronológica (todos los fondos o filtrada por fondo, año y mes)',
+  })
+  @ApiOkResponse({ type: UnifiedCashBookViewDto })
+  unified(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: UnifiedCashBookQueryDto,
+  ): Promise<UnifiedCashBookViewDto> {
+    return this.queries.unified(tenant, query);
+  }
+
+  @Get('unified.pdf')
+  @RequirePermissions(CASH)
+  @ApiOperation({
+    summary: 'Contabilidad general unificada cronológica en PDF con firmas',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async unifiedPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: UnifiedCashBookReportQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return sendPdf(reply, await this.report.unifiedPdf(tenant, query));
+  }
+
+  @Get('unified.csv')
+  @RequirePermissions(CASH)
+  @ApiOperation({
+    summary: 'Contabilidad general unificada cronológica en CSV',
+  })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async unifiedCsv(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: UnifiedCashBookReportQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return sendCsv(reply, await this.report.unifiedCsv(tenant, query));
   }
 
   @Post('transactions')

@@ -6,6 +6,10 @@ import type {
   ReportLetterhead,
   ReportPdfRenderer,
 } from '../../src/common/reports/report-pdf.js';
+import type {
+  CongregationSignatories,
+  ReportSignatoriesReader,
+} from '../../src/common/reports/report-signatories.js';
 import type { Clock } from '../../src/common/time/bogota-time.js';
 
 export const TEST_LETTERHEAD: ReportLetterhead = {
@@ -21,6 +25,7 @@ interface IssuerOptions {
   /** `null` is a sede that does not exist. */
   readonly letterhead?: ReportLetterhead | null;
   readonly branding?: object;
+  readonly signatories?: CongregationSignatories | null;
 }
 
 /** A real ReportIssuer over fakes: tests read the document it hands to the renderer. */
@@ -33,6 +38,9 @@ export function buildReportIssuer(options: IssuerOptions = {}) {
     .mockResolvedValue(
       options.letterhead === undefined ? TEST_LETTERHEAD : options.letterhead,
     );
+  const findSignatories = vi
+    .fn<ReportSignatoriesReader['find']>()
+    .mockResolvedValue(options.signatories ?? null);
   const issuer = new ReportIssuer(
     { find },
     { render } satisfies ReportPdfRenderer,
@@ -40,11 +48,13 @@ export function buildReportIssuer(options: IssuerOptions = {}) {
       current: vi.fn().mockResolvedValue(options.branding ?? {}),
     } as unknown as DocumentBrandingService,
     { today: () => TEST_TODAY } as Clock,
+    { find: findSignatories },
   );
   return {
     issuer,
     render,
     find,
+    findSignatories,
     /** The document the report handed to the renderer. */
     sent: (): ReportDocument => render.mock.calls[0][0],
   };
