@@ -263,6 +263,7 @@ export class AccountingSetupPage {
   protected readonly profileDialogOpen = signal(false);
   protected readonly catalogDialogOpen = signal(false);
   protected readonly applyingCatalog = signal(false);
+  protected readonly catalogError = signal<string | null>(null);
 
   protected selectTab(id: string): void {
     const tab = TAB_IDS.find((candidate) => candidate === id);
@@ -446,27 +447,46 @@ export class AccountingSetupPage {
     this.flash.set('Firmantes y membrete de tesorería actualizados.');
   }
 
+  protected openCatalogDialog(): void {
+    this.catalogError.set(null);
+    this.actionError.set(null);
+    this.catalogDialogOpen.set(true);
+  }
+
   protected async applyStandardCatalog(): Promise<void> {
     if (this.applyingCatalog()) {
       return;
     }
     this.applyingCatalog.set(true);
+    this.catalogError.set(null);
     this.actionError.set(null);
     try {
       const res = await firstValueFrom(this.repository.applyStandardTemplate());
       this.catalogDialogOpen.set(false);
-      const updatedNote =
-        (res.updatedAccounts ?? 0) > 0 ? `, ${res.updatedAccounts} cuentas actualizadas` : '';
-      this.flash.set(
-        `Catálogo eclesiástico aplicado: ${res.createdFunds} fondos, ${res.createdAccounts} cuentas${updatedNote} y ${res.createdContributionTypes} tipos de aporte.`,
-      );
+      const updated = res.updatedAccounts ?? 0;
+      const totalChanges =
+        res.createdFunds + res.createdAccounts + updated + res.createdContributionTypes;
+      const totalExisting =
+        res.skippedFunds + res.skippedAccounts + res.skippedContributionTypes;
+      if (totalChanges === 0) {
+        this.flash.set(
+          `Catálogo al día: 0 registros nuevos creados (se conservaron ${totalExisting} registros ya existentes).`,
+        );
+      } else {
+        const updatedNote = updated > 0 ? `, ${updated} cuentas actualizadas` : '';
+        const existingNote =
+          totalExisting > 0 ? ` (se conservaron ${totalExisting} registros ya existentes)` : '';
+        this.flash.set(
+          `Se crearon ${res.createdFunds} fondos, ${res.createdAccounts} cuentas${updatedNote} y ${res.createdContributionTypes} tipos de aporte${existingNote}.`,
+        );
+      }
       this.overview.reload();
       this.funds.reload();
       this.accounts.reload();
       this.types.reload();
       this.openingMatrix.reload();
     } catch (error) {
-      this.actionError.set(userMessage(error));
+      this.catalogError.set(userMessage(error));
     } finally {
       this.applyingCatalog.set(false);
     }
