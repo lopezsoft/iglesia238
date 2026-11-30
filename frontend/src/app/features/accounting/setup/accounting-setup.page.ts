@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { userMessage } from '../../../core/errors/domain-error';
@@ -18,20 +19,36 @@ import { ContributionTypeFormDialogComponent } from './components/contribution-t
 import { ContributionTypesTableComponent } from './components/contribution-types-table.component';
 import { FundFormDialogComponent } from './components/fund-form-dialog.component';
 import { FundsPanelComponent } from './components/funds-panel.component';
+import { InternalTransferDialogComponent } from './components/internal-transfer-dialog.component';
+import { InternalTransfersPanelComponent } from './components/internal-transfers-panel.component';
 import { OpenPeriodDialogComponent } from './components/open-period-dialog.component';
+import { OpeningBalancesPanelComponent } from './components/opening-balances-panel.component';
 import { PeriodsPanelComponent } from './components/periods-panel.component';
 import { TitheRuleFormDialogComponent } from './components/tithe-rule-form-dialog.component';
 import { TitheRulesPanelComponent } from './components/tithe-rules-panel.component';
-import { AccountRow, ContributionTypeRow, FundRow, PeriodRow, TitheRuleRow } from './data/accounting-setup.models';
+import { TreasuryAccountFormDialogComponent } from './components/treasury-account-form-dialog.component';
+import { TreasuryAccountsPanelComponent } from './components/treasury-accounts-panel.component';
+import { TreasuryHandoverDialogComponent } from './components/treasury-handover-dialog.component';
+import {
+  AccountRow,
+  ContributionTypeRow,
+  FundRow,
+  InternalTransferRow,
+  OpeningBalancesMatrix,
+  PeriodRow,
+  TitheRuleRow,
+  TreasuryAccountRow,
+  TreasuryHandoverRow,
+} from './data/accounting-setup.models';
 import { AccountingSetupRepository } from './data/accounting-setup.repository';
 import { formatRate } from './data/tithe-rate';
 
-type SetupTab = 'funds' | 'accounts' | 'types' | 'periods' | 'tithe';
+type SetupTab = 'funds' | 'opening' | 'treasury' | 'transfers' | 'accounts' | 'types' | 'periods' | 'tithe';
 
-const TAB_IDS: readonly SetupTab[] = ['funds', 'accounts', 'types', 'periods', 'tithe'];
+const TAB_IDS: readonly SetupTab[] = ['funds', 'opening', 'treasury', 'transfers', 'accounts', 'types', 'periods', 'tithe'];
 
 interface PendingDelete {
-  readonly kind: 'fund' | 'account' | 'tithe';
+  readonly kind: 'fund' | 'account' | 'tithe' | 'treasuryAccount';
   readonly id: number;
   readonly label: string;
 }
@@ -55,10 +72,13 @@ interface Todo {
     FundFormDialogComponent,
     FundsPanelComponent,
     IconComponent,
+    InternalTransferDialogComponent,
+    InternalTransfersPanelComponent,
     LoadingComponent,
     MiniStatComponent,
     MoneyPipe,
     OpenPeriodDialogComponent,
+    OpeningBalancesPanelComponent,
     PageHeaderComponent,
     PeriodsPanelComponent,
     ReadOnlyNoticeComponent,
@@ -66,6 +86,9 @@ interface Todo {
     TabCardsComponent,
     TitheRuleFormDialogComponent,
     TitheRulesPanelComponent,
+    TreasuryAccountFormDialogComponent,
+    TreasuryAccountsPanelComponent,
+    TreasuryHandoverDialogComponent,
   ],
   templateUrl: './accounting-setup.page.html',
   styleUrl: './accounting-setup.page.scss',
@@ -73,11 +96,16 @@ interface Todo {
 export class AccountingSetupPage {
   private readonly repository = inject(AccountingSetupRepository);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   protected readonly canManage = computed(() => this.auth.can('budgets.manage'));
-  /** Opening a period also belongs to the treasurer who keeps the cash book. */
+  /** Opening a period or creating an internal transfer TR also belongs to the treasurer who keeps the cash book. */
   protected readonly canOpenPeriod = computed(() => this.auth.can('budgets.manage') || this.auth.can('cash-transactions.write'));
-  protected readonly tab = signal<SetupTab>('funds');
+  protected readonly fallbackYear = new Date().getFullYear();
+  protected readonly selectedOpeningYear = signal<number | null>(null);
+  protected readonly tab = signal<SetupTab>(
+    TAB_IDS.find((candidate) => candidate === this.route?.snapshot.queryParamMap.get('tab')) ?? 'funds',
+  );
   protected readonly formatRate = formatRate;
 
   protected readonly overview = rxResource({
@@ -87,6 +115,14 @@ export class AccountingSetupPage {
   protected readonly funds = rxResource({
     params: () => this.auth.tenant(),
     stream: () => this.repository.listFunds(),
+  });
+  protected readonly treasuryAccounts = rxResource({
+    params: () => this.auth.tenant(),
+    stream: () => this.repository.listTreasuryAccounts(),
+  });
+  protected readonly directiveOptions = rxResource({
+    params: () => this.auth.tenant(),
+    stream: () => this.repository.listDirectiveOptions(),
   });
   protected readonly accounts = rxResource({
     params: () => this.auth.tenant(),
@@ -107,19 +143,59 @@ export class AccountingSetupPage {
 
   /** `value()` throws while a resource is in error, so everything else reads this. */
   protected readonly overviewData = computed(() => (this.overview.hasValue() ? this.overview.value() : undefined));
+  protected readonly openingYear = computed(() => this.selectedOpeningYear() ?? this.overviewData()?.year ?? this.fallbackYear);
+  protected readonly openingMatrix = rxResource({
+    params: () => ({ tenant: this.auth.tenant(), year: this.openingYear() }),
+    stream: ({ params }) => this.repository.getOpeningMatrix(params.year),
+  });
+  protected readonly treasuryHandovers = rxResource({
+    params: () => ({ tenant: this.auth.tenant(), year: this.openingYear() }),
+    stream: ({ params }) => this.repository.listTreasuryHandovers(params.year),
+  });
+  protected readonly internalTransfers = rxResource({
+    params: () => ({ tenant: this.auth.tenant(), year: this.openingYear() }),
+    stream: ({ params }) => this.repository.listInternalTransfers(params.year),
+  });
+
   protected readonly fundsData = computed(() => (this.funds.hasValue() ? this.funds.value() : undefined));
+  protected readonly treasuryAccountsData = computed(() =>
+    this.treasuryAccounts.hasValue() ? this.treasuryAccounts.value() : undefined,
+  );
+  protected readonly directiveOptionsData = computed(() =>
+    this.directiveOptions.hasValue() ? this.directiveOptions.value() : [],
+  );
+  protected readonly openingMatrixData = computed(() =>
+    this.openingMatrix.hasValue() ? this.openingMatrix.value() : undefined,
+  );
+  protected readonly treasuryHandoversData = computed(() =>
+    this.treasuryHandovers.hasValue() ? this.treasuryHandovers.value() : [],
+  );
+  protected readonly internalTransfersData = computed(() =>
+    this.internalTransfers.hasValue() ? this.internalTransfers.value() : undefined,
+  );
   protected readonly accountsData = computed(() => (this.accounts.hasValue() ? this.accounts.value() : undefined));
   protected readonly typesData = computed(() => (this.types.hasValue() ? this.types.value() : undefined));
   protected readonly periodsData = computed(() => (this.periods.hasValue() ? this.periods.value() : undefined));
   protected readonly titheRulesData = computed(() => (this.titheRules.hasValue() ? this.titheRules.value() : undefined));
 
-  protected readonly tabs = computed<readonly TabCardItem[]>(() => [
-    { id: 'funds', title: 'Fondos', subtitle: this.countLabel(this.fundsData()?.length), icon: 'wallet' },
-    { id: 'accounts', title: 'Plan de cuentas', subtitle: this.countLabel(this.accountsData()?.length), icon: 'book' },
-    { id: 'types', title: 'Tipos de aporte', subtitle: this.countLabel(this.typesData()?.length), icon: 'coins' },
-    { id: 'periods', title: 'Periodos', subtitle: this.countLabel(this.periodsData()?.length), icon: 'calendar-check' },
-    { id: 'tithe', title: 'Diezmo', subtitle: 'Porcentajes de liquidación', icon: 'percent' },
-  ]);
+  protected readonly tabs = computed<readonly TabCardItem[]>(() => {
+    const matrix = this.openingMatrixData();
+    const openingSubtitle = matrix
+      ? matrix.reconciliation.isBalanced
+        ? 'Cuadrado'
+        : 'Por cuadrar'
+      : `Año ${this.openingYear()}`;
+    return [
+      { id: 'funds', title: 'Fondos', subtitle: this.countLabel(this.fundsData()?.length), icon: 'wallet' },
+      { id: 'opening', title: 'Saldos iniciales', subtitle: openingSubtitle, icon: 'sliders' },
+      { id: 'treasury', title: 'Cajas y bancos', subtitle: this.countLabel(this.treasuryAccountsData()?.length), icon: 'banknote' },
+      { id: 'transfers', title: 'Transferencias', subtitle: this.countLabel(this.internalTransfersData()?.length), icon: 'transfer' },
+      { id: 'accounts', title: 'Plan de cuentas', subtitle: this.countLabel(this.accountsData()?.length), icon: 'book' },
+      { id: 'types', title: 'Tipos de aporte', subtitle: this.countLabel(this.typesData()?.length), icon: 'coins' },
+      { id: 'periods', title: 'Periodos', subtitle: this.countLabel(this.periodsData()?.length), icon: 'calendar-check' },
+      { id: 'tithe', title: 'Diezmo', subtitle: 'Porcentajes de liquidación', icon: 'percent' },
+    ];
+  });
 
   /** What is still missing for the sede to start operating. */
   protected readonly todos = computed<readonly Todo[]>(() => {
@@ -157,14 +233,18 @@ export class AccountingSetupPage {
     return rule ? `${formatRate(rule.nationalShareRate)} + ${formatRate(rule.localFundRate)}` : 'Sin definir';
   });
   protected readonly currentMonth = computed(() => yearMonthOf(this.overviewData()?.today ?? '2000-01-01').month);
-  protected readonly fallbackYear = new Date().getFullYear();
 
   protected readonly flash = signal<string | null>(null);
   protected readonly typeBusyId = signal<number | null>(null);
+  protected readonly signingHandoverId = signal<number | null>(null);
   protected readonly actionError = signal<string | null>(null);
 
   protected readonly fundDialogOpen = signal(false);
   protected readonly editingFund = signal<FundRow | null>(null);
+  protected readonly treasuryDialogOpen = signal(false);
+  protected readonly editingTreasuryAccount = signal<TreasuryAccountRow | null>(null);
+  protected readonly handoverDialogOpen = signal(false);
+  protected readonly transferDialogOpen = signal(false);
   protected readonly accountDialogOpen = signal(false);
   protected readonly editingAccount = signal<AccountRow | null>(null);
   protected readonly accountParentId = signal<number | null>(null);
@@ -191,6 +271,15 @@ export class AccountingSetupPage {
       case 'funds':
         this.editFund(null);
         break;
+      case 'opening':
+        this.handoverDialogOpen.set(true);
+        break;
+      case 'treasury':
+        this.editTreasuryAccount(null);
+        break;
+      case 'transfers':
+        this.transferDialogOpen.set(true);
+        break;
       case 'accounts':
         this.editAccount(null, null);
         break;
@@ -210,6 +299,12 @@ export class AccountingSetupPage {
     switch (this.tab()) {
       case 'funds':
         return 'Nuevo fondo';
+      case 'opening':
+        return 'Registrar acta de empalme';
+      case 'treasury':
+        return 'Nueva caja / banco';
+      case 'transfers':
+        return 'Nueva transferencia TR';
       case 'accounts':
         return 'Nueva cuenta';
       case 'types':
@@ -221,11 +316,29 @@ export class AccountingSetupPage {
     }
   });
 
-  protected readonly canCreate = computed(() => (this.tab() === 'periods' ? this.canOpenPeriod() : this.canManage()));
+  protected readonly canCreate = computed(() => {
+    const scoped = this.overviewData()?.congregationScoped ?? true;
+    switch (this.tab()) {
+      case 'periods':
+        return this.canOpenPeriod();
+      case 'transfers':
+        return this.canOpenPeriod() && scoped;
+      case 'opening':
+      case 'treasury':
+        return this.canManage() && scoped;
+      default:
+        return this.canManage();
+    }
+  });
 
   protected editFund(fund: FundRow | null): void {
     this.editingFund.set(fund);
     this.fundDialogOpen.set(true);
+  }
+
+  protected editTreasuryAccount(account: TreasuryAccountRow | null): void {
+    this.editingTreasuryAccount.set(account);
+    this.treasuryDialogOpen.set(true);
   }
 
   protected editAccount(account: AccountRow | null, parentId: number | null): void {
@@ -249,6 +362,54 @@ export class AccountingSetupPage {
     this.funds.reload();
     this.overview.reload();
     this.accounts.reload();
+    this.openingMatrix.reload();
+  }
+
+  protected onTreasuryAccountSaved(account: TreasuryAccountRow): void {
+    this.flash.set(`Caja/Cuenta «${account.name}» guardada.`);
+    this.treasuryAccounts.reload();
+    this.openingMatrix.reload();
+  }
+
+  protected onOpeningMatrixSaved(matrix: OpeningBalancesMatrix): void {
+    this.flash.set(
+      `Saldos iniciales ${matrix.year} guardados (${matrix.reconciliation.isBalanced ? 'cuadrados' : 'con diferencia pendiente'}).`,
+    );
+    this.funds.reload();
+    this.overview.reload();
+    this.treasuryAccounts.reload();
+    this.openingMatrix.reload();
+  }
+
+  protected onHandoverCreated(handover: TreasuryHandoverRow): void {
+    this.flash.set(`Acta de empalme ${handover.actaReference ?? handover.effectiveOn} registrada.`);
+    this.treasuryHandovers.reload();
+    this.openingMatrix.reload();
+  }
+
+  protected async signHandover(handover: TreasuryHandoverRow): Promise<void> {
+    this.actionError.set(null);
+    this.signingHandoverId.set(handover.id);
+    try {
+      await firstValueFrom(this.repository.signTreasuryHandover(handover.id));
+      this.flash.set('Acta de empalme de tesorería firmada.');
+      this.treasuryHandovers.reload();
+      this.openingMatrix.reload();
+    } catch (error) {
+      this.actionError.set(userMessage(error));
+    } finally {
+      this.signingHandoverId.set(null);
+    }
+  }
+
+  protected onTransferCreated(transfer: InternalTransferRow): void {
+    this.flash.set(`Transferencia ${transfer.voucherCode} registrada.`);
+    this.internalTransfers.reload();
+  }
+
+  protected onTransferVoided(transfer: InternalTransferRow): void {
+    this.flash.set(`Transferencia ${transfer.voucherCode} anulada.`);
+    this.internalTransfers.reload();
   }
 
   protected onAccountSaved(account: AccountRow): void {
@@ -318,7 +479,9 @@ export class AccountingSetupPage {
         ? this.repository.deleteFund(target.id)
         : target.kind === 'account'
           ? this.repository.deleteAccount(target.id)
-          : this.repository.deleteTitheRule(target.id);
+          : target.kind === 'treasuryAccount'
+            ? this.repository.deleteTreasuryAccount(target.id)
+            : this.repository.deleteTitheRule(target.id);
     try {
       await firstValueFrom(command, { defaultValue: undefined });
       this.flash.set(`${target.label} eliminado.`);
@@ -327,6 +490,11 @@ export class AccountingSetupPage {
         case 'fund':
           this.funds.reload();
           this.overview.reload();
+          this.openingMatrix.reload();
+          break;
+        case 'treasuryAccount':
+          this.treasuryAccounts.reload();
+          this.openingMatrix.reload();
           break;
         case 'account':
           this.accounts.reload();

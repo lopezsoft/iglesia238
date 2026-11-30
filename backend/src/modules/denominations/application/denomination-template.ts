@@ -28,6 +28,13 @@ export interface TemplateCertificateType {
   readonly name: string;
 }
 
+export interface TemplateDirectiveRole {
+  readonly code: string;
+  readonly name: string;
+  readonly isExclusive: boolean;
+  readonly displayOrder: number;
+}
+
 export interface DenominationTemplate {
   readonly fundName: string;
   readonly accounts: readonly TemplateAccount[];
@@ -35,6 +42,7 @@ export interface DenominationTemplate {
   readonly certificateTypes: readonly TemplateCertificateType[];
   readonly pastoralRanks: readonly string[];
   readonly churchPositions: readonly string[];
+  readonly directiveRoles: readonly TemplateDirectiveRole[];
   readonly privacyPolicy: {
     readonly version: string;
     readonly content: string;
@@ -191,6 +199,15 @@ export const DENOMINATION_TEMPLATE: DenominationTemplate = {
     'Secretario(a)',
     'Tesorero(a)',
     'Maestro(a) de escuela dominical',
+  ],
+  directiveRoles: [
+    { code: 'PRESIDENT', name: 'Presidente', isExclusive: true, displayOrder: 10 },
+    { code: 'VICE_PRESIDENT', name: 'Vicepresidente', isExclusive: true, displayOrder: 20 },
+    { code: 'SECRETARY', name: 'Secretario(a)', isExclusive: true, displayOrder: 30 },
+    { code: 'TREASURER', name: 'Tesorero(a)', isExclusive: true, displayOrder: 40 },
+    { code: 'FISCAL', name: 'Fiscal', isExclusive: true, displayOrder: 50 },
+    { code: 'VOCAL', name: 'Vocal', isExclusive: false, displayOrder: 60 },
+    { code: 'COORDINATOR', name: 'Coordinador(a)', isExclusive: false, displayOrder: 70 },
   ],
   privacyPolicy: { version: '1.0', content: PRIVACY_POLICY_DRAFT },
 };

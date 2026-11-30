@@ -19,7 +19,13 @@ export class GetReportOptionsUseCase {
 
   async execute(tenant: TenantContext): Promise<ReportOptions> {
     const scope = await this.scopes.resolve(tenant, null);
-    const funds = await this.reader.listFunds(scope.denominationId);
+    const fundCongregationId = scope.wide
+      ? null
+      : (scope.congregations[0]?.id ?? null);
+    const funds = await this.reader.listFunds(
+      scope.denominationId,
+      fundCongregationId,
+    );
     return {
       scopeLabel: scope.label,
       denominationWide: scope.wide,

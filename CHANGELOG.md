@@ -8,6 +8,23 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.25.0 - 2026-11-29
+
+### Added
+
+- **Gobierno local: Directivas, comités, vigencias y actas de empalme (`backend/src/modules/governance`, `frontend/.../governance/directives`, `/directives`):**
+  - Catálogo de cargos configurables por denominación (`EXCLUSIVO` vs `MÚLTIPLE`) y gestión de juntas locales, comités y ministerios por sede (`Directive`, `DirectiveTerm`, `DirectiveMember`, `DirectiveHandover`).
+  - Historial de integrantes con reemplazo atómico (`Reemplazar`), retiros trazables (`Retirar`), relevos anuales de vigencia con creación automática de actas de empalme firmables (`DRAFT` / `SIGNED`), y creación/vinculación automática del fondo contable local al crear cada directiva.
+- **Cajas/bancos, matriz de saldos iniciales conciliados y transferencias internas `TR` (`backend/src/modules/accounting-setup`, `frontend/.../accounting/setup`):**
+  - Nuevo modelo `TreasuryAccount` (`CASH_BOX`, `PETTY_CASH`, `BANK_ACCOUNT`, `DIGITAL_WALLET`), `TreasuryAccountOpeningBalance`, `TreasuryHandover` y comprobantes `InternalTransfer` (`TR`) para consignaciones y traslados internos sin alterar ingresos/egresos reales.
+  - Pestañas nuevas en **Configuración contable**: **Saldos iniciales** (matriz lado a lado entre custodia en cajas/bancos y fondos/directivas con cuadre en vivo y actas digitales de tesorería), **Cajas y bancos** y **Transferencias** (`TR`), además de badges de alcance local (`Sede local` / `Denominación`) y directiva vinculada en **Fondos**.
+
+### Changed
+
+- **Alcance local de fondos contables y permisos (`directives.read`, `directives.manage`):**
+  - Aislamiento de fondos por congregación (`scopeKey = 'C:' + congregationId`) en `FundsService`, libro de caja, presupuestos, liquidación de diezmos y reportes, permitiendo que cada sede tenga sus propios comités y fondos locales sin colisiones.
+  - Migraciones Prisma `20261129224000_governance_and_treasury_opening` y `20261129224100_sync_fund_comments` (82 modelos documentados en Prisma/MariaDB y 7 restricciones `CHECK` en `constraints.sql`).
+
 ## 0.24.1 - 2026-11-29
 
 ### Fixed

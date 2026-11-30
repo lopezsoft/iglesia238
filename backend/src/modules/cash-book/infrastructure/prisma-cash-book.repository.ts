@@ -100,9 +100,18 @@ export class PrismaCashBookRepository implements CashBookRepository {
 
   // --- Catalogs ------------------------------------------------------------------------------------
 
+  private fundWhere(scope: TenantScope) {
+    return scope.congregationId === null
+      ? { denominationId: scope.denominationId }
+      : {
+          denominationId: scope.denominationId,
+          OR: [{ congregationId: null }, { congregationId: scope.congregationId }],
+        };
+  }
+
   listFunds(scope: TenantScope): Promise<CashFundRecord[]> {
     return this.prisma.fund.findMany({
-      where: { denominationId: scope.denominationId },
+      where: this.fundWhere(scope),
       select: { id: true, name: true, isActive: true },
       orderBy: { id: 'asc' },
     });
@@ -110,7 +119,7 @@ export class PrismaCashBookRepository implements CashBookRepository {
 
   findFund(scope: TenantScope, id: number): Promise<CashFundRecord | null> {
     return this.prisma.fund.findFirst({
-      where: { id, denominationId: scope.denominationId },
+      where: { id, ...this.fundWhere(scope) },
       select: { id: true, name: true, isActive: true },
     });
   }

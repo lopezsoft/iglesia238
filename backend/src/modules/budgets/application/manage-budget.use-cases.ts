@@ -269,7 +269,7 @@ export class CopyBudgetUseCase {
 
       const [accounts, funds] = await Promise.all([
         this.reader.listPostableAccounts(scope.denominationId),
-        this.reader.listActiveFunds(scope.denominationId),
+        this.reader.listActiveFunds(scope.denominationId, scope.congregationId),
       ]);
       const usable = (accountId: number, fundId: number) =>
         accounts.some(

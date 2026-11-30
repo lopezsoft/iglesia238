@@ -1,0 +1,239 @@
+// ==========================================
+// Gobierno congregacional: directivas, integrantes, relevos y actas de entrega
+// Ámbito: los cargos (DirectiveRole) pertenecen a la denominación; cada directiva, su vigencia,
+// sus integrantes y sus actas pertenecen a una sede (congregation_id) con FK compuestas.
+// ==========================================
+
+enum DirectiveKind {
+  LOCAL_BOARD
+  COMMITTEE
+  MINISTRY
+}
+
+enum DirectiveTermStatus {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+
+enum DirectiveMemberStatus {
+  ACTIVE
+  INTERIM
+  REPLACED
+  RESIGNED
+  REMOVED
+  TERM_ENDED
+}
+
+enum HandoverStatus {
+  DRAFT
+  SIGNED
+}
+
+/// Catálogo de cargos disponibles para conformar directivas y comités dentro de la denominación (Presidente, Tesorero, Secretario, Fiscal, Vocal, etc.).
+/// Un cargo exclusivo solo puede tener una persona activa al mismo tiempo dentro de una vigencia.
+model DirectiveRole {
+  /// Identificador interno autoincremental.
+  id               Int               @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId   Int               @map("denomination_id")
+  /// Código estable en mayúsculas dentro de la denominación (PRESIDENT, TREASURER, FISCAL, VOCAL).
+  code             String            @db.VarChar(40)
+  /// Nombre visible del cargo en español (Presidente, Tesorero(a), Secretario(a), Fiscal, Vocal).
+  name             String            @db.VarChar(100)
+  /// Indica si solo puede existir un titular activo simultáneo en este cargo dentro de una misma vigencia.
+  isExclusive      Boolean           @default(true) @map("is_exclusive")
+  /// Orden de presentación en nóminas, formularios y actas.
+  displayOrder     Int               @default(10) @map("display_order")
+  /// Indica si el cargo está activo para nuevas asignaciones.
+  isActive         Boolean           @default(true) @map("is_active")
+  denomination     Denomination      @relation(fields: [denominationId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dr_denomination")
+  directiveMembers DirectiveMember[]
+
+  @@unique([denominationId, code], map: "uq_dr_den_code")
+  @@unique([denominationId, name], map: "uq_dr_den_name")
+  @@unique([denominationId, id], map: "uq_dr_den_id")
+  @@map("directive_roles")
+}
+
+/// Directiva, junta local, comité o ministerio formal de una sede. Puede estar vinculada a un fondo contable propio para presupuestos y saldos iniciales.
+/// Ámbito: por sede; nunca se elimina cuando tiene historial, sino que se inactiva.
+model Directive {
+  /// Identificador interno autoincremental.
+  id               Int                 @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId   Int                 @map("denomination_id")
+  /// Sede a la que pertenece la directiva (FK compuesta a congregations.id).
+  congregationId   Int                 @map("congregation_id")
+  /// Clasificación organizacional: LOCAL_BOARD (Junta Local), COMMITTEE (Comité) o MINISTRY (Ministerio).
+  kind             DirectiveKind       @default(COMMITTEE)
+  /// Nombre de la directiva o comité dentro de la sede (Junta Local, Caballeros, Damas Dorcas, Jóvenes...).
+  name             String              @db.VarChar(120)
+  /// Descripción del propósito o alcance de la directiva en la congregación; opcional.
+  description      String?             @db.VarChar(500)
+  /// Fondo contable vinculado a esta directiva (FK a funds.id); nulo si no administra presupuesto propio.
+  fundId           Int?                @map("fund_id")
+  /// Indica si la directiva está activa en la congregación.
+  isActive         Boolean             @default(true) @map("is_active")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt        DateTime            @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  congregation     Congregation        @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dir_congregation")
+  fund             Fund?               @relation(fields: [denominationId, fundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dir_fund")
+  terms            DirectiveTerm[]
+  handovers        DirectiveHandover[]
+  treasuryAccounts TreasuryAccount[]
+
+  @@unique([congregationId, name], map: "uq_dir_cong_name")
+  @@unique([congregationId, fundId], map: "uq_dir_cong_fund")
+  @@unique([denominationId, congregationId, id], map: "uq_dir_den_cong_id")
+  @@index([denominationId, congregationId, isActive], map: "ix_dir_scope_active")
+  @@map("directives")
+}
+
+/// Periodo o vigencia de una directiva (por ejemplo «Vigencia 2026»). Ámbito: por sede.
+/// active_key garantiza en base de datos que exista como máximo una vigencia ACTIVE por directiva.
+model DirectiveTerm {
+  /// Identificador interno autoincremental.
+  id                Int                 @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId    Int                 @map("denomination_id")
+  /// Sede a la que pertenece la vigencia (FK compuesta a congregations.id).
+  congregationId    Int                 @map("congregation_id")
+  /// Directiva a la que corresponde la vigencia (FK compuesta a directives.id).
+  directiveId       Int                 @map("directive_id")
+  /// Etiqueta legible del periodo (p. ej. «Vigencia 2026» o «Periodo 2026-2027»).
+  label             String              @db.VarChar(100)
+  /// Fecha de inicio de la vigencia (fecha ISO, sin hora).
+  startedOn         DateTime            @map("started_on") @db.Date
+  /// Fecha de cierre de la vigencia (fecha ISO); nula mientras está activa y nunca anterior a started_on.
+  endedOn           DateTime?           @map("ended_on") @db.Date
+  /// Estado de la vigencia: PLANNED (planeada), ACTIVE (en ejercicio) o CLOSED (cerrada).
+  status            DirectiveTermStatus @default(ACTIVE)
+  /// Fecha en que fue elegida o ratificada la mesa directiva; opcional.
+  electionDate      DateTime?           @map("election_date") @db.Date
+  /// Número o referencia del acta de elección/posesión; opcional.
+  actaReference     String?             @map("acta_reference") @db.VarChar(120)
+  /// Observaciones de la vigencia o notas del relevo; opcional.
+  notes             String?             @db.VarChar(500)
+  /// Clave de unicidad de vigencia activa: 1 cuando status = ACTIVE y NULL al cerrar o planear.
+  activeKey         Boolean?            @default(true) @map("active_key")
+  /// Usuario que registró la vigencia (FK a users.id); nulo si fue migración o sistema.
+  createdById       Int?                @map("created_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt         DateTime            @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  congregation      Congregation        @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dt_congregation")
+  directive         Directive           @relation(fields: [denominationId, congregationId, directiveId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dt_directive")
+  createdBy         User?               @relation("DirectiveTermCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dt_created_by")
+  members           DirectiveMember[]
+  outgoingHandovers DirectiveHandover[] @relation("HandoverOutgoingTerm")
+  incomingHandovers DirectiveHandover[] @relation("HandoverIncomingTerm")
+
+  @@unique([directiveId, activeKey], map: "uq_dt_dir_active")
+  @@unique([denominationId, congregationId, id], map: "uq_dt_den_cong_id")
+  @@index([directiveId, status], map: "ix_dt_dir_status")
+  @@map("directive_terms")
+}
+
+/// Integrante asignado a una vigencia de directiva con su cargo, historial de reemplazos y motivo de retiro. Ámbito: por sede.
+/// La clave exclusive_role_key impide dos titulares activos simultáneos en cargos exclusivos (Presidente, Tesorero, etc.).
+model DirectiveMember {
+  /// Identificador interno autoincremental.
+  id               Int                   @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId   Int                   @map("denomination_id")
+  /// Sede a la que pertenece la asignación (FK compuesta a congregations.id).
+  congregationId   Int                   @map("congregation_id")
+  /// Vigencia de la directiva en la que participa el miembro (FK compuesta a directive_terms.id).
+  directiveTermId  Int                   @map("directive_term_id")
+  /// Miembro que desempeña el cargo (FK compuesta a members.id).
+  memberId         Int                   @map("member_id")
+  /// Cargo asignado dentro de la directiva (FK compuesta a directive_roles.id).
+  roleId           Int                   @map("role_id")
+  /// Fecha de inicio de funciones en este cargo (fecha ISO, sin hora).
+  startedOn        DateTime              @map("started_on") @db.Date
+  /// Fecha de cierre o retiro del cargo (fecha ISO); nula mientras sigue activo y nunca anterior a started_on.
+  endedOn          DateTime?             @map("ended_on") @db.Date
+  /// Estado de la participación: ACTIVE, INTERIM, REPLACED, RESIGNED, REMOVED o TERM_ENDED.
+  status           DirectiveMemberStatus @default(ACTIVE)
+  /// Motivo del cambio, renuncia, reemplazo o cierre; opcional.
+  changeReason     String?               @map("change_reason") @db.VarChar(255)
+  /// Registro de integrante saliente al que este miembro reemplaza; nulo en nombramiento inicial.
+  replacesMemberId Int?                  @map("replaces_member_id")
+  /// Clave de unicidad de asignación vigente: 1 mientras está ACTIVE o INTERIM, y NULL al cerrarse.
+  activeKey        Boolean?              @default(true) @map("active_key")
+  /// Clave igual a role_id cuando el cargo es exclusivo y la asignación está vigente; NULL si no es exclusivo o cerró.
+  exclusiveRoleKey Int?                  @map("exclusive_role_key")
+  /// Usuario que registró la asignación (FK a users.id).
+  createdById      Int?                  @map("created_by_id")
+  /// Usuario que registró el cierre o reemplazo (FK a users.id); nulo mientras está vigente.
+  closedById       Int?                  @map("closed_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt        DateTime              @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  congregation     Congregation          @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_congregation")
+  directiveTerm    DirectiveTerm         @relation(fields: [denominationId, congregationId, directiveTermId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_term")
+  member           Member                @relation(fields: [denominationId, memberId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_member")
+  role             DirectiveRole         @relation(fields: [denominationId, roleId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_role")
+  replacesMember   DirectiveMember?      @relation("DirectiveMemberReplacement", fields: [denominationId, congregationId, replacesMemberId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_replaces")
+  replacedBy       DirectiveMember[]     @relation("DirectiveMemberReplacement")
+  createdBy        User?                 @relation("DirectiveMemberCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_created_by")
+  closedBy         User?                 @relation("DirectiveMemberCloser", fields: [closedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dm_closed_by")
+
+  @@unique([denominationId, congregationId, id], map: "uq_dm_den_cong_id")
+  @@unique([directiveTermId, memberId, roleId, activeKey], map: "uq_dm_term_member_role_act")
+  @@unique([directiveTermId, exclusiveRoleKey], map: "uq_dm_term_excl_role")
+  @@index([memberId, status], map: "ix_dm_member_status")
+  @@map("directive_members")
+}
+
+/// Acta formal de empalme o entrega de una directiva al cambiar de vigencia o mesa directiva. Ámbito: por sede.
+/// Registra las vigencias involucradas, responsables, saldo entregado del fondo vinculado y firma de aceptación.
+model DirectiveHandover {
+  /// Identificador interno autoincremental.
+  id                 Int            @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId     Int            @map("denomination_id")
+  /// Sede a la que pertenece el acta (FK compuesta a congregations.id).
+  congregationId     Int            @map("congregation_id")
+  /// Directiva objeto de la entrega (FK compuesta a directives.id).
+  directiveId        Int            @map("directive_id")
+  /// Vigencia saliente; nula cuando se trata del acta de apertura inicial (FK compuesta a directive_terms.id).
+  outgoingTermId     Int?           @map("outgoing_term_id")
+  /// Vigencia entrante que recibe la administración (FK compuesta a directive_terms.id).
+  incomingTermId     Int            @map("incoming_term_id")
+  /// Fecha efectiva de entrega o corte del acta (fecha ISO, sin hora).
+  handoverDate       DateTime       @map("handover_date") @db.Date
+  /// Saldo contable del fondo asociado entregado en el empalme, con dos decimales.
+  deliveredBalance   Decimal        @map("delivered_balance") @db.Decimal(14, 2)
+  /// Estado del acta: DRAFT (borrador editable) o SIGNED (firmada).
+  status             HandoverStatus @default(DRAFT)
+  /// Nombre del responsable o presidente/tesorero saliente; opcional.
+  outgoingLeaderName String?        @map("outgoing_leader_name") @db.VarChar(150)
+  /// Nombre del responsable o presidente/tesorero entrante; opcional.
+  incomingLeaderName String?        @map("incoming_leader_name") @db.VarChar(150)
+  /// Nombre del testigo, pastor o fiscal que avala la entrega; opcional.
+  witnessName        String?        @map("witness_name") @db.VarChar(150)
+  /// Inventario, novedades y observaciones registradas en el acta de empalme; opcional.
+  observations       String?        @db.Text
+  /// Fecha y hora de firma del acta (UTC); nula mientras está en borrador.
+  signedAt           DateTime?      @map("signed_at")
+  /// Usuario que generó el acta (FK a users.id).
+  createdById        Int?           @map("created_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt          DateTime       @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  congregation       Congregation   @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dh_congregation")
+  directive          Directive      @relation(fields: [denominationId, congregationId, directiveId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dh_directive")
+  outgoingTerm       DirectiveTerm? @relation("HandoverOutgoingTerm", fields: [denominationId, congregationId, outgoingTermId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dh_outgoing_term")
+  incomingTerm       DirectiveTerm  @relation("HandoverIncomingTerm", fields: [denominationId, congregationId, incomingTermId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dh_incoming_term")
+  createdBy          User?          @relation("DirectiveHandoverCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dh_created_by")
+
+  @@index([directiveId, handoverDate], map: "ix_dh_dir_date")
+  @@map("directive_handovers")
+}

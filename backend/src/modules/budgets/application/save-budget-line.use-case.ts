@@ -138,6 +138,7 @@ export class SaveBudgetLineUseCase {
         scope.denominationId,
         command.fundId,
         transaction,
+        scope.congregationId,
       );
       if (!fund || !fund.isActive) {
         throw new BusinessRuleException(

@@ -171,9 +171,12 @@ export class PrismaBudgetReader
     });
   }
 
-  async listActiveFunds(denominationId: number): Promise<FundData[]> {
+  async listActiveFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]> {
     return await this.prisma.fund.findMany({
-      where: { denominationId, isActive: true },
+      where: { ...fundScopeWhere(denominationId, congregationId), isActive: true },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, isActive: true },
     });
@@ -194,12 +197,25 @@ export class PrismaBudgetReader
     denominationId: number,
     id: number,
     transaction?: Transaction,
+    congregationId?: number | null,
   ): Promise<FundData | null> {
     return await clientOf(this.prisma, transaction).fund.findFirst({
-      where: { denominationId, id },
+      where: { ...fundScopeWhere(denominationId, congregationId), id },
       select: { id: true, name: true, isActive: true },
     });
   }
+}
+
+function fundScopeWhere(
+  denominationId: number,
+  congregationId?: number | null,
+) {
+  return congregationId === undefined || congregationId === null
+    ? { denominationId }
+    : {
+        denominationId,
+        OR: [{ congregationId: null }, { congregationId }],
+      };
 }
 
 function yearRange(year: number) {

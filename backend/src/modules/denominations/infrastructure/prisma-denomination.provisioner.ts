@@ -67,6 +67,9 @@ export class PrismaDenominationProvisioner implements DenominationProvisioner {
     await client.churchPosition.createMany({
       data: template.churchPositions.map((name) => ({ denominationId, name })),
     });
+    await client.directiveRole.createMany({
+      data: template.directiveRoles.map((role) => ({ denominationId, ...role })),
+    });
     await client.privacyPolicy.create({
       data: {
         denominationId,

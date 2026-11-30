@@ -85,6 +85,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/organization/organization.routes'),
       },
       {
+        path: 'directives',
+        title: 'Directivas y comités',
+        canMatch: [permissionGuard(...ACCESS.directives)],
+        loadChildren: () => import('./features/governance/directives/directives.routes'),
+      },
+      {
         path: 'privacy-policy',
         title: 'Política de datos',
         canMatch: [permissionGuard(...ACCESS.privacyPolicy)],

@@ -6,6 +6,9 @@ export const FUND_REPOSITORY = Symbol('FUND_REPOSITORY');
 export interface FundRecord {
   readonly id: number;
   readonly denominationId: number;
+  readonly congregationId: number | null;
+  readonly directiveId: number | null;
+  readonly directiveName: string | null;
   readonly name: string;
   readonly isActive: boolean;
 }
@@ -21,6 +24,8 @@ export interface FundFacts {
   /** Any cash line of the fund in the denomination. */
   readonly hasMovements: boolean;
   readonly hasBudgetLines: boolean;
+  /** True when linked to a congregation directive in the denomination. */
+  readonly hasDirectives: boolean;
   /** Accounts that suggest the fund as their default. */
   readonly suggestingAccounts: number;
   readonly suggestingActiveAccounts: number;
@@ -34,6 +39,7 @@ export const EMPTY_FUND_FACTS: FundFacts = {
   hasClosedPeriodsInYear: false,
   hasMovements: false,
   hasBudgetLines: false,
+  hasDirectives: false,
   suggestingAccounts: 0,
   suggestingActiveAccounts: 0,
   hasOpeningBalances: false,

@@ -45,6 +45,7 @@ const TYPE_LABELS: Readonly<Record<VoucherType, string>> = {
   CI: 'Comprobante de ingreso',
   CE: 'Comprobante de egreso',
   LD: 'Liquidación del diezmo',
+  TR: 'Transferencia interna',
 };
 
 /** Who may read each kind of voucher. */
@@ -53,6 +54,7 @@ const TYPE_PERMISSION: Readonly<Record<VoucherType, string>> = {
   CI: AccountingPermissions.cashWrite,
   CE: AccountingPermissions.cashWrite,
   LD: AccountingPermissions.titheWrite,
+  TR: AccountingPermissions.cashWrite,
 };
 
 /** Consultation of the vouchers (receipts, cash vouchers, settlements) of a sede. */

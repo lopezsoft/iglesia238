@@ -186,13 +186,14 @@ export const REVERSAL_BLOCK_LABELS: Readonly<Record<ReversalBlock, string>> = {
 // ---------------------------------------------------------------------------------------------
 // Vouchers (comprobantes)
 
-export type VoucherKind = 'REC' | 'CI' | 'CE' | 'LD';
+export type VoucherKind = 'REC' | 'CI' | 'CE' | 'LD' | 'TR';
 
 export const VOUCHER_KIND_LABELS: Readonly<Record<VoucherKind, string>> = {
   REC: 'Recibo de aporte',
   CI: 'Comprobante de ingreso',
   CE: 'Comprobante de egreso',
   LD: 'Liquidación del diezmo',
+  TR: 'Transferencia interna',
 };
 
 export interface VoucherQuery {

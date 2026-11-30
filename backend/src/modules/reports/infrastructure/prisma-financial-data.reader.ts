@@ -105,9 +105,18 @@ export class PrismaFinancialDataReader implements FinancialDataReader {
     });
   }
 
-  async listFunds(denominationId: number): Promise<FundData[]> {
+  async listFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]> {
     return await this.prisma.fund.findMany({
-      where: { denominationId },
+      where:
+        congregationId === undefined || congregationId === null
+          ? { denominationId }
+          : {
+              denominationId,
+              OR: [{ congregationId: null }, { congregationId }],
+            },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, isActive: true },
     });

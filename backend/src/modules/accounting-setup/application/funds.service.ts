@@ -343,6 +343,7 @@ function isInUse(facts: FundFacts): boolean {
   return (
     facts.hasMovements ||
     facts.hasBudgetLines ||
+    facts.hasDirectives ||
     facts.suggestingAccounts > 0 ||
     facts.hasOpeningBalances
   );
@@ -356,6 +357,9 @@ function toRow(
   return {
     id: fund.id,
     denominationId: fund.denominationId,
+    congregationId: fund.congregationId,
+    directiveId: fund.directiveId,
+    directiveName: fund.directiveName,
     name: fund.name,
     isActive: fund.isActive,
     openingBalance: facts.openingBalance,

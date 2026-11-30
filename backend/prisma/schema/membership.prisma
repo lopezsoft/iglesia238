@@ -465,6 +465,7 @@ model Member {
   membershipApplications MembershipApplication[]
   workTeamMembers        WorkTeamMember[]
   scheduleTopics         ScheduleTopic[]
+  directiveMembers       DirectiveMember[]
   certificates           Certificate[]
   membershipCards        MembershipCard[]
 

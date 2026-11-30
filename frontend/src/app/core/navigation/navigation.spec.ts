@@ -20,8 +20,9 @@ describe('visibleNavGroups', () => {
     ]);
   });
 
-  it('shows the treasurer the accounting modules but no membership data', () => {
+  it('shows the treasurer the accounting modules and directives, without personal membership records', () => {
     const menu = menuFor('TREASURER');
+    expect(menu).toContain('Directivas y comités');
     expect(menu).toContain('Libro de caja');
     expect(menu).toContain('Configuración contable');
     expect(menu).not.toContain('Miembros');

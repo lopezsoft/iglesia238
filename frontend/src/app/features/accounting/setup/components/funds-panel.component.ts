@@ -38,7 +38,37 @@ import { FundRow, SetupOverview } from '../data/accounting-setup.models';
             <tbody>
               @for (fund of funds(); track fund.id) {
                 <tr>
-                  <td>{{ fund.name }}</td>
+                  <td>
+                    <div class="fund-name-cell">
+                      <strong>{{ fund.name }}</strong>
+                      <div class="cluster fund-badges">
+                        <span
+                          tabindex="0"
+                          [appCustomTooltip]="
+                            fund.congregationId
+                              ? 'Fondo exclusivo de la sede activa.'
+                              : 'Fondo compartido a nivel de toda la denominación.'
+                          "
+                        >
+                          <app-status-badge
+                            [label]="fund.congregationId ? 'Sede local' : 'Denominación'"
+                            [tone]="fund.congregationId ? 'cyan' : 'neutral'"
+                          />
+                        </span>
+                        @if (fund.directiveName) {
+                          <span
+                            tabindex="0"
+                            [appCustomTooltip]="'Fondo vinculado a la directiva o comité: ' + fund.directiveName"
+                          >
+                            <app-status-badge
+                              [label]="'Directiva: ' + fund.directiveName"
+                              tone="indigo"
+                            />
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </td>
                   <td class="num">
                     <div class="balance-cell">
                       <span>{{ fund.openingBalance | money }}</span>
@@ -104,6 +134,14 @@ import { FundRow, SetupOverview } from '../data/accounting-setup.models';
     @use 'tokens' as *;
     .panel-header {
       padding: $space-5 $space-5 0;
+    }
+    .fund-name-cell {
+      display: flex;
+      flex-direction: column;
+      gap: $space-1;
+    }
+    .fund-badges {
+      gap: $space-2;
     }
     .balance-cell {
       display: inline-flex;

@@ -1,19 +1,28 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { apiUrl } from '../../../../core/http/api-url';
 import {
   AccountRow,
   ContributionTypeRow,
+  CreateInternalTransferCommand,
+  CreateTreasuryHandoverCommand,
+  DirectiveOption,
   FundRow,
+  InternalTransferRow,
   OpenPeriodCommand,
+  OpeningBalancesMatrix,
   PeriodRow,
   SaveAccountCommand,
   SaveContributionTypeCommand,
   SaveFundCommand,
+  SaveOpeningBalancesCommand,
   SaveTitheRuleCommand,
+  SaveTreasuryAccountCommand,
   SetupOverview,
   TitheRuleRow,
+  TreasuryAccountRow,
+  TreasuryHandoverRow,
 } from './accounting-setup.models';
 import { AccountingSetupRepository } from './accounting-setup.repository';
 
@@ -114,5 +123,72 @@ export class HttpAccountingSetupRepository extends AccountingSetupRepository {
 
   override deleteTitheRule(id: number): Observable<void> {
     return this.http.delete<void>(apiUrl(`/accounting/tithe-rules/${id}`));
+  }
+
+  // --- Treasury custody accounts -------------------------------------------------------------------
+
+  override listTreasuryAccounts(): Observable<TreasuryAccountRow[]> {
+    return this.http.get<TreasuryAccountRow[]>(apiUrl('/accounting/treasury-accounts'));
+  }
+
+  override saveTreasuryAccount(command: SaveTreasuryAccountCommand): Observable<TreasuryAccountRow> {
+    const { id, ...body } = command;
+    return id === null
+      ? this.http.post<TreasuryAccountRow>(apiUrl('/accounting/treasury-accounts'), body)
+      : this.http.put<TreasuryAccountRow>(apiUrl(`/accounting/treasury-accounts/${id}`), body);
+  }
+
+  override deleteTreasuryAccount(id: number): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/accounting/treasury-accounts/${id}`));
+  }
+
+  // --- Opening balances reconciliation -------------------------------------------------------------
+
+  override getOpeningMatrix(year: number): Observable<OpeningBalancesMatrix> {
+    const params = new HttpParams().set('year', String(year));
+    return this.http.get<OpeningBalancesMatrix>(apiUrl('/accounting/opening-balances'), { params });
+  }
+
+  override saveOpeningMatrix(command: SaveOpeningBalancesCommand): Observable<OpeningBalancesMatrix> {
+    return this.http.put<OpeningBalancesMatrix>(apiUrl('/accounting/opening-balances'), command);
+  }
+
+  // --- Treasury handovers --------------------------------------------------------------------------
+
+  override listTreasuryHandovers(year: number): Observable<TreasuryHandoverRow[]> {
+    const params = new HttpParams().set('year', String(year));
+    return this.http.get<TreasuryHandoverRow[]>(apiUrl('/accounting/treasury-handovers'), { params });
+  }
+
+  override createTreasuryHandover(command: CreateTreasuryHandoverCommand): Observable<TreasuryHandoverRow> {
+    return this.http.post<TreasuryHandoverRow>(apiUrl('/accounting/treasury-handovers'), command);
+  }
+
+  override signTreasuryHandover(id: number): Observable<TreasuryHandoverRow> {
+    return this.http.patch<TreasuryHandoverRow>(apiUrl(`/accounting/treasury-handovers/${id}/sign`), {});
+  }
+
+  // --- Internal transfers (TR) ---------------------------------------------------------------------
+
+  override listInternalTransfers(year: number): Observable<InternalTransferRow[]> {
+    const params = new HttpParams().set('year', String(year));
+    return this.http.get<InternalTransferRow[]>(apiUrl('/accounting/internal-transfers'), { params });
+  }
+
+  override createInternalTransfer(command: CreateInternalTransferCommand): Observable<InternalTransferRow> {
+    return this.http.post<InternalTransferRow>(apiUrl('/accounting/internal-transfers'), command);
+  }
+
+  override voidInternalTransfer(id: number, reason: string): Observable<InternalTransferRow> {
+    return this.http.post<InternalTransferRow>(apiUrl(`/accounting/internal-transfers/${id}/void`), { reason });
+  }
+
+  override listDirectiveOptions(): Observable<DirectiveOption[]> {
+    return this.http
+      .get<Array<{ id: number; name: string; kind: string }>>(apiUrl('/governance/directives'))
+      .pipe(
+        map((rows) => rows.map((row) => ({ id: row.id, name: row.name, kind: row.kind }))),
+        catchError(() => of([])),
+      );
   }
 }

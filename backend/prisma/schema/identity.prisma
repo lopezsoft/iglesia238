@@ -55,9 +55,17 @@ model User {
   memberStatusHistories MemberStatusHistory[]
   memberTransfers       MemberTransfer[]
   issuedCertificates    Certificate[]           @relation("CertificateIssuer")
-  aiSettingsEdited      CongregationAiSettings[] @relation("AiSettingsEditor")
-  aiTokensCreated       AiAccessToken[]          @relation("AiTokenCreator")
-  recordedAttendance    AttendanceSession[]     @relation("AttendanceRecorder")
+  aiSettingsEdited         CongregationAiSettings[]        @relation("AiSettingsEditor")
+  aiTokensCreated          AiAccessToken[]                 @relation("AiTokenCreator")
+  recordedAttendance       AttendanceSession[]             @relation("AttendanceRecorder")
+  createdDirectiveTerms    DirectiveTerm[]                 @relation("DirectiveTermCreator")
+  createdDirectiveMembers  DirectiveMember[]               @relation("DirectiveMemberCreator")
+  closedDirectiveMembers   DirectiveMember[]               @relation("DirectiveMemberCloser")
+  createdDirectiveHandovers DirectiveHandover[]            @relation("DirectiveHandoverCreator")
+  createdFundOpenings      FundOpeningBalance[]            @relation("FundOpeningCreator")
+  createdTreasuryOpenings  TreasuryAccountOpeningBalance[] @relation("TreasuryAccountOpeningCreator")
+  createdInternalTransfers InternalTransfer[]              @relation("InternalTransferCreator")
+  createdTreasuryHandovers TreasuryHandover[]              @relation("TreasuryHandoverCreator")
 
   @@map("users")
 }

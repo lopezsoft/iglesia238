@@ -121,6 +121,7 @@ model Denomination {
   districts            District[]
   congregations        Congregation[]
   certificateTypes     CertificateType[]
+  directiveRoles       DirectiveRole[]
 
   @@map("denominations")
 }
@@ -230,8 +231,9 @@ model Congregation {
   municipality Municipality  @relation(fields: [municipalityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   neighborhood Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  outgoingTransfers      MemberTransfer[]        @relation("TransferOrigin")
-  incomingTransfers      MemberTransfer[]        @relation("TransferDestination")
+  outgoingTransfers      MemberTransfer[]                @relation("TransferOrigin")
+  incomingTransfers      MemberTransfer[]                @relation("TransferDestination")
+  funds                  Fund[]
   fundOpeningBalances    FundOpeningBalance[]
   accountingPeriods      AccountingPeriod[]
   vouchers               Voucher[]
@@ -239,12 +241,20 @@ model Congregation {
   contributions          Contribution[]
   titheSettlements       TitheSettlement[]
   budgets                Budget[]
+  treasuryAccounts       TreasuryAccount[]
+  treasuryOpenings       TreasuryAccountOpeningBalance[]
+  internalTransfers      InternalTransfer[]
+  treasuryHandovers      TreasuryHandover[]
   userRoles              UserRole[]
   members                Member[]
-  previousMembers        Member[]                @relation("MemberPreviousCongregation")
+  previousMembers        Member[]                        @relation("MemberPreviousCongregation")
   memberRegistryEntries  MemberRegistryEntry[]
   membershipApplications MembershipApplication[]
   ministries             Ministry[]
+  directives             Directive[]
+  directiveTerms         DirectiveTerm[]
+  directiveMembers       DirectiveMember[]
+  directiveHandovers     DirectiveHandover[]
   pastoralTerms          PastoralTerm[]
   childDedications       ChildDedication[]
   attendanceSessions     AttendanceSession[]

@@ -31,6 +31,7 @@ import { MembershipModule } from './modules/membership/membership.module.js';
 import { PrivacyPoliciesModule } from './modules/privacy-policies/privacy-policies.module.js';
 import { PublicModule } from './modules/public/public.module.js';
 import { SecretariatRecordsModule } from './modules/secretariat-records/secretariat-records.module.js';
+import { GovernanceModule } from './modules/governance/governance.module.js';
 import { VowsModule } from './modules/vows/vows.module.js';
 import { BudgetsModule } from './modules/budgets/budgets.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -58,6 +59,7 @@ import { TitheSettlementsModule } from './modules/tithe-settlements/tithe-settle
     DashboardModule,
     AttendanceModule,
     SecretariatRecordsModule,
+    GovernanceModule,
     CertificatesModule,
     BrandingModule,
     AiAssistantModule,

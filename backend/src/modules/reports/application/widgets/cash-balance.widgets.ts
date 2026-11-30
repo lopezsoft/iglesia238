@@ -43,8 +43,11 @@ export class CashBalanceWidgets implements DashboardWidgetProvider {
     const filter = this.scopes.filterOf(scope, null);
     const year = Number(window.today.slice(0, 4));
 
+    const fundCongregationId = scope.wide
+      ? null
+      : (scope.congregations[0]?.id ?? null);
     const [funds, initialOpenings, movements, periods] = await Promise.all([
-      this.reader.listFunds(scope.denominationId),
+      this.reader.listFunds(scope.denominationId, fundCongregationId),
       this.reader.sumOpeningBalances(filter, year),
       this.reader.sumCash(filter, { from: `${year}-01-01`, to: window.today }),
       this.reader.listPeriods(filter, year),

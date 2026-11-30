@@ -10,6 +10,8 @@ export const VoucherTypes = {
   cashOut: 'CE',
   /** Tithe settlement document. */
   titheSettlement: 'LD',
+  /** Internal transfer between funds or treasury accounts. */
+  transfer: 'TR',
 } as const;
 export type VoucherType = (typeof VoucherTypes)[keyof typeof VoucherTypes];
 
