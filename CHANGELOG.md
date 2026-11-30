@@ -8,6 +8,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.28.0 - 2026-11-30
+
+### Added
+
+- **Plan de cuentas eclesiástico completo desde Excel (`standard-church-catalog.ts`, `89` cuentas imputables `41`–`57992`):**
+  - Incorporación de las `37` cuentas de egresos faltantes del libro de referencia (`CODIGOS CONTABILIDAD Egresos`, `PTO COMITES` y `CONTABILIDAD GENERAL UNIFICADA`), alcanzando las `23` cuentas de ingreso y `66` de egreso (`109` registros con `20` grupos organizadores sin colisión con `DENOMINATION_TEMPLATE`), validado en `standard-catalog.service.spec.ts`.
+  - Acceso directo **Catálogo eclesiástico** dentro de la cabecera de la pestaña **Plan de cuentas** (`accounts-tree.component.ts`).
+
+### Changed
+
+- **Actualización idempotente no destructiva (`StandardCatalogService`):**
+  - Al volver a ejecutar **Catálogo eclesiástico**, además de crear las cuentas faltantes, actualiza nombres estándar anteriores (`previousName`) de la v0.27.0, códigos cortos `legacyCode` vacíos y `defaultFundId` sin sobrescribir cuentas renombradas manualmente, reportando `updatedAccounts` en la respuesta y en el historial de auditoría.
+
 ## 0.27.0 - 2026-11-30
 
 ### Added

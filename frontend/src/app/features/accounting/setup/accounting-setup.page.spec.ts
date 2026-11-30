@@ -237,8 +237,9 @@ class FakeRepository extends AccountingSetupRepository {
     return of({
       createdFunds: 8,
       skippedFunds: 1,
-      createdAccounts: 40,
-      skippedAccounts: 5,
+      createdAccounts: 84,
+      updatedAccounts: 0,
+      skippedAccounts: 25,
       createdContributionTypes: 11,
       skippedContributionTypes: 0,
     });
@@ -424,5 +425,19 @@ describe('AccountingSetupPage', () => {
     fixture.detectChanges();
     expect(element.textContent).toContain('TR-2026-00001');
     expect(element.textContent).toContain('Consignación al banco');
+  });
+
+  it('offers the Catálogo eclesiástico trigger inside the Plan de cuentas tab', async () => {
+    const { fixture, element } = await render();
+
+    tabButton(element, 'Plan de cuentas').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const trigger = [...element.querySelectorAll<HTMLButtonElement>('app-accounts-tree button')].find((btn) =>
+      btn.textContent?.includes('Catálogo eclesiástico'),
+    );
+    expect(trigger).toBeTruthy();
   });
 });

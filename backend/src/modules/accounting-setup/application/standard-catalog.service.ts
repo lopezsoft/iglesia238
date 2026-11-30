@@ -16,6 +16,7 @@ export interface ApplyStandardCatalogResult {
   readonly createdFunds: number;
   readonly skippedFunds: number;
   readonly createdAccounts: number;
+  readonly updatedAccounts: number;
   readonly skippedAccounts: number;
   readonly createdContributionTypes: number;
   readonly skippedContributionTypes: number;
@@ -49,7 +50,14 @@ export class StandardCatalogService {
         }),
         tx.account.findMany({
           where: { denominationId },
-          select: { id: true, code: true, legacyCode: true, isPostable: true },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            legacyCode: true,
+            isPostable: true,
+            defaultFundId: true,
+          },
         }),
         tx.contributionType.findMany({
           where: { denominationId },
@@ -93,11 +101,38 @@ export class StandardCatalogService {
       );
 
       let createdAccounts = 0;
+      let updatedAccounts = 0;
       let skippedAccounts = 0;
       for (const entry of STANDARD_CHURCH_ACCOUNTS) {
+        const defaultFundId = entry.defaultFundName
+          ? (fundIdsByName.get(normalizeName(entry.defaultFundName)) ?? null)
+          : null;
         const existing = accountByCode.get(entry.code);
         if (existing) {
-          skippedAccounts++;
+          const patch: {
+            name?: string;
+            legacyCode?: string;
+            defaultFundId?: number;
+          } = {};
+          if (entry.previousName && existing.name === entry.previousName) {
+            patch.name = entry.name;
+          }
+          if (existing.legacyCode === null && entry.legacyCode !== null) {
+            patch.legacyCode = entry.legacyCode;
+          }
+          if (existing.defaultFundId === null && defaultFundId !== null) {
+            patch.defaultFundId = defaultFundId;
+          }
+          if (Object.keys(patch).length > 0) {
+            await tx.account.update({
+              where: { id: existing.id },
+              data: patch,
+            });
+            Object.assign(existing, patch);
+            updatedAccounts++;
+          } else {
+            skippedAccounts++;
+          }
           continue;
         }
         const parent = entry.parentCode
@@ -110,9 +145,6 @@ export class StandardCatalogService {
           });
           parent.isPostable = false;
         }
-        const defaultFundId = entry.defaultFundName
-          ? (fundIdsByName.get(normalizeName(entry.defaultFundName)) ?? null)
-          : null;
 
         const created = await tx.account.create({
           data: {
@@ -126,7 +158,14 @@ export class StandardCatalogService {
             isActive: true,
             defaultFundId,
           },
-          select: { id: true, code: true, legacyCode: true, isPostable: true },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            legacyCode: true,
+            isPostable: true,
+            defaultFundId: true,
+          },
         });
         accountByCode.set(created.code, created);
         createdAccounts++;
@@ -164,6 +203,7 @@ export class StandardCatalogService {
         createdFunds,
         skippedFunds,
         createdAccounts,
+        updatedAccounts,
         skippedAccounts,
         createdContributionTypes,
         skippedContributionTypes,
@@ -178,6 +218,7 @@ export class StandardCatalogService {
           changes: {
             createdFunds: { from: 0, to: createdFunds },
             createdAccounts: { from: 0, to: createdAccounts },
+            updatedAccounts: { from: 0, to: updatedAccounts },
             createdContributionTypes: {
               from: 0,
               to: createdContributionTypes,

@@ -317,6 +317,7 @@ export interface ApplyStandardCatalogResult {
   readonly createdFunds: number;
   readonly skippedFunds: number;
   readonly createdAccounts: number;
+  readonly updatedAccounts?: number;
   readonly skippedAccounts: number;
   readonly createdContributionTypes: number;
   readonly skippedContributionTypes: number;

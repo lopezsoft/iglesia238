@@ -21,6 +21,12 @@ import { AccountRow } from '../data/accounting-setup.models';
           </p>
         </div>
         <div class="cluster">
+          @if (canManage()) {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="applyCatalog.emit()">
+              <app-icon name="sparkles" [size]="16" />
+              Catálogo eclesiástico
+            </button>
+          }
           <button type="button" class="btn btn--ghost btn--sm" (click)="collapsed.set([])">Expandir todo</button>
           <button type="button" class="btn btn--ghost btn--sm" (click)="collapseAll()">Contraer todo</button>
         </div>
@@ -176,6 +182,7 @@ export class AccountsTreeComponent {
   readonly remove = output<AccountRow>();
   readonly addChild = output<AccountRow>();
   readonly toggleActive = output<AccountRow>();
+  readonly applyCatalog = output<void>();
 
   protected readonly natureLabels = ACCOUNT_NATURE_LABELS;
   protected readonly collapsed = signal<readonly number[]>([]);
