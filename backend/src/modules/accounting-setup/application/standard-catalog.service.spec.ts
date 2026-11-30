@@ -129,15 +129,16 @@ function setupHarness(
     isActive: boolean;
     defaultFundId: number | null;
   }>,
-) {
-  const funds: Array<{
+  seedFunds?: Array<{
     id: number;
     denominationId: number;
     congregationId: number | null;
     scopeKey: string;
     name: string;
     isActive: boolean;
-  }> = [
+  }>,
+) {
+  const funds = seedFunds ?? [
     {
       id: 1,
       denominationId: 1,
@@ -196,6 +197,10 @@ function setupHarness(
     },
     account: {
       findMany: vi.fn(async () => accounts.map((a) => ({ ...a }))),
+      findFirst: vi.fn(
+        async ({ where }: { where: { code?: string } }) =>
+          accounts.find((a) => a.code === where.code) ?? null,
+      ),
       update: vi.fn(
         async ({
           where,
@@ -232,7 +237,7 @@ function setupHarness(
   } as unknown as PrismaService;
   const audit = new FakeAuditRecorder();
   const service = new StandardCatalogService(prisma, audit);
-  return { service, audit, accounts, funds };
+  return { service, audit, accounts, funds, tx };
 }
 
 describe('STANDARD_CHURCH_ACCOUNTS invariants', () => {
@@ -374,5 +379,104 @@ describe('StandardCatalogService', () => {
     expect(second.updatedAccounts).toBe(0);
     expect(second.createdAccounts).toBe(0);
     expect(second.skippedAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length);
+  });
+
+  it('skips accent/case/whitespace variants of existing funds and links new accounts to them', async () => {
+    const seedFunds = [
+      {
+        id: 1,
+        denominationId: 1,
+        congregationId: null,
+        scopeKey: 'D',
+        name: 'Fondo Local',
+        isActive: true,
+      },
+      {
+        id: 2,
+        denominationId: 1,
+        congregationId: 10,
+        scopeKey: 'C:10',
+        name: '  Jovenes  ',
+        isActive: true,
+      },
+      {
+        id: 3,
+        denominationId: 1,
+        congregationId: null,
+        scopeKey: 'D',
+        name: 'construccion',
+        isActive: true,
+      },
+      // Fondo local de otra congregación no debe impedir crear el compartido ni usarse como defaultFundId
+      {
+        id: 4,
+        denominationId: 1,
+        congregationId: 99,
+        scopeKey: 'C:99',
+        name: 'Damas Dorcas',
+        isActive: true,
+      },
+    ];
+    const { service, accounts } = setupHarness(undefined, seedFunds);
+
+    const res = await service.apply(actor);
+
+    expect(res.skippedFunds).toBe(3);
+    expect(res.createdFunds).toBe(STANDARD_CHURCH_FUNDS.length - 3);
+    expect(res.createdAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length - 5);
+    expect(accounts.find((a) => a.code === '420201')?.defaultFundId).toBe(2);
+    expect(accounts.find((a) => a.code === '420801')?.defaultFundId).toBe(3);
+    expect(accounts.find((a) => a.code === '420101')?.defaultFundId).not.toBe(
+      4,
+    );
+  });
+
+  it('recovers from unexpected P2002 unique violations on fund, account, or contribution type and finishes creating remaining items', async () => {
+    const { service, tx } = setupHarness();
+
+    let firstFundFailed = false;
+    tx.fund.create.mockImplementation(async ({ data }) => {
+      if (!firstFundFailed && data.name === 'Caballeros') {
+        firstFundFailed = true;
+        throw Object.assign(new Error('Unique constraint failed'), {
+          code: 'P2002',
+        });
+      }
+      const row = { ...data, id: Math.floor(Math.random() * 1000) + 50 };
+      return row;
+    });
+
+    let firstAccountFailed = false;
+    tx.account.create.mockImplementation(async ({ data }) => {
+      if (!firstAccountFailed && data.code === '411001') {
+        firstAccountFailed = true;
+        throw Object.assign(new Error('Unique constraint failed'), {
+          code: 'P2002',
+        });
+      }
+      return { ...data, id: Math.floor(Math.random() * 1000) + 500 };
+    });
+
+    let firstTypeFailed = false;
+    tx.contributionType.create.mockImplementation(async ({ data }) => {
+      if (!firstTypeFailed && data.code === 'OFR_DOM_AM') {
+        firstTypeFailed = true;
+        throw Object.assign(new Error('Unique constraint failed'), {
+          code: 'P2002',
+        });
+      }
+      return { ...data, id: Math.floor(Math.random() * 1000) + 800 };
+    });
+
+    const res = await service.apply(actor);
+
+    expect(res.skippedFunds).toBe(2); // Fondo Local + Caballeros P2002
+    expect(res.createdFunds).toBe(STANDARD_CHURCH_FUNDS.length - 2);
+    expect(res.skippedAccounts).toBe(6); // 5 existing + 411001 P2002
+    expect(res.createdAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length - 6);
+    expect(res.skippedContributionTypes).toBe(1); // OFR_DOM_AM P2002
+    expect(res.createdContributionTypes).toBe(
+      STANDARD_CHURCH_CONTRIBUTION_TYPES.length - 1,
+    );
   });
 });

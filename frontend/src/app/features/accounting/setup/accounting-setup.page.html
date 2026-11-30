@@ -15,7 +15,7 @@
       Firmantes y membrete
     </button>
     @if (canManage()) {
-      <button type="button" class="btn btn--secondary" (click)="catalogDialogOpen.set(true)">
+      <button type="button" class="btn btn--secondary" (click)="openCatalogDialog()">
         <app-icon name="sparkles" />
         Catálogo eclesiástico
       </button>
@@ -188,7 +188,7 @@
             (edit)="editAccount($event, null)"
             (addChild)="editAccount(null, $event.id)"
             (toggleActive)="toggleAccount($event)"
-            (applyCatalog)="catalogDialogOpen.set(true)"
+            (applyCatalog)="openCatalogDialog()"
             (remove)="askDelete('account', $event.id, 'Cuenta ' + $event.code)"
           />
         }
@@ -328,6 +328,9 @@
       Si ya lo aplicaste anteriormente, puedes volver a ejecutarlo: solo creará las cuentas faltantes y actualizará
       las descripciones estándar anteriores sin sobrescribir tus nombres personalizados ni duplicar registros.
     </p>
+    @if (catalogError(); as err) {
+      <div class="alert alert--danger" role="alert">{{ err }}</div>
+    }
   </div>
   <div dialog-footer>
     <button type="button" class="btn btn--secondary" (click)="catalogDialogOpen.set(false)">Cancelar</button>

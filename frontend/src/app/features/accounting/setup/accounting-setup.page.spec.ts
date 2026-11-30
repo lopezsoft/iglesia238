@@ -270,6 +270,16 @@ function tabButton(element: HTMLElement, title: string): HTMLButtonElement {
 }
 
 describe('AccountingSetupPage', () => {
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
   it('warns about what a new sede is missing: its period and the tithe percentages', async () => {
     const { element } = await render();
 
@@ -439,5 +449,28 @@ describe('AccountingSetupPage', () => {
       btn.textContent?.includes('Catálogo eclesiástico'),
     );
     expect(trigger).toBeTruthy();
+  });
+
+  it('applies the standard catalog and reports exact created and preserved counts', async () => {
+    const { fixture, element } = await render();
+
+    const openBtn = [...element.querySelectorAll<HTMLButtonElement>('app-page-header button')].find((btn) =>
+      btn.textContent?.includes('Catálogo eclesiástico'),
+    )!;
+    openBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const confirmBtn = [...element.querySelectorAll<HTMLButtonElement>('app-dialog button')].find(
+      (btn) => btn.textContent?.trim() === 'Cargar catálogo',
+    )!;
+    confirmBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Se crearon 8 fondos, 84 cuentas y 11 tipos de aporte');
+    expect(element.textContent).toContain('se conservaron 26 registros ya existentes');
   });
 });

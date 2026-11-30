@@ -4,6 +4,8 @@ import {
   type AuditRecorder,
 } from '../../../common/audit/audit-recorder.port.js';
 import type { TenantContext } from '../../../common/tenancy/tenant-context.js';
+import { comparableText } from '../../../common/text/comparable-text.js';
+import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaTransaction } from '../../../infrastructure/prisma/prisma-transaction.js';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js';
 import {
@@ -22,8 +24,16 @@ export interface ApplyStandardCatalogResult {
   readonly skippedContributionTypes: number;
 }
 
-function normalizeName(value: string): string {
-  return value.trim().toLocaleLowerCase('es');
+function isUniqueConstraintError(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code === 'P2002';
+  }
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
 }
 
 /**
@@ -39,13 +49,13 @@ export class StandardCatalogService {
 
   async apply(tenant: TenantContext): Promise<ApplyStandardCatalogResult> {
     const scope = tenant.tenantScope();
-    const { denominationId } = scope;
+    const { denominationId, congregationId } = scope;
 
     return this.prisma.$transaction(async (tx) => {
       const [existingFunds, existingAccounts, existingTypes] = await Promise.all([
         tx.fund.findMany({
           where: { denominationId },
-          select: { id: true, name: true, congregationId: true },
+          select: { id: true, name: true, congregationId: true, scopeKey: true },
           orderBy: { id: 'asc' },
         }),
         tx.account.findMany({
@@ -65,39 +75,71 @@ export class StandardCatalogService {
         }),
       ]);
 
-      const fundIdsByName = new Map<string, number>();
-      // Preferir fondos compartidos de la denominación si hay homónimos locales.
+      // Separar fondos compartidos ('D') de fondos locales visibles en la sede activa,
+      // normalizando acentos, mayúsculas y espacios igual que la colación MariaDB utf8mb4_unicode_ci.
+      const denomFundsByKey = new Map<string, number>();
+      const usableFundsByKey = new Map<string, number>();
       for (const fund of existingFunds) {
-        const key = normalizeName(fund.name);
-        if (!fundIdsByName.has(key) || fund.congregationId === null) {
-          fundIdsByName.set(key, fund.id);
+        const key = comparableText(fund.name);
+        const isDenom = fund.congregationId === null || fund.scopeKey === 'D';
+        if (isDenom) {
+          if (!denomFundsByKey.has(key)) {
+            denomFundsByKey.set(key, fund.id);
+          }
+          usableFundsByKey.set(key, fund.id);
+        } else if (
+          congregationId !== null &&
+          fund.congregationId === congregationId &&
+          !usableFundsByKey.has(key)
+        ) {
+          usableFundsByKey.set(key, fund.id);
         }
       }
 
       let createdFunds = 0;
       let skippedFunds = 0;
       for (const name of STANDARD_CHURCH_FUNDS) {
-        const key = normalizeName(name);
-        if (fundIdsByName.has(key)) {
+        const key = comparableText(name);
+        if (denomFundsByKey.has(key) || usableFundsByKey.has(key)) {
           skippedFunds++;
           continue;
         }
-        const created = await tx.fund.create({
-          data: {
-            denominationId,
-            congregationId: null,
-            scopeKey: 'D',
-            name,
-            isActive: true,
-          },
-          select: { id: true, name: true },
-        });
-        fundIdsByName.set(normalizeName(created.name), created.id);
-        createdFunds++;
+        try {
+          const created = await tx.fund.create({
+            data: {
+              denominationId,
+              congregationId: null,
+              scopeKey: 'D',
+              name,
+              isActive: true,
+            },
+            select: { id: true, name: true },
+          });
+          const createdKey = comparableText(created.name);
+          denomFundsByKey.set(createdKey, created.id);
+          usableFundsByKey.set(createdKey, created.id);
+          createdFunds++;
+        } catch (error) {
+          if (!isUniqueConstraintError(error)) {
+            throw error;
+          }
+          const refreshed = await tx.fund.findMany({
+            where: { denominationId },
+            select: { id: true, name: true, congregationId: true, scopeKey: true },
+          });
+          const match = refreshed.find((f) => comparableText(f.name) === key);
+          if (match) {
+            if (match.congregationId === null || match.scopeKey === 'D') {
+              denomFundsByKey.set(key, match.id);
+            }
+            usableFundsByKey.set(key, match.id);
+          }
+          skippedFunds++;
+        }
       }
 
       const accountByCode = new Map(
-        existingAccounts.map((a) => [a.code, { ...a }]),
+        existingAccounts.map((a) => [a.code.trim(), { ...a }]),
       );
 
       let createdAccounts = 0;
@@ -105,7 +147,7 @@ export class StandardCatalogService {
       let skippedAccounts = 0;
       for (const entry of STANDARD_CHURCH_ACCOUNTS) {
         const defaultFundId = entry.defaultFundName
-          ? (fundIdsByName.get(normalizeName(entry.defaultFundName)) ?? null)
+          ? (usableFundsByKey.get(comparableText(entry.defaultFundName)) ?? null)
           : null;
         const existing = accountByCode.get(entry.code);
         if (existing) {
@@ -146,37 +188,59 @@ export class StandardCatalogService {
           parent.isPostable = false;
         }
 
-        const created = await tx.account.create({
-          data: {
-            denominationId,
-            parentId: parent?.id ?? null,
-            code: entry.code,
-            legacyCode: entry.legacyCode,
-            name: entry.name,
-            nature: entry.nature,
-            isPostable: entry.isPostable,
-            isActive: true,
-            defaultFundId,
-          },
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            legacyCode: true,
-            isPostable: true,
-            defaultFundId: true,
-          },
-        });
-        accountByCode.set(created.code, created);
-        createdAccounts++;
+        try {
+          const created = await tx.account.create({
+            data: {
+              denominationId,
+              parentId: parent?.id ?? null,
+              code: entry.code,
+              legacyCode: entry.legacyCode,
+              name: entry.name,
+              nature: entry.nature,
+              isPostable: entry.isPostable,
+              isActive: true,
+              defaultFundId,
+            },
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              legacyCode: true,
+              isPostable: true,
+              defaultFundId: true,
+            },
+          });
+          accountByCode.set(created.code.trim(), created);
+          createdAccounts++;
+        } catch (error) {
+          if (!isUniqueConstraintError(error)) {
+            throw error;
+          }
+          const matched = await tx.account.findFirst({
+            where: { denominationId, code: entry.code },
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              legacyCode: true,
+              isPostable: true,
+              defaultFundId: true,
+            },
+          });
+          if (matched) {
+            accountByCode.set(matched.code.trim(), { ...matched });
+          }
+          skippedAccounts++;
+        }
       }
 
-      const typeCodes = new Set(existingTypes.map((t) => t.code.toUpperCase()));
+      const typeCodes = new Set(existingTypes.map((t) => comparableText(t.code)));
       let createdContributionTypes = 0;
       let skippedContributionTypes = 0;
       for (const entry of STANDARD_CHURCH_CONTRIBUTION_TYPES) {
         const upper = entry.code.toUpperCase();
-        if (typeCodes.has(upper)) {
+        const typeKey = comparableText(upper);
+        if (typeCodes.has(typeKey)) {
           skippedContributionTypes++;
           continue;
         }
@@ -185,18 +249,26 @@ export class StandardCatalogService {
           skippedContributionTypes++;
           continue;
         }
-        await tx.contributionType.create({
-          data: {
-            denominationId,
-            category: entry.category,
-            code: upper,
-            name: entry.name,
-            accountId: account.id,
-            isActive: true,
-          },
-        });
-        typeCodes.add(upper);
-        createdContributionTypes++;
+        try {
+          await tx.contributionType.create({
+            data: {
+              denominationId,
+              category: entry.category,
+              code: upper,
+              name: entry.name,
+              accountId: account.id,
+              isActive: true,
+            },
+          });
+          typeCodes.add(typeKey);
+          createdContributionTypes++;
+        } catch (error) {
+          if (!isUniqueConstraintError(error)) {
+            throw error;
+          }
+          typeCodes.add(typeKey);
+          skippedContributionTypes++;
+        }
       }
 
       const result: ApplyStandardCatalogResult = {

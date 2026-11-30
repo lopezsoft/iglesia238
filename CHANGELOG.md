@@ -8,6 +8,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.28.1 - 2026-11-30
+
+### Fixed
+
+- **Manejo tolerante a duplicados por colación en la carga del catálogo eclesiástico (`StandardCatalogService` y `AccountingSetupPage`):**
+  - Reemplazo de la comparación de nombres de fondos y códigos de tipos de aporte por `comparableText` (insensible a tildes, mayúsculas y espacios repetidos, alineado con MariaDB `utf8mb4_unicode_ci`) y separación de fondos compartidos (`scopeKey = 'D'`) frente a locales de la sede activa.
+  - Captura y recuperación segura ante `P2002` en creación de fondos, cuentas y tipos de aporte para omitir los existentes e insertar todos los registros faltantes sin abortar la transacción.
+  - Mensajes explícitos del total de fondos, cuentas y tipos de aporte creados (y existentes conservados), además de visualización de errores dentro del propio modal de **Cargar catálogo eclesiástico estándar**.
+
 ## 0.28.0 - 2026-11-30
 
 ### Added
