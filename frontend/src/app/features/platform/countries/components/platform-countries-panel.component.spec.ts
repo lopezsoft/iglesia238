@@ -3,6 +3,10 @@ import { Observable, of, throwError } from 'rxjs';
 import { CatalogsRepository } from '../../../../core/catalogs/catalogs.repository';
 import { CatalogsStore } from '../../../../core/catalogs/catalogs.store';
 import { DomainError } from '../../../../core/errors/domain-error';
+import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+} from '../../../../shared/ui/searchable-select.testing';
 import { PlatformCountryRow } from '../data/platform-countries.models';
 import { PlatformCountriesRepository } from '../data/platform-countries.repository';
 import { PlatformCountriesPanelComponent } from './platform-countries-panel.component';
@@ -99,16 +103,16 @@ describe('PlatformCountriesPanelComponent', () => {
   it('filters by status and by name or ISO code', async () => {
     const { element, fixture, rows } = await render();
 
-    const status = element.querySelector<HTMLSelectElement>('#country-status')!;
-    expect(Array.from(status.options).map((option) => option.textContent?.trim())).toEqual(['Activos', 'Todos']);
-    status.value = 'active';
-    status.dispatchEvent(new Event('change'));
+    expect(readSearchableSelectOptions(fixture, 'country-status').map((option) => option.label)).toEqual([
+      'Activos',
+      'Todos',
+    ]);
+    pickSearchableSelect(fixture, 'country-status', 'active');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(rows().map((cells) => cells[0])).toEqual(['Colombia']);
 
-    status.value = 'all';
-    status.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'country-status', 'all');
     const search = element.querySelector<HTMLInputElement>('#country-search')!;
     search.value = 'xx';
     search.dispatchEvent(new Event('input'));

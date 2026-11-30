@@ -117,16 +117,13 @@
         </div>
         <div class="field">
           <label for="denomination-status">Estado</label>
-          <select
-            id="denomination-status"
-            class="select"
+          <app-searchable-select
+            selectId="denomination-status"
+            [options]="statusOptions"
             [value]="status()"
-            (change)="onStatus($event)"
-          >
-            @for (option of statusOptions; track option.value) {
-              <option [value]="option.value">{{ option.label }}</option>
-            }
-          </select>
+            searchPlaceholder="Buscar estado…"
+            (valueChange)="onStatus($event)"
+          />
         </div>
       </div>
     </div>

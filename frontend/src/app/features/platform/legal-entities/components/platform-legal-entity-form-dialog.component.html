@@ -19,25 +19,17 @@
     <div class="form-grid">
       <div class="field field--full">
         <label for="platform-le-denomination">Denominación (iglesia) *</label>
-        <select
-          id="platform-le-denomination"
-          class="select"
+        <app-searchable-select
+          selectId="platform-le-denomination"
           formControlName="denominationId"
-          [attr.aria-invalid]="showError('denominationId', 'min') ? 'true' : null"
-          aria-describedby="platform-le-denomination-hint platform-le-denomination-error"
-          (change)="onDenominationChanged()"
-        >
-          @if (isCreate()) {
-            <option [ngValue]="0" disabled>Selecciona la denominación</option>
-            @for (option of options(); track option.id) {
-              <option [ngValue]="option.id">{{ option.name }}</option>
-            }
-          } @else {
-            @for (option of denominations(); track option.id) {
-              <option [ngValue]="option.id">{{ option.name }}</option>
-            }
-          }
-        </select>
+          [options]="denominationSelectOptions()"
+          placeholder="Selecciona la denominación"
+          searchPlaceholder="Buscar denominación…"
+          [required]="true"
+          [invalid]="showError('denominationId', 'min')"
+          ariaDescribedBy="platform-le-denomination-hint platform-le-denomination-error"
+          (valueChange)="onDenominationChanged()"
+        />
         <span id="platform-le-denomination-hint" class="field__hint">
           {{ isCreate() ? 'La razón social pertenece a una sola iglesia.' : 'La iglesia no se puede cambiar.' }}
         </span>
@@ -123,21 +115,19 @@
 
       <div class="field">
         <label for="platform-le-country">País *</label>
-        <select
-          id="platform-le-country"
-          class="select"
+        <app-searchable-select
+          selectId="platform-le-country"
           formControlName="countryId"
-          [attr.aria-invalid]="countryError() || showError('countryId', 'min') ? 'true' : null"
-          aria-describedby="platform-le-country-hint platform-le-country-error"
-          (change)="onCountryChanged()"
-        >
-          <option [ngValue]="0" disabled>
-            {{ country.countries.isLoading() ? 'Cargando países…' : 'Selecciona el país' }}
-          </option>
-          @for (option of country.options(); track option.id) {
-            <option [ngValue]="option.id">{{ country.label(option) }}</option>
-          }
-        </select>
+          [options]="countrySelectOptions()"
+          [placeholder]="country.countries.isLoading() ? 'Cargando países…' : 'Selecciona el país'"
+          searchPlaceholder="Buscar país…"
+          loadingText="Cargando países…"
+          [loading]="country.countries.isLoading()"
+          [required]="true"
+          [invalid]="!!countryError() || showError('countryId', 'min')"
+          ariaDescribedBy="platform-le-country-hint platform-le-country-error"
+          (valueChange)="onCountryChanged()"
+        />
         <span id="platform-le-country-hint" class="field__hint"
           >Las sedes de esta razón social deben estar en este país.</span
         >
@@ -156,27 +146,26 @@
         <label for="platform-le-region"
           >Departamento / estado{{ country.hasMunicipalities() === false ? '' : ' *' }}</label
         >
-        <select
-          id="platform-le-region"
-          class="select"
+        <app-searchable-select
+          selectId="platform-le-region"
           formControlName="regionCode"
-          [attr.aria-invalid]="showRegionError() ? 'true' : null"
-          aria-describedby="platform-le-region-hint platform-le-region-error"
-          (change)="onRegionChanged()"
-        >
-          <option value="">
-            {{
-              country.hasMunicipalities() === false
-                ? 'No hay departamentos cargados'
-                : country.regions.isLoading()
-                  ? 'Cargando departamentos…'
-                  : 'Selecciona el departamento o estado'
-            }}
-          </option>
-          @for (option of country.regionOptions(); track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
+          [options]="regionSelectOptions()"
+          [emptyValue]="''"
+          [clearable]="true"
+          [placeholder]="
+            country.hasMunicipalities() === false
+              ? 'No hay departamentos cargados'
+              : country.regions.isLoading()
+                ? 'Cargando departamentos…'
+                : 'Selecciona el departamento o estado'
+          "
+          searchPlaceholder="Buscar departamento o estado…"
+          loadingText="Cargando departamentos…"
+          [loading]="country.regions.isLoading()"
+          [invalid]="showRegionError()"
+          ariaDescribedBy="platform-le-region-hint platform-le-region-error"
+          (valueChange)="onRegionChanged()"
+        />
         <span id="platform-le-region-hint" class="field__hint"
           >Filtra los municipios del departamento o estado seleccionado.</span
         >

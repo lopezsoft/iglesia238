@@ -24,6 +24,10 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   MARRIAGE_REGISTRIES,
   MARRIAGE_REGISTRY_LABELS,
   MAX_PLACE_LENGTH,
@@ -41,7 +45,7 @@ const DEFAULT_PLACE_SUFFIX = ' · Templo principal';
 @Component({
   selector: 'app-marriage-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DialogComponent, IconComponent, PersonPickerComponent],
+  imports: [ReactiveFormsModule, DialogComponent, IconComponent, PersonPickerComponent, SearchableSelectComponent],
   templateUrl: './marriage-dialog.component.html',
 })
 export class MarriageDialogComponent {
@@ -56,6 +60,11 @@ export class MarriageDialogComponent {
 
   protected readonly registries = MARRIAGE_REGISTRIES;
   protected readonly registryLabels = MARRIAGE_REGISTRY_LABELS;
+  protected readonly registryOptions: readonly SearchableSelectOption<MarriageRegistry>[] =
+    MARRIAGE_REGISTRIES.map((registry) => ({
+      value: registry,
+      label: MARRIAGE_REGISTRY_LABELS[registry],
+    }));
   protected readonly maxPlaceLength = MAX_PLACE_LENGTH;
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);

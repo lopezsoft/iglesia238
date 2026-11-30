@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { DomainError } from '../../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../../shared/ui/searchable-select.testing';
 import { FileDownloadService } from '../../../../shared/utils/file-download.service';
 import {
   CertificateFilter,
@@ -154,9 +155,7 @@ describe('CertificatesTableComponent', () => {
     await fixture.whenStable();
     expect(repo.filters.at(-1)?.page).toBe(2);
 
-    const status = element.querySelector<HTMLSelectElement>('#issued-filter-status')!;
-    status.value = 'VOIDED';
-    status.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'issued-filter-status', 'VOIDED');
     await fixture.whenStable();
 
     expect(repo.filters.at(-1)).toMatchObject({ status: 'VOIDED', page: 1 });

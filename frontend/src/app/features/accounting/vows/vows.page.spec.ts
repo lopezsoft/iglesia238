@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DomainError } from '../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../shared/ui/searchable-select.testing';
 import { FileDownloadService } from '../../../shared/utils/file-download.service';
 import { PersonOption } from '../data/accounting.models';
 import { ExportedFile } from '../data/accounting-http';
@@ -202,9 +203,7 @@ describe('VowsPage', () => {
 
   it('sends the type and the overdue filters, and clears them', async () => {
     const { fixture, repository, element } = await setup();
-    const type = element.querySelector<HTMLSelectElement>('#vow-type-filter')!;
-    type.value = '3';
-    type.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'vow-type-filter', 3);
     element.querySelector<HTMLInputElement>('#vow-overdue')!.click();
     await settle(fixture);
     expect(repository.queries.at(-1)).toMatchObject({ contributionTypeId: 3, overdueOnly: true });

@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { PersonalDataGroup, showsError } from '../application-form';
 import {
   ADULT_AGE,
@@ -16,7 +20,7 @@ type PersonalField = keyof PersonalDataGroup['controls'];
 @Component({
   selector: 'app-personal-data-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MunicipalityPickerComponent],
+  imports: [ReactiveFormsModule, MunicipalityPickerComponent, SearchableSelectComponent],
   styleUrl: './personal-data-step.component.scss',
   templateUrl: './personal-data-step.component.html',
 })
@@ -31,8 +35,44 @@ export class PersonalDataStepComponent {
   /** Age computed from the birth date, null while it is empty or invalid. */
   readonly age = input<number | null>(null);
 
-  protected readonly sexOptions = SEX_OPTIONS;
-  protected readonly baptismOptions = BAPTISM_OPTIONS;
+  protected readonly sexSelectOptions: readonly SearchableSelectOption<string>[] = SEX_OPTIONS.map((option) => ({
+    value: option.code,
+    label: option.name,
+  }));
+  protected readonly documentTypeSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.documentTypes().map((type) => ({
+      value: type.code,
+      label: `${type.code} · ${type.name}`,
+    })),
+  );
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.regions().map((region) => ({
+      value: region.code,
+      label: region.name,
+    })),
+  );
+  protected readonly educationLevelSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.educationLevels().map((level) => ({
+      value: level.code,
+      label: level.name,
+    })),
+  );
+  protected readonly maritalStatusSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.maritalStatuses().map((status) => ({
+      value: status.code,
+      label: status.name,
+    })),
+  );
+  protected readonly tribunalOptions: readonly SearchableSelectOption<string>[] = [
+    { value: 'yes', label: 'Sí' },
+    { value: 'no', label: 'No' },
+  ];
+  protected readonly baptismSelectOptions: readonly SearchableSelectOption<string>[] = BAPTISM_OPTIONS.map(
+    (option) => ({
+      value: option.value,
+      label: option.name,
+    }),
+  );
   protected readonly residenceRegionCode = signal('');
   protected readonly issuePlaceRegionCode = signal('');
   protected readonly birthPlaceRegionCode = signal('');

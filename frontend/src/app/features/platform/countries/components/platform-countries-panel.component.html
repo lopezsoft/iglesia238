@@ -21,11 +21,13 @@
     </div>
     <div class="field">
       <label for="country-status">Estado</label>
-      <select id="country-status" class="select" [value]="status()" (change)="onStatus($event)">
-        @for (option of statusOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="country-status"
+        [options]="statusOptions"
+        [value]="status()"
+        searchPlaceholder="Buscar estado…"
+        (valueChange)="onStatus($event)"
+      />
     </div>
   </div>
 

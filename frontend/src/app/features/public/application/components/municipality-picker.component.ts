@@ -17,6 +17,10 @@ import { startWith, switchMap, timer } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { NO_MUNICIPALITIES_MESSAGE } from '../../../../core/models/catalogs';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { MunicipalityOption, municipalityOptionLabel } from '../data/public-application.models';
 import { PublicApplicationRepository } from '../data/public-application.repository';
 
@@ -31,20 +35,21 @@ const DEBOUNCE_MS = 250;
 @Component({
   selector: 'app-municipality-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SearchableSelectComponent],
   styleUrl: './municipality-picker.component.scss',
   template: `
     @if (unavailable()) {
       <div class="unavailable">
         @if (selectMode()) {
-          <select
-            class="select"
-            disabled
-            [id]="inputId()"
-            [attr.aria-describedby]="noteId"
-          >
-            <option value="">No hay municipios cargados</option>
-          </select>
+          <app-searchable-select
+            [selectId]="inputId()"
+            [options]="[]"
+            [value]="''"
+            placeholder="No hay municipios cargados"
+            [disabled]="true"
+            [searchable]="false"
+            [ariaDescribedBy]="noteId"
+          />
         } @else {
           <input
             class="input"
@@ -58,31 +63,27 @@ const DEBOUNCE_MS = 250;
         <span class="field__hint" role="status" [id]="noteId">{{ noMunicipalities }}</span>
       </div>
     } @else if (selectMode()) {
-      <select
-        class="select"
-        [id]="inputId()"
+      <app-searchable-select
+        [selectId]="inputId()"
+        [options]="regionSelectOptions()"
         [value]="selectedCode()"
+        [emptyValue]="''"
+        [clearable]="true"
+        [placeholder]="
+          awaitingRegion()
+            ? 'Selecciona primero el departamento o estado…'
+            : regionMunicipalities.isLoading()
+              ? 'Cargando municipios…'
+              : 'Selecciona el municipio…'
+        "
+        searchPlaceholder="Buscar municipio…"
+        loadingText="Cargando municipios…"
+        [loading]="regionMunicipalities.isLoading()"
         [disabled]="awaitingRegion() || regionMunicipalities.isLoading()"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-describedby]="describedBy()"
-        (change)="onSelectOption($any($event.target).value)"
-      >
-        <option value="">
-          {{
-            awaitingRegion()
-              ? 'Selecciona primero el departamento o estado…'
-              : regionMunicipalities.isLoading()
-                ? 'Cargando municipios…'
-                : 'Selecciona el municipio…'
-          }}
-        </option>
-        @if (selectedCode() && !hasSelectedInRegionOptions()) {
-          <option [value]="selectedCode()">{{ selectedLabel() || selectedCode() }}</option>
-        }
-        @for (option of regionOptions(); track option.code) {
-          <option [value]="option.code">{{ option.name }}</option>
-        }
-      </select>
+        [invalid]="invalid()"
+        [ariaDescribedBy]="describedBy()"
+        (valueChange)="onSelectOption($event)"
+      />
     } @else if (selectedCode()) {
       <div class="picked">
         <app-icon name="home" [size]="16" />
@@ -152,7 +153,7 @@ export class MunicipalityPickerComponent {
   readonly countryId = input<number | null>(null);
   /** Department or state code within the country; `null` searches all regions of the country. */
   readonly regionCode = input<string | null>(null);
-  /** When true, renders a `<select>` of municipalities for the chosen `regionCode`. */
+  /** When true, renders a searchable select of municipalities for the chosen `regionCode`. */
   readonly requireRegion = input(false);
   /** False once it is known that the country has no municipality to pick. */
   readonly availabilityChange = output<boolean>();
@@ -191,7 +192,7 @@ export class MunicipalityPickerComponent {
   });
   protected readonly unavailable = computed(() => this.probe.hasValue() && this.probe.value().length === 0);
 
-  /** Loads all municipalities of the selected department/state when operating as a `<select>`. */
+  /** Loads all municipalities of the selected department/state when operating as a searchable select. */
   protected readonly regionMunicipalities = rxResource({
     params: () => {
       const regionCode = this.regionCode()?.trim();
@@ -212,6 +213,17 @@ export class MunicipalityPickerComponent {
   protected readonly hasSelectedInRegionOptions = computed(() => {
     const code = this.selectedCode();
     return Boolean(code) && this.regionOptions().some((option) => option.code === code);
+  });
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() => {
+    const mapped = this.regionOptions().map((option) => ({
+      value: option.code,
+      label: option.name,
+    }));
+    const current = this.selectedCode();
+    if (current && !this.hasSelectedInRegionOptions()) {
+      return [{ value: current, label: this.selectedLabel() || current }, ...mapped];
+    }
+    return mapped;
   });
 
   protected readonly results = rxResource({

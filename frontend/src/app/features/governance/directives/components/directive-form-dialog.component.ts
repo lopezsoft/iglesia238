@@ -14,6 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   DIRECTIVE_KIND_LABELS,
   DirectiveDetail,
@@ -29,7 +30,7 @@ const KINDS: readonly DirectiveKind[] = ['LOCAL_BOARD', 'COMMITTEE', 'MINISTRY']
 @Component({
   selector: 'app-directive-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -63,11 +64,7 @@ const KINDS: readonly DirectiveKind[] = ['LOCAL_BOARD', 'COMMITTEE', 'MINISTRY']
         <div class="form-grid">
           <div class="field">
             <label for="dir-kind">Tipo *</label>
-            <select id="dir-kind" class="select" formControlName="kind">
-              @for (item of kinds; track item.value) {
-                <option [value]="item.value">{{ item.label }}</option>
-              }
-            </select>
+            <app-searchable-select selectId="dir-kind" [options]="kinds" formControlName="kind" />
           </div>
 
           <div class="field">
@@ -104,11 +101,11 @@ const KINDS: readonly DirectiveKind[] = ['LOCAL_BOARD', 'COMMITTEE', 'MINISTRY']
             <span class="section-box__title">Fondo contable local asociado</span>
             <div class="field">
               <label for="dir-fund-mode">Vinculación contable</label>
-              <select id="dir-fund-mode" class="select" formControlName="fundMode">
-                <option value="CREATE_LOCAL">Crear y vincular fondo contable local automáticamente</option>
-                <option value="LINK_EXISTING">Vincular con un fondo existente</option>
-                <option value="NONE">Sin fondo contable por ahora</option>
-              </select>
+              <app-searchable-select
+                selectId="dir-fund-mode"
+                [options]="fundModeOptions"
+                formControlName="fundMode"
+              />
               <span class="field__hint">
                 Con un fondo local vinculado podrás asignar saldos iniciales, presupuesto por comité y registrar comprobantes propios.
               </span>
@@ -148,14 +145,11 @@ const KINDS: readonly DirectiveKind[] = ['LOCAL_BOARD', 'COMMITTEE', 'MINISTRY']
             @if (fundMode() === 'LINK_EXISTING') {
               <div class="field">
                 <label for="dir-fund-id">Fondo disponible *</label>
-                <select id="dir-fund-id" class="select" formControlName="fundId">
-                  <option [ngValue]="null">Selecciona un fondo</option>
-                  @for (f of availableFunds(); track f.id) {
-                    <option [ngValue]="f.id">
-                      {{ f.name }}{{ f.congregationId ? ' (Sede local)' : ' (Denominación)' }}
-                    </option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="dir-fund-id"
+                  [options]="availableFundOptions()"
+                  formControlName="fundId"
+                />
                 @if (availableFunds().length === 0) {
                   <span class="field__hint">No se encontraron fondos libres; usa "Crear y vincular fondo contable local automáticamente".</span>
                 }
@@ -204,12 +198,11 @@ const KINDS: readonly DirectiveKind[] = ['LOCAL_BOARD', 'COMMITTEE', 'MINISTRY']
             <div class="form-grid">
               <div class="field">
                 <label for="dir-edit-fund">Fondo contable vinculado</label>
-                <select id="dir-edit-fund" class="select" formControlName="fundId">
-                  <option [ngValue]="null">Sin fondo vinculado</option>
-                  @for (f of editableFunds(); track f.id) {
-                    <option [ngValue]="f.id">{{ f.name }}</option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="dir-edit-fund"
+                  [options]="editableFundOptions()"
+                  formControlName="fundId"
+                />
               </div>
             </div>
 
@@ -252,16 +245,35 @@ export class DirectiveFormDialogComponent {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly fundMode = signal<DirectiveFundMode>('CREATE_LOCAL');
-  protected readonly kinds = KINDS.map((value) => ({ value, label: DIRECTIVE_KIND_LABELS[value] }));
+  protected readonly kinds: readonly SearchableSelectOption<DirectiveKind>[] = KINDS.map((value) => ({
+    value,
+    label: DIRECTIVE_KIND_LABELS[value],
+  }));
+  protected readonly fundModeOptions: readonly SearchableSelectOption<DirectiveFundMode>[] = [
+    { value: 'CREATE_LOCAL', label: 'Crear y vincular fondo contable local automáticamente' },
+    { value: 'LINK_EXISTING', label: 'Vincular con un fondo existente' },
+    { value: 'NONE', label: 'Sin fondo contable por ahora' },
+  ];
 
   protected readonly availableFunds = computed(() =>
     this.funds().filter((f) => f.directiveId === null),
   );
+  protected readonly availableFundOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Selecciona un fondo' },
+    ...this.availableFunds().map((f) => ({
+      value: f.id,
+      label: `${f.name}${f.congregationId ? ' (Sede local)' : ' (Denominación)'}`,
+    })),
+  ]);
 
   protected readonly editableFunds = computed(() => {
     const currentFundId = this.directive()?.fundId ?? null;
     return this.funds().filter((f) => f.directiveId === null || f.id === currentFundId);
   });
+  protected readonly editableFundOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Sin fondo vinculado' },
+    ...this.editableFunds().map((f) => ({ value: f.id, label: f.name })),
+  ]);
 
   protected readonly form = this.fb.group({
     kind: ['COMMITTEE' as DirectiveKind, [Validators.required]],

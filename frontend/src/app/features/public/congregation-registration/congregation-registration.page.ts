@@ -17,6 +17,10 @@ import { firstValueFrom, of, pairwise, startWith } from 'rxjs';
 import { DomainError, userMessage } from '../../../core/errors/domain-error';
 import { ErrorBannerComponent, LoadingComponent } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../shared/ui/searchable-select.component';
 import { SpinnerComponent } from '../../../shared/ui/spinner.component';
 import { TextFieldComponent } from '../../../shared/ui/text-field.component';
 import { PASSWORD_HINT, newPasswordError } from '../../auth/password-form';
@@ -72,6 +76,7 @@ const MESSAGES = {
     LoadingComponent,
     MunicipalityPickerComponent,
     RegistrationDoneComponent,
+    SearchableSelectComponent,
     SpinnerComponent,
     TextFieldComponent,
   ],
@@ -118,6 +123,12 @@ export class CongregationRegistrationPage {
   });
   protected readonly regions = computed(() =>
     this.regionsResource.hasValue() ? this.regionsResource.value() : [],
+  );
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.regions().map((region) => ({
+      value: region.code,
+      label: region.name,
+    })),
   );
   protected readonly selectedRegionCode = toSignal(
     this.form.controls.congregation.controls.regionCode.valueChanges.pipe(

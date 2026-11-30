@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { readSearchableSelectOptions } from '../../../../shared/ui/searchable-select.testing';
 import {
   CardCandidatePage,
   CardCandidateQuery,
@@ -194,7 +195,7 @@ describe('CertificateIssueComponent', () => {
 
   describe('donations certificate', () => {
     const yearSelect = (element: HTMLElement) =>
-      element.querySelector<HTMLSelectElement>('#cert-fiscal-year');
+      element.querySelector<HTMLButtonElement>('#cert-fiscal-year');
 
     it('does not ask for a year, nor send one, for the other types', async () => {
       const { fixture, repo, element } = render({ ...member, isBaptized: true });
@@ -206,13 +207,13 @@ describe('CertificateIssueComponent', () => {
     });
 
     it('asks for the year, offers the last six and defaults to the previous one', async () => {
-      const { fixture, repo, element } = render({ ...member, isBaptized: true });
+      const { fixture, repo } = render({ ...member, isBaptized: true });
       fixture.componentInstance['form'].controls.certificateTypeId.setValue(9);
       await new Promise((resolve) => setTimeout(resolve, 350));
       await fixture.whenStable();
       fixture.detectChanges();
 
-      const options = [...(yearSelect(element)?.options ?? [])].map((option) => option.text.trim());
+      const options = readSearchableSelectOptions(fixture, 'cert-fiscal-year').map((option) => option.label);
       expect(options).toEqual(['2026', '2025', '2024', '2023', '2022', '2021']);
       expect(repo.previews.at(-1)).toEqual({
         memberId: 4,

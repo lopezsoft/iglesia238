@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -13,6 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   DirectiveOption,
   TREASURY_ACCOUNT_KIND_LABELS,
@@ -27,7 +29,7 @@ const KINDS: readonly TreasuryAccountKind[] = ['CASH_BOX', 'PETTY_CASH', 'BANK_A
 @Component({
   selector: 'app-treasury-account-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -43,11 +45,7 @@ const KINDS: readonly TreasuryAccountKind[] = ['CASH_BOX', 'PETTY_CASH', 'BANK_A
         <div class="form-grid">
           <div class="field">
             <label for="ta-kind">Tipo *</label>
-            <select id="ta-kind" class="select" formControlName="kind">
-              @for (item of kinds; track item.value) {
-                <option [value]="item.value">{{ item.label }}</option>
-              }
-            </select>
+            <app-searchable-select selectId="ta-kind" [options]="kinds" formControlName="kind" />
           </div>
           <div class="field">
             <label for="ta-name">Nombre *</label>
@@ -112,12 +110,11 @@ const KINDS: readonly TreasuryAccountKind[] = ['CASH_BOX', 'PETTY_CASH', 'BANK_A
         @if (directives().length > 0) {
           <div class="field">
             <label for="ta-directive">Directiva o comité asociado (opcional)</label>
-            <select id="ta-directive" class="select" formControlName="directiveId">
-              <option [ngValue]="null">Custodia general de la sede</option>
-              @for (dir of directives(); track dir.id) {
-                <option [ngValue]="dir.id">{{ dir.name }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="ta-directive"
+              [options]="directiveOptions()"
+              formControlName="directiveId"
+            />
           </div>
         }
 
@@ -153,7 +150,14 @@ export class TreasuryAccountFormDialogComponent {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly kinds = KINDS.map((value) => ({ value, label: TREASURY_ACCOUNT_KIND_LABELS[value] }));
+  protected readonly kinds: readonly SearchableSelectOption<TreasuryAccountKind>[] = KINDS.map((value) => ({
+    value,
+    label: TREASURY_ACCOUNT_KIND_LABELS[value],
+  }));
+  protected readonly directiveOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Custodia general de la sede' },
+    ...this.directives().map((dir) => ({ value: dir.id, label: dir.name })),
+  ]);
 
   protected readonly form = this.fb.group({
     kind: ['CASH_BOX' as TreasuryAccountKind, [Validators.required]],

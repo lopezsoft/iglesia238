@@ -15,6 +15,7 @@ import {
 } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { SectionPanelComponent } from '../../../shared/ui/section-panel.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
 import { BadgeTone, StatusBadgeComponent } from '../../../shared/ui/status-badge.component';
@@ -91,6 +92,7 @@ const TAB_ITEMS = (fixed: number, committee: number): readonly TabCardItem<Budge
     PageHeaderComponent,
     ReadOnlyNoticeComponent,
     RouterLink,
+    SearchableSelectComponent,
     SectionPanelComponent,
     StatCardComponent,
     StatusBadgeComponent,
@@ -121,6 +123,9 @@ export class BudgetPage {
   });
 
   protected readonly data = computed(() => (this.overview.hasValue() ? this.overview.value() : undefined));
+  protected readonly yearSelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    (this.data()?.years ?? []).map((y) => ({ value: y, label: String(y) })),
+  );
   protected readonly active = computed<BudgetView | undefined>(() => {
     const data = this.data();
     return data ? (this.tab() === 'FIXED' ? data.fixed : data.committee) : undefined;
@@ -208,8 +213,8 @@ export class BudgetPage {
 
   protected readonly percent = percent;
 
-  protected selectYear(event: Event): void {
-    this.year.set(Number((event.target as HTMLSelectElement).value));
+  protected selectYear(year: number): void {
+    this.year.set(year);
     this.flash.set(null);
   }
 

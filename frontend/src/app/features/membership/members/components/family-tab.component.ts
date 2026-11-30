@@ -20,6 +20,7 @@ import {
   LoadingComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   FAMILY_RELATION_LABELS,
   FAMILY_RELATION_TYPES,
@@ -44,6 +45,7 @@ type RelativeSourceMode = 'NEW' | 'EXISTING';
     LoadingComponent,
     ReactiveFormsModule,
     RouterLink,
+    SearchableSelectComponent,
   ],
   styleUrl: './member-tab.scss',
   templateUrl: './family-tab.component.html',
@@ -59,7 +61,13 @@ export class FamilyTabComponent {
 
   protected readonly today = todayIso();
   protected readonly relationLabels = FAMILY_RELATION_LABELS;
-  protected readonly relationTypes = FAMILY_RELATION_TYPES;
+  protected readonly relationOptions: readonly SearchableSelectOption<FamilyRelationType>[] =
+    FAMILY_RELATION_TYPES.map((type) => ({ value: type, label: FAMILY_RELATION_LABELS[type] }));
+  protected readonly sexOptions: readonly SearchableSelectOption<Sex | ''>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'FEMALE', label: 'Femenino' },
+    { value: 'MALE', label: 'Masculino' },
+  ];
   protected readonly statusLabels = MEMBER_STATUS_LABELS;
 
   protected readonly canWrite = computed(() => this.auth.can('members.write'));

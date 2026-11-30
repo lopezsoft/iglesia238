@@ -32,18 +32,13 @@
       @if (canWrite()) {
         <div class="cluster">
           <label for="rank-select" class="visually-hidden">Cambiar grado pastoral</label>
-          <select
-            id="rank-select"
-            class="select tab__inline-select"
-            (change)="rankDraft.set($any($event.target).value)"
-          >
-            <option value="" [selected]="rankDraft() === ''">Sin grado</option>
-            @for (rank of activeRanks(); track rank.id) {
-              <option [value]="rank.id" [selected]="rankDraft() === '' + rank.id">
-                {{ rank.name }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="rank-select"
+            class="tab__inline-select"
+            [options]="rankOptions()"
+            [value]="rankDraft()"
+            (valueChange)="rankDraft.set($event)"
+          />
           <button
             type="button"
             class="btn btn--secondary btn--sm"
@@ -139,12 +134,13 @@
     }
     <div class="field">
       <label for="position-select">Cargo *</label>
-      <select id="position-select" class="select" formControlName="positionId">
-        <option [ngValue]="0">Selecciona un cargo</option>
-        @for (position of activeCatalog(); track position.id) {
-          <option [ngValue]="position.id">{{ position.name }}</option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="position-select"
+        placeholder="Selecciona un cargo"
+        [options]="positionOptions()"
+        [invalid]="assignForm.controls.positionId.touched && assignForm.controls.positionId.invalid"
+        formControlName="positionId"
+      />
       @if (assignForm.controls.positionId.touched && assignForm.controls.positionId.invalid) {
         <span class="field__error">Selecciona el cargo.</span>
       }

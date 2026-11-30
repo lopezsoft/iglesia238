@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -6,6 +6,7 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { AuditFilterOptions, AuditQuery, MAX_RANGE_DAYS, auditActionLabel, auditEntityLabel } from '../data/audit-log.models';
 
 export type AuditFilters = Omit<AuditQuery, 'page' | 'pageSize'>;
@@ -34,7 +35,7 @@ export const rangeLength: ValidatorFn = (group: AbstractControl): ValidationErro
 @Component({
   selector: 'app-audit-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <form class="card stack" [formGroup]="form" (ngSubmit)="submit()" aria-labelledby="audit-filters-title" novalidate>
       <h2 id="audit-filters-title" class="filters__title">Filtros</h2>
@@ -49,30 +50,27 @@ export const rangeLength: ValidatorFn = (group: AbstractControl): ValidationErro
         </div>
         <div class="field">
           <label for="filter-user">Usuario</label>
-          <select id="filter-user" class="select" formControlName="userId">
-            <option value="">Todos los usuarios</option>
-            @for (user of options()?.users ?? []; track user.id) {
-              <option [value]="user.id">{{ user.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-user"
+            [options]="userOptions()"
+            formControlName="userId"
+          />
         </div>
         <div class="field">
           <label for="filter-action">Acción</label>
-          <select id="filter-action" class="select" formControlName="action">
-            <option value="">Todas las acciones</option>
-            @for (action of options()?.actions ?? []; track action) {
-              <option [value]="action">{{ actionLabel(action) }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-action"
+            [options]="actionOptions()"
+            formControlName="action"
+          />
         </div>
         <div class="field">
           <label for="filter-entity">Entidad</label>
-          <select id="filter-entity" class="select" formControlName="entity">
-            <option value="">Todas las entidades</option>
-            @for (entity of options()?.entities ?? []; track entity) {
-              <option [value]="entity">{{ entityLabel(entity) }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-entity"
+            [options]="entityOptions()"
+            formControlName="entity"
+          />
         </div>
       </div>
       @if (form.hasError('rangeOrder')) {
@@ -105,8 +103,18 @@ export class AuditFiltersComponent {
   readonly apply = output<AuditFilters>();
 
   protected readonly maxRangeDays = MAX_RANGE_DAYS;
-  protected readonly actionLabel = auditActionLabel;
-  protected readonly entityLabel = auditEntityLabel;
+  protected readonly userOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todos los usuarios' },
+    ...(this.options()?.users ?? []).map((user) => ({ value: String(user.id), label: user.name })),
+  ]);
+  protected readonly actionOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todas las acciones' },
+    ...(this.options()?.actions ?? []).map((action) => ({ value: action, label: auditActionLabel(action) })),
+  ]);
+  protected readonly entityOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todas las entidades' },
+    ...(this.options()?.entities ?? []).map((entity) => ({ value: entity, label: auditEntityLabel(entity) })),
+  ]);
   protected readonly form = inject(NonNullableFormBuilder).group(
     { from: '', to: '', userId: '', action: '', entity: '' },
     { validators: [rangeOrder, rangeLength] },

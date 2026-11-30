@@ -16,6 +16,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { CustomTooltipDirective } from '../../../../shared/ui/custom-tooltip.directive';
 import { EmptyStateComponent } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import {
   OPENING_BALANCE_SOURCE_LABELS,
@@ -42,7 +43,16 @@ function roundCents(value: number): number {
 @Component({
   selector: 'app-opening-balances-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CustomTooltipDirective, DatePipe, EmptyStateComponent, FormsModule, IconComponent, MoneyPipe, StatusBadgeComponent],
+  imports: [
+    CustomTooltipDirective,
+    DatePipe,
+    EmptyStateComponent,
+    FormsModule,
+    IconComponent,
+    MoneyPipe,
+    SearchableSelectComponent,
+    StatusBadgeComponent,
+  ],
   styles: `
     @use 'tokens' as *;
 
@@ -187,16 +197,12 @@ function roundCents(value: number): number {
             <div class="matrix-toolbar">
               <div class="field">
                 <label for="ob-year">Año de apertura</label>
-                <select
-                  id="ob-year"
-                  class="select"
+                <app-searchable-select
+                  selectId="ob-year"
+                  [options]="yearSelectOptions"
                   [ngModel]="year()"
                   (ngModelChange)="onYearSelected($event)"
-                >
-                  @for (y of yearOptions; track y) {
-                    <option [ngValue]="y">{{ y }}</option>
-                  }
-                </select>
+                />
               </div>
               <div class="field">
                 <label for="ob-effective">Fecha de corte</label>
@@ -204,11 +210,12 @@ function roundCents(value: number): number {
               </div>
               <div class="field">
                 <label for="ob-source">Origen del registro</label>
-                <select id="ob-source" class="select" [(ngModel)]="source" [disabled]="!canManage()">
-                  @for (item of sources; track item.value) {
-                    <option [value]="item.value">{{ item.label }}</option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="ob-source"
+                  [options]="sources"
+                  [(ngModel)]="source"
+                  [disabled]="!canManage()"
+                />
               </div>
               <div class="field">
                 <label for="ob-acta">Acta o soporte</label>
@@ -470,12 +477,15 @@ export class OpeningBalancesPanelComponent {
   readonly signHandover = output<TreasuryHandoverRow>();
   readonly goToTab = output<string>();
 
-  protected readonly sources = SOURCES.map((value) => ({ value, label: OPENING_BALANCE_SOURCE_LABELS[value] }));
-  protected readonly yearOptions = [
+  protected readonly sources: readonly SearchableSelectOption<OpeningBalanceSource>[] = SOURCES.map((value) => ({
+    value,
+    label: OPENING_BALANCE_SOURCE_LABELS[value],
+  }));
+  protected readonly yearSelectOptions: readonly SearchableSelectOption<number>[] = [
     new Date().getFullYear() - 1,
     new Date().getFullYear(),
     new Date().getFullYear() + 1,
-  ];
+  ].map((y) => ({ value: y, label: String(y) }));
 
   protected readonly effectiveOn = signal('');
   protected readonly actaReference = signal('');

@@ -15,6 +15,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Subject, catchError, debounceTime, distinctUntilChanged, firstValueFrom, of, switchMap } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { DirectiveMemberCandidate, DirectiveMemberRow } from '../data/directives.models';
 import { DirectivesRepository } from '../data/directives.repository';
 
@@ -22,7 +23,7 @@ import { DirectivesRepository } from '../data/directives.repository';
 @Component({
   selector: 'app-replace-directive-member-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -130,18 +131,19 @@ import { DirectivesRepository } from '../data/directives.repository';
           </div>
           <div class="field">
             <label for="replace-out-status">Motivo de cierre saliente</label>
-            <select id="replace-out-status" class="select" formControlName="outgoingStatus">
-              <option value="REPLACED">Reemplazado</option>
-              <option value="RESIGNED">Renuncia</option>
-              <option value="REMOVED">Retirado</option>
-            </select>
+            <app-searchable-select
+              selectId="replace-out-status"
+              [options]="outgoingStatusOptions"
+              formControlName="outgoingStatus"
+            />
           </div>
           <div class="field">
             <label for="replace-in-status">Condición del entrante</label>
-            <select id="replace-in-status" class="select" formControlName="incomingStatus">
-              <option value="ACTIVE">Titular</option>
-              <option value="INTERIM">Encargado / Interino</option>
-            </select>
+            <app-searchable-select
+              selectId="replace-in-status"
+              [options]="incomingStatusOptions"
+              formControlName="incomingStatus"
+            />
           </div>
         </div>
 
@@ -190,6 +192,15 @@ export class ReplaceDirectiveMemberDialogComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly candidates = signal<readonly DirectiveMemberCandidate[]>([]);
   protected readonly selectedCandidate = signal<DirectiveMemberCandidate | null>(null);
+  protected readonly outgoingStatusOptions: readonly SearchableSelectOption<'REPLACED' | 'RESIGNED' | 'REMOVED'>[] = [
+    { value: 'REPLACED', label: 'Reemplazado' },
+    { value: 'RESIGNED', label: 'Renuncia' },
+    { value: 'REMOVED', label: 'Retirado' },
+  ];
+  protected readonly incomingStatusOptions: readonly SearchableSelectOption<'ACTIVE' | 'INTERIM'>[] = [
+    { value: 'ACTIVE', label: 'Titular' },
+    { value: 'INTERIM', label: 'Encargado / Interino' },
+  ];
 
   protected readonly form = this.fb.group({
     search: [''],

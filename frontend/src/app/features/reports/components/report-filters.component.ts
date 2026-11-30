@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -6,6 +6,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { ReportOptions, ReportQuery } from '../data/reports.models';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -30,7 +31,7 @@ export function rangeValidator(group: AbstractControl): ValidationErrors | null 
 @Component({
   selector: 'app-report-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <section class="card" aria-labelledby="filters-title">
       <h2 id="filters-title" class="filters__title">Filtros del reporte</h2>
@@ -60,12 +61,11 @@ export function rangeValidator(group: AbstractControl): ValidationErrors | null 
         @if (options().congregations.length > 0) {
           <div class="field">
             <label for="report-congregation">Sede</label>
-            <select id="report-congregation" class="select" formControlName="congregationId">
-              <option value="">Todas las sedes</option>
-              @for (congregation of options().congregations; track congregation.id) {
-                <option [value]="congregation.id">{{ congregation.name }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="report-congregation"
+              [options]="congregationOptions()"
+              formControlName="congregationId"
+            />
           </div>
         } @else {
           <div class="field">
@@ -83,14 +83,11 @@ export function rangeValidator(group: AbstractControl): ValidationErrors | null 
         }
         <div class="field">
           <label for="report-fund">Fondo</label>
-          <select id="report-fund" class="select" formControlName="fundId">
-            <option value="">Todos</option>
-            @for (fund of options().funds; track fund.id) {
-              <option [value]="fund.id">
-                {{ fund.name }}{{ fund.isActive ? '' : ' (inactivo)' }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="report-fund"
+            [options]="fundOptions()"
+            formControlName="fundId"
+          />
         </div>
         <button type="submit" class="btn btn--primary" [disabled]="pending()">Generar</button>
       </form>
@@ -115,6 +112,21 @@ export class ReportFiltersComponent {
   readonly query = input.required<ReportQuery>();
   readonly pending = input(false);
   readonly apply = output<ReportQuery>();
+
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todas las sedes' },
+    ...this.options().congregations.map((congregation) => ({
+      value: String(congregation.id),
+      label: congregation.name,
+    })),
+  ]);
+  protected readonly fundOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todos' },
+    ...this.options().funds.map((fund) => ({
+      value: String(fund.id),
+      label: `${fund.name}${fund.isActive ? '' : ' (inactivo)'}`,
+    })),
+  ]);
 
   protected readonly form = this.fb.group(
     {

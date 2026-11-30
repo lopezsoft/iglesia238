@@ -37,18 +37,14 @@
       @if (congregations().length > 1) {
         <div class="field">
           <label for="ded-filter-sede">Sede</label>
-          <select
-            id="ded-filter-sede"
-            class="select"
-            (change)="setCongregation($any($event.target).value)"
-          >
-            <option value="">Todas las sedes</option>
-            @for (sede of congregations(); track sede.id) {
-              <option [value]="sede.id" [selected]="congregationId() === sede.id">
-                {{ sede.name }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="ded-filter-sede"
+            [options]="congregationOptions()"
+            [value]="congregationId()"
+            [emptyValue]="null"
+            searchPlaceholder="Buscar sede…"
+            (valueChange)="setCongregation($event)"
+          />
         </div>
       }
       <div class="field">

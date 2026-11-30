@@ -6,6 +6,11 @@ import { MunicipalityFilter, MunicipalityOption } from '../application/data/publ
 import { PublicApplicationRepository } from '../application/data/public-application.repository';
 import { CongregationRegistrationPage } from './congregation-registration.page';
 import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+  searchableSelectTrigger,
+} from '../../../shared/ui/searchable-select.testing';
+import {
   CongregationRegistration,
   PublicLegalEntity,
   RegistrationReceipt,
@@ -296,25 +301,24 @@ describe('CongregationRegistrationPage', () => {
     page.form.patchValue({ legalEntityId: 4 });
     await advance();
 
-    const regionSelect = element.querySelector<HTMLSelectElement>('#register-region')!;
-    expect(regionSelect).not.toBeNull();
-    const municipalitySelect = element.querySelector<HTMLSelectElement>('#register-municipality')!;
-    expect(municipalitySelect.disabled).toBe(true);
+    const regionTrigger = searchableSelectTrigger(element, 'register-region');
+    expect(regionTrigger).not.toBeNull();
+    const municipalityTrigger = searchableSelectTrigger(element, 'register-municipality');
+    expect(municipalityTrigger.disabled).toBe(true);
 
-    regionSelect.value = '25';
-    regionSelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'register-region', '25');
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(municipalitySelect.disabled).toBe(false);
+    expect(municipalityTrigger.disabled).toBe(false);
     expect(municipalities.searches.at(-1)).toEqual({
       text: '',
       filter: { countryId: 1, regionCode: '25' },
     });
-    expect(Array.from(municipalitySelect.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el municipio…',
-      'Chía',
-    ]);
+    expect(municipalityTrigger.textContent?.trim()).toBe('Selecciona el municipio…');
+    expect(
+      readSearchableSelectOptions(fixture, 'register-municipality').map((option) => option.label),
+    ).toEqual(['Chía']);
   });
 
   it('forgets the municipality when the person goes back and picks a legal entity of another country', async () => {

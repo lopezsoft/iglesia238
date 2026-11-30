@@ -22,6 +22,7 @@ import {
 } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent } from '../../../shared/ui/searchable-select.component';
 import { SectionPanelComponent } from '../../../shared/ui/section-panel.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge.component';
@@ -73,6 +74,7 @@ function isPlatformTab(value: string | null | undefined): value is PlatformTab {
     PlatformCountriesPanelComponent,
     PlatformLegalEntitiesPanelComponent,
     RouterLink,
+    SearchableSelectComponent,
     SectionPanelComponent,
     StatCardComponent,
     StatusBadgeComponent,
@@ -159,8 +161,8 @@ export class DenominationsPage {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
-  protected onStatus(event: Event): void {
-    this.status.set((event.target as HTMLSelectElement).value as DenominationStatusFilter);
+  protected onStatus(value: DenominationStatusFilter): void {
+    this.status.set(value);
   }
 
   protected selectTab(value: string): void {

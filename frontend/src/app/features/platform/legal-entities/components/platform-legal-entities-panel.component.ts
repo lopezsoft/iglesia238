@@ -17,6 +17,10 @@ import {
   LoadingComponent,
   PaginationComponent,
 } from '../../../../shared/ui/feedback.components';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { paginate } from '../../../../shared/utils/pagination';
 import { ConfirmDialogComponent } from '../../../organization/structure/components/confirm-dialog.component';
@@ -43,6 +47,7 @@ const DENOMINATIONS_LIMIT = 100;
     LoadingComponent,
     PaginationComponent,
     PlatformLegalEntityFormDialogComponent,
+    SearchableSelectComponent,
     StatusBadgeComponent,
   ],
   templateUrl: './platform-legal-entities-panel.component.html',
@@ -72,6 +77,13 @@ export class PlatformLegalEntitiesPanelComponent {
           .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
       : [],
   );
+  protected readonly denominationSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todas las denominaciones' },
+    ...this.denominationOptions().map((option) => ({
+      value: option.id,
+      label: `${option.name}${option.isActive ? '' : ' (inactiva)'}`,
+    })),
+  ]);
 
   protected readonly legalEntities = rxResource({
     params: () => ({ denominationId: this.denominationFilter() }),
@@ -109,9 +121,8 @@ export class PlatformLegalEntitiesPanelComponent {
     this.formOpen.set(true);
   }
 
-  protected onFilter(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.denominationFilter.set(value === '' ? null : Number(value));
+  protected onFilter(value: number | null): void {
+    this.denominationFilter.set(value);
   }
 
   protected openEdit(row: PlatformLegalEntityRow): void {

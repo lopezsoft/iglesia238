@@ -34,22 +34,15 @@
     @if (destination() === 'INTERNAL') {
       <div class="field">
         <label for="transfer-destination">Sede destino *</label>
-        <select
-          id="transfer-destination"
-          class="select"
+        <app-searchable-select
+          selectId="transfer-destination"
+          [placeholder]="destinations.isLoading() ? 'Cargando sedes…' : 'Selecciona la sede'"
+          [options]="destinationOptions()"
+          [loading]="destinations.isLoading()"
+          [invalid]="showError('destinationCongregationId')"
+          ariaDescribedBy="transfer-destination-hint"
           formControlName="destinationCongregationId"
-          aria-describedby="transfer-destination-hint"
-          [attr.aria-busy]="destinations.isLoading()"
-        >
-          <option [ngValue]="0">
-            {{ destinations.isLoading() ? 'Cargando sedes…' : 'Selecciona la sede' }}
-          </option>
-          @for (option of options(); track option.id) {
-            <option [ngValue]="option.id">
-              {{ option.name }}
-            </option>
-          }
-        </select>
+        />
         <span id="transfer-destination-hint" class="field__hint">
           La sede destino recibe la ficha completa y asigna un nuevo número de miembro. El historial
           de registro se conserva.
@@ -118,11 +111,11 @@
       </div>
       <div class="field">
         <label for="transfer-reason">Motivo *</label>
-        <select id="transfer-reason" class="select" formControlName="reason">
-          @for (reason of reasons; track reason) {
-            <option [value]="reason">{{ reason }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="transfer-reason"
+          [options]="reasonOptions"
+          formControlName="reason"
+        />
       </div>
     </div>
 

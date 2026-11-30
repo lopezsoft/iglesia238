@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { monthLabel } from '../../../../shared/utils/period';
 import { OpenPeriodCommand, PeriodRow } from '../data/accounting-setup.models';
 import { AccountingSetupRepository } from '../data/accounting-setup.repository';
@@ -14,7 +15,7 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
 @Component({
   selector: 'app-open-period-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" [title]="first() ? 'Abrir el primer periodo contable' : 'Abrir periodo contable'">
       <form id="open-period-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -28,13 +29,11 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
         </p>
         <div class="field">
           <label for="period-month">Mes de {{ year() }} *</label>
-          <select id="period-month" class="select" formControlName="month">
-            @for (option of months(); track option.month) {
-              <option [ngValue]="option.month" [disabled]="option.exists">
-                {{ option.label }}{{ option.exists ? ' · ya existe' : '' }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="period-month"
+            [options]="monthOptions()"
+            formControlName="month"
+          />
           <span class="field__hint">Los saldos iniciales de los fondos corresponden al año {{ year() }}.</span>
         </div>
         @if (error()) {
@@ -73,6 +72,13 @@ export class OpenPeriodDialogComponent {
       return { month, label: monthLabel({ year: this.year(), month }), exists: existing.has(month) };
     });
   });
+  protected readonly monthOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.months().map((option) => ({
+      value: option.month,
+      label: `${option.label}${option.exists ? ' · ya existe' : ''}`,
+      disabled: option.exists,
+    })),
+  );
 
   protected readonly form = this.fb.group({ month: [1, [Validators.required, Validators.min(1), Validators.max(12)]] });
 

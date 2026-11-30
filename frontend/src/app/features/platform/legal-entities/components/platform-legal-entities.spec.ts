@@ -9,6 +9,11 @@ import { sessionOf } from '../../../../core/auth/testing/scripted-sessions';
 import { CatalogsRepository, MunicipalitySearch } from '../../../../core/catalogs/catalogs.repository';
 import { DomainError } from '../../../../core/errors/domain-error';
 import { Country, Municipality, Region } from '../../../../core/models/catalogs';
+import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+  searchableSelectTrigger,
+} from '../../../../shared/ui/searchable-select.testing';
 import { DenominationsPage } from '../../denominations/denominations.page';
 import { DenominationsRepository } from '../../denominations/data/denominations.repository';
 import { DenominationSummary } from '../../denominations/data/denominations.models';
@@ -212,16 +217,12 @@ describe('Razones sociales section of the platform', () => {
   });
 
   it('filters by denomination', async () => {
-    const { element, fixture, repository } = await renderPage(await setup());
+    const { fixture, repository } = await renderPage(await setup());
 
-    const select = element.querySelector<HTMLSelectElement>('#legal-entity-denomination-filter')!;
-    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
-      'Todas las denominaciones',
-      SION.name,
-      'Vida Nueva',
-    ]);
-    select.value = '3';
-    select.dispatchEvent(new Event('change'));
+    expect(
+      readSearchableSelectOptions(fixture, 'legal-entity-denomination-filter').map((option) => option.label),
+    ).toEqual(['Todas las denominaciones', SION.name, 'Vida Nueva']);
+    pickSearchableSelect(fixture, 'legal-entity-denomination-filter', 3);
     await fixture.whenStable();
 
     expect(repository.listed).toEqual([null, 3]);
@@ -359,28 +360,25 @@ describe('PlatformLegalEntityFormDialogComponent', () => {
     const nameInput = element.querySelector<HTMLInputElement>('#platform-le-name')!;
     expect(document.activeElement).toBe(nameInput);
 
-    const select = element.querySelector<HTMLSelectElement>('#platform-le-country')!;
     expect(element.querySelector('label[for="platform-le-country"]')?.textContent).toContain('País *');
-    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el país',
+    expect(readSearchableSelectOptions(fixture, 'platform-le-country').map((option) => option.label)).toEqual([
       'Colombia',
       'País de prueba',
     ]);
-    expect(select.selectedOptions[0].textContent?.trim()).toBe('Colombia');
+    expect(searchableSelectTrigger(element, 'platform-le-country').textContent?.trim()).toBe('Colombia');
 
-    const regionSelect = element.querySelector<HTMLSelectElement>('#platform-le-region')!;
-    expect(Array.from(regionSelect.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el departamento o estado',
+    const regionTrigger = searchableSelectTrigger(element, 'platform-le-region');
+    expect(regionTrigger.textContent?.trim()).toBe('Selecciona el departamento o estado');
+    expect(readSearchableSelectOptions(fixture, 'platform-le-region').map((option) => option.label)).toEqual([
       'Cundinamarca',
     ]);
 
-    regionSelect.value = '25';
-    regionSelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'platform-le-region', '25');
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const municipalitySelect = element.querySelector<HTMLSelectElement>('#platform-le-municipality')!;
-    expect(document.activeElement).toBe(municipalitySelect);
+    const municipalityTrigger = searchableSelectTrigger(element, 'platform-le-municipality');
+    expect(document.activeElement).toBe(municipalityTrigger);
     expect(catalogsRepository.searches.at(-1)).toEqual({
       search: '',
       countryId: 1,
@@ -392,18 +390,16 @@ describe('PlatformLegalEntityFormDialogComponent', () => {
   it('lists the municipalities of the chosen country and region in a select', async () => {
     const { element, fixture } = await render();
 
-    const regionSelect = element.querySelector<HTMLSelectElement>('#platform-le-region')!;
-    regionSelect.value = '25';
-    regionSelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'platform-le-region', '25');
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(catalogsRepository.searches.at(-1)).toEqual({ search: '', countryId: 1, regionCode: '25' });
-    const municipalitySelect = element.querySelector<HTMLSelectElement>('#platform-le-municipality')!;
-    expect(Array.from(municipalitySelect.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el municipio',
-      'Chía',
-    ]);
+    const municipalityTrigger = searchableSelectTrigger(element, 'platform-le-municipality');
+    expect(municipalityTrigger.textContent?.trim()).toBe('Selecciona el municipio');
+    expect(
+      readSearchableSelectOptions(fixture, 'platform-le-municipality').map((option) => option.label),
+    ).toEqual(['Chía']);
   });
 
   it('forgets the municipality when the country changes and explains a country without municipalities', async () => {
@@ -417,9 +413,7 @@ describe('PlatformLegalEntityFormDialogComponent', () => {
     });
     fixture.detectChanges();
 
-    const select = element.querySelector<HTMLSelectElement>('#platform-le-country')!;
-    select.selectedIndex = 2;
-    select.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'platform-le-country', 2);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -441,14 +435,14 @@ describe('PlatformLegalEntityFormDialogComponent', () => {
       countryId: 3,
       countryName: 'País inactivo',
     });
-    const select = element.querySelector<HTMLSelectElement>('#platform-le-country')!;
-    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el país',
+    expect(readSearchableSelectOptions(fixture, 'platform-le-country').map((option) => option.label)).toEqual([
       'Colombia',
       'País de prueba',
       'País inactivo (inactivo)',
     ]);
-    expect(select.selectedOptions[0].textContent?.trim()).toBe('País inactivo (inactivo)');
+    expect(searchableSelectTrigger(element, 'platform-le-country').textContent?.trim()).toBe(
+      'País inactivo (inactivo)',
+    );
     repository.updateError = new DomainError('COUNTRY_INACTIVE', 'El país no está activo en el sistema.', 409);
 
     component.submit();

@@ -22,6 +22,7 @@ import {
 } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { ApplicationDetailComponent } from './components/application-detail.component';
 import { ApplicationListComponent } from './components/application-list.component';
 import { ApplicationStatusFilterComponent } from './components/application-status-filter.component';
@@ -68,6 +69,7 @@ function isoDayOrNull(value: string | undefined): string | null {
     ErrorBannerComponent,
     EmptyStateComponent,
     PaginationComponent,
+    SearchableSelectComponent,
     ApplicationStatusFilterComponent,
     ApplicationListComponent,
     ApplicationDetailComponent,
@@ -113,6 +115,14 @@ export class ApplicationsPage {
         scope.congregationId !== null,
     );
   });
+  protected readonly sedeOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Todas las sedes' },
+    ...this.sedes().map((scope) => ({ value: String(scope.congregationId), label: scope.label })),
+  ]);
+  protected readonly orderOptions: readonly SearchableSelectOption<'desc' | 'asc'>[] = [
+    { value: 'desc', label: 'Más recientes primero' },
+    { value: 'asc', label: 'Más antiguas primero' },
+  ];
 
   protected readonly query = computed<ApplicationListQuery>(() => {
     const requestedPage = Number(this.page());

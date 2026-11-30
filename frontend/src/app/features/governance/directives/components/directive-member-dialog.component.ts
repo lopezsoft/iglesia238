@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -15,6 +16,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Subject, debounceTime, distinctUntilChanged, firstValueFrom, of, switchMap, catchError } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   DirectiveMemberCandidate,
   DirectiveMemberRow,
@@ -26,7 +28,7 @@ import { DirectivesRepository } from '../data/directives.repository';
 @Component({
   selector: 'app-directive-member-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -121,14 +123,13 @@ import { DirectivesRepository } from '../data/directives.repository';
 
         <div class="field">
           <label for="member-role">Cargo en la directiva *</label>
-          <select id="member-role" class="select" formControlName="roleId">
-            <option [ngValue]="0">Selecciona un cargo</option>
-            @for (role of activeRoles(); track role.id) {
-              <option [ngValue]="role.id">
-                {{ role.name }}{{ role.isExclusive ? ' (Exclusivo)' : ' (Múltiple)' }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="member-role"
+            placeholder="Selecciona un cargo"
+            [options]="roleOptions()"
+            [invalid]="form.controls.roleId.touched && form.controls.roleId.value < 1"
+            formControlName="roleId"
+          />
           @if (form.controls.roleId.touched && form.controls.roleId.value < 1) {
             <span class="field__error">Selecciona un cargo válido.</span>
           }
@@ -141,10 +142,11 @@ import { DirectivesRepository } from '../data/directives.repository';
           </div>
           <div class="field">
             <label for="member-status">Condición *</label>
-            <select id="member-status" class="select" formControlName="status">
-              <option value="ACTIVE">Vigente (titular)</option>
-              <option value="INTERIM">Encargado / Interino</option>
-            </select>
+            <app-searchable-select
+              selectId="member-status"
+              [options]="memberStatusOptions"
+              formControlName="status"
+            />
           </div>
         </div>
 
@@ -201,9 +203,17 @@ export class DirectiveMemberDialogComponent {
     changeReason: ['', [Validators.maxLength(255)]],
   });
 
-  protected activeRoles(): readonly DirectiveRoleItem[] {
-    return this.roles().filter((role) => role.isActive);
-  }
+  protected readonly memberStatusOptions: readonly SearchableSelectOption<'ACTIVE' | 'INTERIM'>[] = [
+    { value: 'ACTIVE', label: 'Vigente (titular)' },
+    { value: 'INTERIM', label: 'Encargado / Interino' },
+  ];
+  protected readonly activeRoles = computed(() => this.roles().filter((role) => role.isActive));
+  protected readonly roleOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.activeRoles().map((role) => ({
+      value: role.id,
+      label: `${role.name}${role.isExclusive ? ' (Exclusivo)' : ' (Múltiple)'}`,
+    })),
+  );
 
   constructor() {
     this.search$

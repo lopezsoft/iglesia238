@@ -19,6 +19,10 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { Municipality } from '../../../../core/models/catalogs';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { TAX_ID_PATTERN } from '../../../organization/structure/data/organization.models';
 import {
   LegalEntityCountryField,
@@ -56,7 +60,7 @@ export interface PlatformLegalEntitySaved {
 @Component({
   selector: 'app-platform-legal-entity-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule],
+  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule, SearchableSelectComponent],
   templateUrl: './platform-legal-entity-form-dialog.component.html',
 })
 export class PlatformLegalEntityFormDialogComponent {
@@ -76,6 +80,13 @@ export class PlatformLegalEntityFormDialogComponent {
   protected readonly isCreate = computed(() => this.legalEntity() === null);
   /** Active churches for a new entity; an existing one keeps its own church even if it is inactive. */
   protected readonly options = computed(() => this.denominations().filter((option) => option.isActive));
+  protected readonly denominationSelectOptions = computed<readonly SearchableSelectOption<number>[]>(() => {
+    const source = this.isCreate() ? this.options() : this.denominations();
+    return source.map((option) => ({
+      value: option.id,
+      label: option.name,
+    }));
+  });
   protected readonly municipalityText = signal('');
   protected readonly pending = signal(false);
   protected readonly taxIdError = signal<string | null>(null);
@@ -104,6 +115,18 @@ export class PlatformLegalEntityFormDialogComponent {
     this.form.controls.countryId,
     this.form.controls.municipalityCode,
     this.form.controls.regionCode,
+  );
+  protected readonly countrySelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.country.options().map((option) => ({
+      value: option.id,
+      label: this.country.label(option),
+    })),
+  );
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.country.regionOptions().map((option) => ({
+      value: option.code,
+      label: option.name,
+    })),
   );
 
   constructor() {

@@ -14,6 +14,7 @@ let nextId = 0;
 const FIRST_FIELD_SELECTOR = [
   '.dialog__body input:not([disabled]):not([type="hidden"]):not([readonly])',
   '.dialog__body select:not([disabled])',
+  '.dialog__body [role="combobox"]:not([disabled]):not([aria-disabled="true"])',
   '.dialog__body textarea:not([disabled])',
 ].join(', ');
 

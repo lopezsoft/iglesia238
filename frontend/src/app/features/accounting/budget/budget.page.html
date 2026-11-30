@@ -6,11 +6,12 @@
   @if (data(); as current) {
     <div class="field year-field">
       <label for="budget-year">Año</label>
-      <select id="budget-year" class="select" (change)="selectYear($event)">
-        @for (option of current.years; track option) {
-          <option [value]="option" [selected]="option === current.year">{{ option }}</option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="budget-year"
+        [options]="yearSelectOptions()"
+        [value]="current.year"
+        (valueChange)="selectYear($event)"
+      />
     </div>
     @if (active()?.status; as status) {
       <app-status-badge [label]="statusLabels[status]" [tone]="statusTones[status]" />

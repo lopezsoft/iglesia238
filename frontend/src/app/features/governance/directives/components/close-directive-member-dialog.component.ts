@@ -13,6 +13,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { DirectiveMemberRow } from '../data/directives.models';
 import { DirectivesRepository } from '../data/directives.repository';
 
@@ -20,7 +21,7 @@ import { DirectivesRepository } from '../data/directives.repository';
 @Component({
   selector: 'app-close-directive-member-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -49,10 +50,11 @@ import { DirectivesRepository } from '../data/directives.repository';
 
         <div class="field">
           <label for="close-status">Estado de salida *</label>
-          <select id="close-status" class="select" formControlName="status">
-            <option value="RESIGNED">Renuncia</option>
-            <option value="REMOVED">Retirado por junta</option>
-          </select>
+          <app-searchable-select
+            selectId="close-status"
+            [options]="closeStatusOptions"
+            formControlName="status"
+          />
         </div>
 
         <div class="field">
@@ -96,6 +98,10 @@ export class CloseDirectiveMemberDialogComponent {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly closeStatusOptions: readonly SearchableSelectOption<'RESIGNED' | 'REMOVED'>[] = [
+    { value: 'RESIGNED', label: 'Renuncia' },
+    { value: 'REMOVED', label: 'Retirado por junta' },
+  ];
 
   protected readonly form = this.fb.group({
     endedOn: [new Date().toISOString().slice(0, 10), [Validators.required]],

@@ -23,6 +23,10 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   MAX_PARENT_NAME_LENGTH,
   ParentInput,
   PersonSummary,
@@ -36,7 +40,7 @@ import { notAfterToday, showError } from './record-validators';
 @Component({
   selector: 'app-dedication-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DialogComponent, IconComponent, PersonPickerComponent],
+  imports: [ReactiveFormsModule, DialogComponent, IconComponent, PersonPickerComponent, SearchableSelectComponent],
   templateUrl: './dedication-dialog.component.html',
   styles: `
     .parents {
@@ -61,6 +65,12 @@ export class DedicationDialogComponent {
   readonly saved = output<string>();
 
   protected readonly maxNameLength = MAX_PARENT_NAME_LENGTH;
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.context().congregations.map((sede) => ({
+      value: sede.id,
+      label: sede.name,
+    })),
+  );
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);

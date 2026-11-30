@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { CatalogsStore } from '../../../../core/catalogs/catalogs.store';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   MunicipalityPicked,
   MunicipalitySelectComponent,
@@ -29,7 +30,7 @@ type BaptismChoice = '' | 'YES' | 'NO';
 @Component({
   selector: 'app-membership-edit-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, MunicipalitySelectComponent, ReactiveFormsModule],
+  imports: [DialogComponent, MunicipalitySelectComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" title="Editar datos de membresía" variant="wide">
       <form
@@ -65,11 +66,11 @@ type BaptismChoice = '' | 'YES' | 'NO';
           </div>
           <div class="field">
             <label for="membership-baptized">Bautismo en agua</label>
-            <select id="membership-baptized" class="select" formControlName="baptism">
-              <option value="">Sin dato</option>
-              <option value="YES">Bautizado(a)</option>
-              <option value="NO">No bautizado(a)</option>
-            </select>
+            <app-searchable-select
+              selectId="membership-baptized"
+              [options]="baptismOptions"
+              formControlName="baptism"
+            />
           </div>
           @if (form.controls.baptism.value === 'YES') {
             <div class="field">
@@ -84,17 +85,12 @@ type BaptismChoice = '' | 'YES' | 'NO';
             </div>
             <div class="field">
               <label for="membership-baptism-region">Departamento del bautismo</label>
-              <select
-                id="membership-baptism-region"
-                class="select"
+              <app-searchable-select
+                selectId="membership-baptism-region"
+                [options]="regionOptions()"
                 [value]="baptismRegionCode()"
-                (change)="onBaptismRegionChange($any($event.target).value)"
-              >
-                <option value="">Selecciona el departamento…</option>
-                @for (region of catalogs.defaultRegions(); track region.code) {
-                  <option [value]="region.code">{{ region.name }}</option>
-                }
-              </select>
+                (valueChange)="onBaptismRegionChange($event)"
+              />
             </div>
             <div class="field">
               <label for="membership-baptism-municipality">Municipio del bautismo</label>
@@ -157,11 +153,11 @@ type BaptismChoice = '' | 'YES' | 'NO';
           </div>
           <div class="field">
             <label for="membership-teacher">Maestro(a) de Educación Cristiana</label>
-            <select id="membership-teacher" class="select" formControlName="teacher">
-              <option value="">Sin dato</option>
-              <option value="YES">Sí</option>
-              <option value="NO">No</option>
-            </select>
+            <app-searchable-select
+              selectId="membership-teacher"
+              [options]="yesNoOptions"
+              formControlName="teacher"
+            />
           </div>
           <div class="field field--full">
             <label for="membership-desired-areas">Áreas de servicio en las que desea servir</label>
@@ -208,6 +204,20 @@ export class MembershipEditDialogComponent {
   readonly saved = output<void>();
 
   protected readonly today = todayIso();
+  protected readonly baptismOptions: readonly SearchableSelectOption<BaptismChoice>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'YES', label: 'Bautizado(a)' },
+    { value: 'NO', label: 'No bautizado(a)' },
+  ];
+  protected readonly yesNoOptions: readonly SearchableSelectOption<BaptismChoice>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'YES', label: 'Sí' },
+    { value: 'NO', label: 'No' },
+  ];
+  protected readonly regionOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Selecciona el departamento…' },
+    ...this.catalogs.defaultRegions().map((region) => ({ value: region.code, label: region.name })),
+  ]);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly baptismRegionCode = signal('');

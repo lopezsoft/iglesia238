@@ -16,6 +16,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { DomainError, userMessage } from '../../../../core/errors/domain-error';
 import { ageOn } from '../../../../core/models/membership.model';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { MemberCreateInput, PersonOption, todayIso } from '../data/members.models';
 import { MembersRepository } from '../data/members.repository';
 import { PersonFieldsComponent } from './person-fields.component';
@@ -36,7 +37,7 @@ const ADULT_AGE = 18;
 @Component({
   selector: 'app-member-create-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, PersonFieldsComponent, ReactiveFormsModule],
+  imports: [DialogComponent, PersonFieldsComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -117,12 +118,13 @@ const ADULT_AGE = 18;
         @if (needsCongregation()) {
           <div class="field">
             <label for="create-congregation">Sede *</label>
-            <select id="create-congregation" class="select" formControlName="congregationId">
-              <option [ngValue]="0">Selecciona la sede</option>
-              @for (option of congregations(); track option.id) {
-                <option [ngValue]="option.id">{{ option.label }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="create-congregation"
+              placeholder="Selecciona la sede"
+              [options]="congregationOptions()"
+              [invalid]="submitted() && membership.controls.congregationId.value === 0"
+              formControlName="congregationId"
+            />
             @if (submitted() && membership.controls.congregationId.value === 0) {
               <span class="field__error">Selecciona la sede en la que se registra el miembro.</span>
             }
@@ -197,11 +199,11 @@ const ADULT_AGE = 18;
           </div>
           <div class="field">
             <label for="create-baptized">Bautismo en agua</label>
-            <select id="create-baptized" class="select" formControlName="baptism">
-              <option value="">Sin dato</option>
-              <option value="YES">Bautizado(a)</option>
-              <option value="NO">No bautizado(a)</option>
-            </select>
+            <app-searchable-select
+              selectId="create-baptized"
+              [options]="baptismOptions"
+              formControlName="baptism"
+            />
           </div>
           @if (membership.controls.baptism.value === 'YES') {
             <div class="field">
@@ -314,6 +316,11 @@ export class MemberCreateDialogComponent {
 
   protected readonly minSearch = MIN_SEARCH;
   protected readonly today = todayIso();
+  protected readonly baptismOptions: readonly SearchableSelectOption<BaptismChoice>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'YES', label: 'Bautizado(a)' },
+    { value: 'NO', label: 'No bautizado(a)' },
+  ];
   protected readonly source = signal<Source>('NEW');
   protected readonly pending = signal(false);
   protected readonly submitted = signal(false);
@@ -352,6 +359,9 @@ export class MemberCreateDialogComponent {
       )
       .map((scope) => ({ id: scope.congregationId as number, label: scope.label }));
   });
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.congregations().map((option) => ({ value: option.id, label: option.label })),
+  );
 
   protected readonly guardianVisible = computed(() => {
     if (this.guardianRequired()) {

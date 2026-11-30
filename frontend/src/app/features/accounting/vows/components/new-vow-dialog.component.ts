@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -19,6 +20,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { PersonOption } from '../../data/accounting.models';
 import { PersonSearchComponent } from '../../contributions/components/person-search.component';
 import { VowPledgeRow, VowTypeOption } from '../data/vows.models';
@@ -28,7 +30,7 @@ import { VowsRepository } from '../data/vows.repository';
 @Component({
   selector: 'app-new-vow-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, PersonSearchComponent, ReactiveFormsModule],
+  imports: [DialogComponent, PersonSearchComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" title="Nueva promesa de voto">
       <form id="new-vow-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -47,11 +49,12 @@ import { VowsRepository } from '../data/vows.repository';
         </div>
         <div class="field">
           <label for="new-vow-type">Tipo de aporte</label>
-          <select id="new-vow-type" class="select" formControlName="contributionTypeId">
-            @for (type of vowTypes(); track type.id) {
-              <option [ngValue]="type.id">{{ type.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="new-vow-type"
+            placeholder="Selecciona el tipo de aporte"
+            [options]="vowTypeOptions()"
+            formControlName="contributionTypeId"
+          />
           @if (vowTypes().length === 0) {
             <span class="field__error">No hay tipos de aporte Voto activos. Configúralos en Configuración contable.</span>
           }
@@ -116,6 +119,9 @@ export class NewVowDialogComponent {
   protected readonly submitted = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly vowTypeOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.vowTypes().map((type) => ({ value: type.id, label: type.name })),
+  );
 
   protected readonly form = this.fb.group({
     contributionTypeId: this.fb.control<number | null>(null, Validators.required),

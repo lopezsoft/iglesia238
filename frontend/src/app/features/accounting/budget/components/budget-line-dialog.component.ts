@@ -17,6 +17,7 @@ import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { formatMoney } from '../../../../shared/pipes/money.pipe';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { BUDGET_TYPE_LABELS, BudgetType } from '../../data/accounting.models';
 import { BudgetAccountOption, BudgetLineRow, BudgetOption } from '../data/budget.models';
 import { BudgetRepository } from '../data/budget.repository';
@@ -25,31 +26,34 @@ import { BudgetRepository } from '../data/budget.repository';
 @Component({
   selector: 'app-budget-line-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule, RouterLink],
+  imports: [DialogComponent, ReactiveFormsModule, RouterLink, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" [title]="title()">
       <form id="budget-line-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <p class="text-muted text-small">Una línea por cuenta y {{ isCommittee() ? 'comité' : 'fondo' }}. Los campos con * son obligatorios.</p>
         <div class="field">
           <label for="budget-line-fund">{{ isCommittee() ? 'Comité *' : 'Fondo *' }}</label>
-          <select id="budget-line-fund" class="select" formControlName="fundId">
-            <option [ngValue]="null" disabled>{{ isCommittee() ? 'Selecciona un comité' : 'Selecciona un fondo' }}</option>
-            @for (fund of funds(); track fund.id) {
-              <option [ngValue]="fund.id">{{ fund.label }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="budget-line-fund"
+            [placeholder]="isCommittee() ? 'Selecciona un comité' : 'Selecciona un fondo'"
+            [options]="fundOptions()"
+            [invalid]="form.controls.fundId.touched && form.controls.fundId.invalid"
+            formControlName="fundId"
+          />
           @if (form.controls.fundId.touched && form.controls.fundId.invalid) {
             <span class="field__error">{{ isCommittee() ? 'Selecciona el comité de la línea.' : 'Selecciona el fondo de la línea.' }}</span>
           }
         </div>
         <div class="field">
           <label for="budget-line-account">Cuenta *</label>
-          <select id="budget-line-account" class="select" formControlName="accountId" aria-describedby="budget-line-account-help">
-            <option [ngValue]="null" disabled>Selecciona una cuenta</option>
-            @for (account of accounts(); track account.id) {
-              <option [ngValue]="account.id">{{ account.label }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="budget-line-account"
+            placeholder="Selecciona una cuenta"
+            [options]="accountOptions()"
+            [invalid]="form.controls.accountId.touched && form.controls.accountId.invalid"
+            ariaDescribedBy="budget-line-account-help"
+            formControlName="accountId"
+          />
           <span id="budget-line-account-help" class="field__hint">
             Solo cuentas imputables. ¿Falta una? Créala en <a routerLink="/accounting/setup">Configuración contable</a>.
           </span>
@@ -104,6 +108,12 @@ export class BudgetLineDialogComponent {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly isCommittee = computed(() => this.type() === 'COMMITTEE');
+  protected readonly fundOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.funds().map((fund) => ({ value: fund.id, label: fund.label })),
+  );
+  protected readonly accountOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.accounts().map((account) => ({ value: account.id, label: account.label })),
+  );
   protected readonly title = computed(
     () => `${this.line() ? 'Editar línea' : 'Nueva línea'} · ${BUDGET_TYPE_LABELS[this.type()].toLowerCase()} ${this.year()}`,
   );

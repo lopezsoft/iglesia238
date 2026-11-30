@@ -15,6 +15,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { ACCOUNT_NATURES, ACCOUNT_NATURE_LABELS, AccountNature } from '../../data/accounting.models';
 import { AccountRow, FundRow } from '../data/accounting-setup.models';
 import { AccountingSetupRepository } from '../data/accounting-setup.repository';
@@ -23,18 +24,17 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
 @Component({
   selector: 'app-account-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" [title]="account() ? 'Editar cuenta ' + account()!.code : 'Nueva cuenta'">
       <form id="account-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="field">
           <label for="acc-parent">Cuenta padre</label>
-          <select id="acc-parent" class="select" formControlName="parentId">
-            <option [ngValue]="null">Ninguna (cuenta de clase)</option>
-            @for (parent of parentOptions(); track parent.id) {
-              <option [ngValue]="parent.id">{{ parent.code }} · {{ parent.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="acc-parent"
+            [options]="parentSelectOptions()"
+            formControlName="parentId"
+          />
           @if (parentWillBecomeGroup()) {
             <span class="field__hint">La cuenta padre es imputable: al crear esta subcuenta dejará de serlo.</span>
           }
@@ -50,11 +50,11 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
           </div>
           <div class="field">
             <label for="acc-nature">Naturaleza</label>
-            <select id="acc-nature" class="select" formControlName="nature">
-              @for (nature of natures; track nature) {
-                <option [ngValue]="nature">{{ natureLabels[nature] }}{{ selectedParent() ? ' (heredada)' : '' }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="acc-nature"
+              [options]="natureSelectOptions()"
+              formControlName="nature"
+            />
           </div>
         </div>
         <div class="field">
@@ -66,12 +66,12 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
         </div>
         <div class="field">
           <label for="acc-fund">Fondo sugerido</label>
-          <select id="acc-fund" class="select" formControlName="defaultFundId" aria-describedby="acc-fund-help">
-            <option [ngValue]="null">Sin fondo sugerido</option>
-            @for (fund of activeFunds(); track fund.id) {
-              <option [ngValue]="fund.id">{{ fund.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="acc-fund"
+            [options]="fundSelectOptions()"
+            ariaDescribedBy="acc-fund-help"
+            formControlName="defaultFundId"
+          />
           <span id="acc-fund-help" class="field__hint">Solo es una sugerencia: el fondo real se elige en cada movimiento.</span>
         </div>
         <label class="checkbox" for="acc-postable">
@@ -135,6 +135,20 @@ export class AccountFormDialogComponent {
   protected readonly selectedParent = computed(() =>
     this.accounts().find((a) => a.id === this.selectedParentId()) ?? null,
   );
+  protected readonly parentSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Ninguna (cuenta de clase)' },
+    ...this.parentOptions().map((parent) => ({ value: parent.id, label: `${parent.code} · ${parent.name}` })),
+  ]);
+  protected readonly natureSelectOptions = computed<readonly SearchableSelectOption<AccountNature>[]>(() =>
+    this.natures.map((nature) => ({
+      value: nature,
+      label: `${this.natureLabels[nature]}${this.selectedParent() ? ' (heredada)' : ''}`,
+    })),
+  );
+  protected readonly fundSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Sin fondo sugerido' },
+    ...this.activeFunds().map((fund) => ({ value: fund.id, label: fund.name })),
+  ]);
   protected readonly parentWillBecomeGroup = computed(
     () => this.account() === null && (this.selectedParent()?.isPostable ?? false),
   );

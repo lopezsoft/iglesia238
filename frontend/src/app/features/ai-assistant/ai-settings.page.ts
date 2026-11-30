@@ -2,14 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { userMessage } from '../../core/errors/domain-error';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/ui/searchable-select.component';
 import { AiSettings, CreatedAiConnection } from './data/ai-assistant.models';
 import { AiAssistantRepository } from './data/ai-assistant.repository';
 
-const EXPIRY_OPTIONS: ReadonlyArray<{ readonly days: number | null; readonly label: string }> = [
-  { days: null, label: 'No vence' },
-  { days: 30, label: '30 días' },
-  { days: 90, label: '90 días' },
-  { days: 365, label: '1 año' },
+const EXPIRY_OPTIONS: readonly SearchableSelectOption<number | null>[] = [
+  { value: null, label: 'No vence' },
+  { value: 30, label: '30 días' },
+  { value: 90, label: '90 días' },
+  { value: 365, label: '1 año' },
 ];
 
 /**
@@ -19,7 +20,7 @@ const EXPIRY_OPTIONS: ReadonlyArray<{ readonly days: number | null; readonly lab
 @Component({
   selector: 'app-ai-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -171,11 +172,14 @@ const EXPIRY_OPTIONS: ReadonlyArray<{ readonly days: number | null; readonly lab
             </label>
             <div class="field">
               <label for="ai-model">Modelo</label>
-              <select id="ai-model" class="select" aria-describedby="ai-model-help" [disabled]="busy()" (change)="setModel($event)">
-                @for (model of current.models; track model.id) {
-                  <option [value]="model.id" [selected]="model.id === current.model">{{ model.label }} · {{ model.hint }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="ai-model"
+                [options]="modelOptions()"
+                [value]="current.model"
+                [disabled]="busy()"
+                ariaDescribedBy="ai-model-help"
+                (valueChange)="setModel($event)"
+              />
               <span id="ai-model-help" class="field__hint">
                 Un modelo más capaz responde mejor las preguntas complejas y cuesta más por consulta.
               </span>
@@ -302,11 +306,13 @@ const EXPIRY_OPTIONS: ReadonlyArray<{ readonly days: number | null; readonly lab
               </div>
               <div class="field">
                 <label for="ai-connection-expiry">Vigencia</label>
-                <select id="ai-connection-expiry" class="select" [disabled]="busy()" (change)="setExpiry($event)">
-                  @for (option of expiryOptions; track option.label) {
-                    <option [value]="option.days ?? ''" [selected]="option.days === connectionDays()">{{ option.label }}</option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="ai-connection-expiry"
+                  [options]="expiryOptions"
+                  [value]="connectionDays()"
+                  [disabled]="busy()"
+                  (valueChange)="setExpiry($event)"
+                />
               </div>
               <button
                 type="button"
@@ -343,6 +349,13 @@ export class AiSettingsPage implements OnInit {
   protected readonly copied = signal(false);
 
   protected readonly hasKey = computed(() => this.settings()?.keyConfigured === true);
+  protected readonly modelOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    (this.settings()?.models ?? []).map((model) => ({
+      value: model.id,
+      label: model.label,
+      hint: model.hint,
+    })),
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -394,14 +407,12 @@ export class AiSettingsPage implements OnInit {
     );
   }
 
-  protected setModel(event: Event): Promise<void> {
-    const model = (event.target as HTMLSelectElement).value;
+  protected setModel(model: string): Promise<void> {
     return this.run(() => this.repository.updateSettings({ model }), 'Cambiamos el modelo del chat.');
   }
 
-  protected setExpiry(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.connectionDays.set(value === '' ? null : Number(value));
+  protected setExpiry(days: number | null): void {
+    this.connectionDays.set(days);
   }
 
   protected async createConnection(): Promise<void> {

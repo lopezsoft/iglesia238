@@ -12,6 +12,7 @@ import {
   LoadingComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { PersonStudy, STUDY_STATUS_LABELS, StudyStatus, todayIso } from '../data/members.models';
 import { MembersRepository } from '../data/members.repository';
@@ -29,6 +30,7 @@ const CURRENT_YEAR = Number(todayIso().slice(0, 4));
     IconComponent,
     LoadingComponent,
     ReactiveFormsModule,
+    SearchableSelectComponent,
     StatusBadgeComponent,
   ],
   styleUrl: './member-tab.scss',
@@ -42,6 +44,13 @@ export class StudiesTabComponent {
   readonly memberId = input.required<number>();
 
   protected readonly studyTypes = this.catalogs.studyTypes;
+  protected readonly studyTypeOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.studyTypes().map((type) => ({ value: type.code, label: type.name })),
+  );
+  protected readonly studyStatusOptions: readonly SearchableSelectOption<StudyStatus>[] = [
+    { value: 'COMPLETED', label: STUDY_STATUS_LABELS.COMPLETED },
+    { value: 'IN_PROGRESS', label: STUDY_STATUS_LABELS.IN_PROGRESS },
+  ];
   protected readonly statusLabels = STUDY_STATUS_LABELS;
   protected readonly currentYear = CURRENT_YEAR;
 

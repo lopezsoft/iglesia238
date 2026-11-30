@@ -123,21 +123,25 @@
               />
             } @else {
               <label for="att-sede">Sede *</label>
-              <select id="att-sede" class="select" formControlName="congregationId">
-                <option [ngValue]="null" disabled>Selecciona una sede</option>
-                @for (sede of opts.congregations; track sede.id) {
-                  <option [ngValue]="sede.id">{{ sede.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="att-sede"
+                formControlName="congregationId"
+                [options]="congregationOptions()"
+                placeholder="Selecciona una sede"
+                searchPlaceholder="Buscar sede…"
+                [required]="true"
+              />
             }
           </div>
           <div class="field">
             <label for="att-meeting">Tipo de reunión *</label>
-            <select id="att-meeting" class="select" formControlName="meetingTypeCode">
-              @for (type of opts.meetingTypes; track type.code) {
-                <option [value]="type.code">{{ type.name }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="att-meeting"
+              formControlName="meetingTypeCode"
+              [options]="meetingTypeOptions()"
+              searchPlaceholder="Buscar reunión…"
+              [required]="true"
+            />
           </div>
           <div class="field">
             <label for="att-from">Desde</label>

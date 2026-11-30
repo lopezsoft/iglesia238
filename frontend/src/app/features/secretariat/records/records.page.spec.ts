@@ -4,6 +4,7 @@ import { AuthGateway, InvitationInfo } from '../../../core/auth/auth.gateway';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Scope, SessionUser } from '../../../core/auth/session.model';
 import { DomainError } from '../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../shared/ui/searchable-select.testing';
 import { Page } from '../../../shared/utils/pagination';
 import {
   ChildDedication,
@@ -288,9 +289,7 @@ describe('RecordsPage', () => {
     await settle(fixture);
     const dialog = element.querySelector('app-dissolution-dialog') as HTMLElement;
     expect(text(dialog)).toContain('MAT-0001');
-    const reason = dialog.querySelector<HTMLSelectElement>('#dis-reason')!;
-    reason.value = reason.options[1].value;
-    reason.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'dis-reason', 'DIVORCE');
     await settle(fixture);
     dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
     await settle(fixture);
@@ -315,9 +314,7 @@ describe('RecordsPage', () => {
     click(element, 'app-marriages-panel tbody button', 'Registrar disolución');
     await settle(fixture);
     const dialog = element.querySelector('app-dissolution-dialog') as HTMLElement;
-    const reason = dialog.querySelector<HTMLSelectElement>('#dis-reason')!;
-    reason.value = reason.options[2].value;
-    reason.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'dis-reason', { index: 1 });
     await settle(fixture);
     dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
     await settle(fixture);

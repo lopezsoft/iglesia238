@@ -18,6 +18,10 @@ import {
   PaginationComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import {
   MARRIAGE_END_REASON_LABELS,
@@ -43,6 +47,7 @@ type StatusFilter = 'all' | 'active' | 'dissolved';
     ErrorBannerComponent,
     LoadingComponent,
     PaginationComponent,
+    SearchableSelectComponent,
   ],
   templateUrl: './marriages-panel.component.html',
   styleUrl: './records-panel.scss',
@@ -59,6 +64,11 @@ export class MarriagesPanelComponent {
   protected readonly endReasons = MARRIAGE_END_REASON_LABELS;
   protected readonly isActive = isActiveMarriage;
   protected readonly pageSize = RECORDS_PAGE_SIZE;
+  protected readonly statusOptions: readonly SearchableSelectOption<StatusFilter>[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'active', label: 'Vigentes' },
+    { value: 'dissolved', label: 'Disueltos' },
+  ];
 
   protected readonly status = signal<StatusFilter>('all');
   protected readonly search = signal('');
@@ -97,8 +107,8 @@ export class MarriagesPanelComponent {
   protected readonly result = computed(() => (this.list.hasValue() ? this.list.value() : null));
   protected readonly loadError = computed(() => userMessage(this.list.error()));
 
-  protected setStatus(value: string): void {
-    this.status.set(value as StatusFilter);
+  protected setStatus(value: StatusFilter): void {
+    this.status.set(value);
   }
 
   protected setDate(which: 'from' | 'to', raw: string): void {

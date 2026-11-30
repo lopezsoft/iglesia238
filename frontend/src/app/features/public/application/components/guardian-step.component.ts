@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { GuardianGroup, showsError } from '../application-form';
 import { CatalogOption, GUARDIAN_RELATIONSHIPS } from '../data/public-application.models';
 
@@ -10,7 +14,7 @@ type GuardianField = keyof GuardianGroup['controls'];
 @Component({
   selector: 'app-guardian-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent, SearchableSelectComponent],
   styleUrl: './guardian-step.component.scss',
   template: `
     <fieldset class="step" [formGroup]="group()">
@@ -42,11 +46,13 @@ type GuardianField = keyof GuardianGroup['controls'];
         </div>
         <div class="field">
           <label for="guardian-documentTypeCode">Tipo de documento *</label>
-          <select id="guardian-documentTypeCode" class="select" formControlName="documentTypeCode" required>
-            @for (type of documentTypes(); track type.code) {
-              <option [value]="type.code">{{ type.code }} · {{ type.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="guardian-documentTypeCode"
+            formControlName="documentTypeCode"
+            [options]="documentTypeOptions()"
+            searchPlaceholder="Buscar tipo de documento…"
+            [required]="true"
+          />
         </div>
         <div class="field">
           <label for="guardian-documentNumber">Número de documento *</label>
@@ -62,13 +68,16 @@ type GuardianField = keyof GuardianGroup['controls'];
         </div>
         <div class="field">
           <label for="guardian-relationship">Parentesco *</label>
-          <select id="guardian-relationship" class="select" formControlName="relationship" required
-            [attr.aria-describedby]="errorId('relationship')" [attr.aria-invalid]="ariaInvalid('relationship')">
-            <option value="" disabled>Selecciona…</option>
-            @for (relationship of relationships; track relationship) {
-              <option [value]="relationship">{{ relationship }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="guardian-relationship"
+            formControlName="relationship"
+            [options]="relationshipOptions"
+            placeholder="Selecciona…"
+            searchPlaceholder="Buscar parentesco…"
+            [required]="true"
+            [invalid]="invalid('relationship')"
+            [ariaDescribedBy]="errorId('relationship')"
+          />
           @if (invalid('relationship')) {
             <p id="guardian-relationship-error" class="field__error">Selecciona el parentesco.</p>
           }
@@ -91,6 +100,17 @@ export class GuardianStepComponent {
   readonly revealErrors = input(false);
 
   protected readonly relationships = GUARDIAN_RELATIONSHIPS;
+  protected readonly documentTypeOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.documentTypes().map((type) => ({
+      value: type.code,
+      label: `${type.code} · ${type.name}`,
+    })),
+  );
+  protected readonly relationshipOptions: readonly SearchableSelectOption<string>[] =
+    GUARDIAN_RELATIONSHIPS.map((relationship) => ({
+      value: relationship,
+      label: relationship,
+    }));
 
   protected invalid(field: GuardianField): boolean {
     return showsError(this.group().controls[field], this.revealErrors());

@@ -28,32 +28,25 @@
     </div>
     <div class="field">
       <label for="issued-filter-type">Tipo</label>
-      <select
-        id="issued-filter-type"
-        class="select"
-        #typeSelect
-        (change)="onTypeFilter(typeSelect.value)"
-      >
-        <option value="">Todos los tipos</option>
-        @for (type of types(); track type.code) {
-          <option [value]="type.code" [selected]="typeFilter() === type.code">
-            {{ type.name }}
-          </option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="issued-filter-type"
+        [options]="typeFilterOptions()"
+        [value]="typeFilter()"
+        [emptyValue]="null"
+        searchPlaceholder="Buscar tipo…"
+        (valueChange)="onTypeFilter($event)"
+      />
     </div>
     <div class="field">
       <label for="issued-filter-status">Estado</label>
-      <select
-        id="issued-filter-status"
-        class="select"
-        #statusSelect
-        (change)="onStatusFilter(statusSelect.value)"
-      >
-        <option value="">Todos los estados</option>
-        <option value="ISSUED">Vigente</option>
-        <option value="VOIDED">Anulado</option>
-      </select>
+      <app-searchable-select
+        selectId="issued-filter-status"
+        [options]="statusFilterOptions"
+        [value]="statusFilter()"
+        [emptyValue]="null"
+        searchPlaceholder="Buscar estado…"
+        (valueChange)="onStatusFilter($event)"
+      />
     </div>
     <div class="field">
       <label for="issued-from">Desde</label>

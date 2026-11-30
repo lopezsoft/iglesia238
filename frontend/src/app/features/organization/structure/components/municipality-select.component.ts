@@ -19,6 +19,10 @@ import { CatalogsRepository } from '../../../../core/catalogs/catalogs.repositor
 import { userMessage } from '../../../../core/errors/domain-error';
 import { Municipality, NO_MUNICIPALITIES_MESSAGE } from '../../../../core/models/catalogs';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_MS = 250;
@@ -40,7 +44,7 @@ let nextId = 0;
 @Component({
   selector: 'app-municipality-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -121,42 +125,39 @@ let nextId = 0;
     @if (selectByRegion()) {
       @if (note(); as message) {
         <div class="unavailable">
-          <select
-            class="select"
-            disabled
-            [id]="inputId()"
-            [attr.aria-describedby]="noteId"
-          >
-            <option value="">{{ message }}</option>
-          </select>
+          <app-searchable-select
+            [selectId]="inputId()"
+            [options]="[]"
+            [value]="''"
+            [placeholder]="message"
+            [disabled]="true"
+            [searchable]="false"
+            [ariaDescribedBy]="noteId"
+          />
           <span class="field__hint" role="status" [id]="noteId">{{ message }}</span>
         </div>
       } @else {
-        <select
-          #selectElement
-          class="select"
-          [id]="inputId()"
+        <app-searchable-select
+          #selectControl
+          [selectId]="inputId()"
+          [options]="regionSelectOptions()"
           [value]="code()"
+          [emptyValue]="''"
+          [clearable]="true"
+          [placeholder]="
+            !normalizedRegionCode()
+              ? 'Selecciona primero el departamento o estado'
+              : regionResults.isLoading()
+                ? 'Cargando municipios…'
+                : 'Selecciona el municipio'
+          "
+          searchPlaceholder="Buscar municipio…"
+          loadingText="Cargando municipios…"
+          [loading]="regionResults.isLoading()"
           [disabled]="!normalizedRegionCode() || regionResults.isLoading()"
-          [attr.aria-invalid]="invalid() ? 'true' : null"
-          (change)="onSelectOption($any($event.target).value)"
-        >
-          <option value="">
-            {{
-              !normalizedRegionCode()
-                ? 'Selecciona primero el departamento o estado'
-                : regionResults.isLoading()
-                  ? 'Cargando municipios…'
-                  : 'Selecciona el municipio'
-            }}
-          </option>
-          @if (code() && !hasCodeInRegionOptions()) {
-            <option [value]="code()">{{ label() || code() }}</option>
-          }
-          @for (option of regionOptions(); track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
+          [invalid]="invalid()"
+          (valueChange)="onSelectOption($event)"
+        />
       }
     } @else if (code()) {
       <div class="picked">
@@ -239,7 +240,7 @@ export class MunicipalitySelectComponent {
   readonly countryId = input<number | null>(null);
   /** Region (departamento/estado) the search is limited to; `null` or `''` searches every region. */
   readonly regionCode = input<string | null>(null);
-  /** When true, renders a `<select>` populated with all municipalities of `regionCode`. */
+  /** When true, renders a searchable select populated with all municipalities of `regionCode`. */
   readonly selectByRegion = input(false);
   /**
    * Whether the country has municipalities, when the parent already knows it (from GET /geo/countries).
@@ -258,7 +259,7 @@ export class MunicipalitySelectComponent {
   private readonly catalogs = inject(CatalogsRepository);
   private readonly injector = inject(Injector);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
-  private readonly selectElement = viewChild<ElementRef<HTMLSelectElement>>('selectElement');
+  private readonly selectControl = viewChild<SearchableSelectComponent<string>>('selectControl');
 
   private readonly instance = nextId++;
   protected readonly listId = `municipality-select-list-${this.instance}`;
@@ -295,6 +296,17 @@ export class MunicipalitySelectComponent {
   protected readonly hasCodeInRegionOptions = computed(() => {
     const current = this.code();
     return Boolean(current) && this.regionOptions().some((option) => option.code === current);
+  });
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() => {
+    const mapped = this.regionOptions().map((option) => ({
+      value: option.code,
+      label: option.name,
+    }));
+    const current = this.code();
+    if (current && !this.hasCodeInRegionOptions()) {
+      return [{ value: current, label: this.label() || current }, ...mapped];
+    }
+    return mapped;
   });
 
   /** One-result search that tells whether the country has municipalities at all. */
@@ -374,7 +386,7 @@ export class MunicipalitySelectComponent {
   /** Moves focus to the select or search input once it is rendered in the DOM. */
   focusInput(): void {
     const apply = () =>
-      (this.selectElement()?.nativeElement ?? this.searchInput()?.nativeElement)?.focus();
+      (this.selectControl() ?? this.searchInput()?.nativeElement)?.focus();
     apply();
     queueMicrotask(apply);
     afterNextRender(apply, { injector: this.injector });
