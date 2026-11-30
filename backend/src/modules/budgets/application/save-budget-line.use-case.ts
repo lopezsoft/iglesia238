@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { MAX_MONEY_AMOUNT } from '../../../common/accounting/accounting-rules.js';
+import {
+  MAX_MONEY_AMOUNT,
+  fromCents,
+  toCents,
+} from '../../../common/accounting/accounting-rules.js';
 import { buildAuditChanges } from '../../../common/audit/audit-changes.js';
 import { AUDIT_RECORDER } from '../../../common/audit/audit-recorder.port.js';
 import type { AuditRecorder } from '../../../common/audit/audit-recorder.port.js';
@@ -42,29 +46,37 @@ export function budgetClosedError(year: number): ConflictDomainException {
   );
 }
 
-function assertAmounts(command: SaveBudgetLineCommand): void {
-  const { annualAmount, monthlyAmount } = command;
+function assertAmounts(command: SaveBudgetLineCommand): {
+  readonly annualAmount: number;
+  readonly monthlyAmount: number | null;
+} {
+  const annualCents = toCents(command.annualAmount);
   if (
-    !Number.isFinite(annualAmount) ||
-    annualAmount <= 0 ||
-    annualAmount > MAX_MONEY_AMOUNT
+    !Number.isFinite(command.annualAmount) ||
+    annualCents <= 0 ||
+    command.annualAmount > MAX_MONEY_AMOUNT
   ) {
     throw new InvalidInputException(
       'El valor anual debe ser mayor que cero.',
       'INVALID_AMOUNT',
     );
   }
+  const annualAmount = fromCents(annualCents);
+  if (command.monthlyAmount === null) {
+    return { annualAmount, monthlyAmount: null };
+  }
+  const monthlyCents = toCents(command.monthlyAmount);
   if (
-    monthlyAmount !== null &&
-    (!Number.isFinite(monthlyAmount) ||
-      monthlyAmount <= 0 ||
-      monthlyAmount > annualAmount)
+    !Number.isFinite(command.monthlyAmount) ||
+    monthlyCents <= 0 ||
+    monthlyCents > annualCents
   ) {
     throw new InvalidInputException(
       'El valor mensual debe ser mayor que cero y no superar el anual.',
       'INVALID_MONTHLY_AMOUNT',
     );
   }
+  return { annualAmount, monthlyAmount: fromCents(monthlyCents) };
 }
 
 @Injectable()
@@ -89,7 +101,7 @@ export class SaveBudgetLineUseCase {
       'administrar el presupuesto',
     );
     assertBudgetYear(command.year);
-    assertAmounts(command);
+    const amounts = assertAmounts(command);
 
     return await this.transactions.run(async (transaction) => {
       const existing =
@@ -169,8 +181,8 @@ export class SaveBudgetLineUseCase {
       const values = {
         accountId: account.id,
         fundId: fund.id,
-        annualAmount: command.annualAmount,
-        monthlyAmount: command.monthlyAmount,
+        annualAmount: amounts.annualAmount,
+        monthlyAmount: amounts.monthlyAmount,
       };
       const saved = existing
         ? await this.writer.updateLine(

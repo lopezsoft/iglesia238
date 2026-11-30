@@ -190,6 +190,7 @@ export class PrismaAiSettingsRepository implements AiSettingsRepository {
           select: {
             isActive: true,
             deletedAt: true,
+            denomination: { select: { isActive: true, deletedAt: true } },
             aiSettings: { select: { mcpEnabled: true }, take: 1 },
           },
         },
@@ -207,6 +208,9 @@ export class PrismaAiSettingsRepository implements AiSettingsRepository {
           mcpEnabled: row.congregation.aiSettings[0]?.mcpEnabled ?? false,
           congregationActive:
             row.congregation.isActive && row.congregation.deletedAt === null,
+          denominationActive:
+            row.congregation.denomination.isActive &&
+            row.congregation.denomination.deletedAt === null,
         }
       : null;
   }

@@ -115,6 +115,31 @@ describe('AccountingSetupPage', () => {
     expect(text).toContain('no tiene abierto el periodo del mes en curso');
     expect(text).toContain('Falta definir los porcentajes de liquidación del diezmo');
     expect(text).toContain('Sin definir');
+    expect(text).not.toContain('Selecciona una sede');
+  });
+
+  it('warns to verify or load opening balances before opening the first period when openingTotal is zero', async () => {
+    const repo = new FakeRepository();
+    repo.overview$ = of({ ...OVERVIEW, openingTotal: 0, periodsCount: 0 });
+    const { element } = await render(repo);
+
+    expect(element.textContent ?? '').toContain(
+      'Antes de abrir el primer periodo y registrar movimientos, verifica o carga el saldo inicial de cada fondo o comité.',
+    );
+  });
+
+  it('shows visible lock indicators on funds and sums opening balances across listed funds', async () => {
+    const repo = new FakeRepository();
+    repo.funds$ = of([
+      { id: 1, denominationId: 1, name: 'Fondo Local', isActive: true, openingBalance: 1_000_000, openingLocked: false, inUse: false },
+      { id: 2, denominationId: 1, name: 'Comité Pro-Templo', isActive: false, openingBalance: 250_000, openingLocked: true, inUse: true },
+    ]);
+    const { element } = await render(repo);
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('Editable');
+    expect(text).toContain('Bloqueado');
+    expect(text).toContain('Total saldos iniciales 2026');
   });
 
   it('shows the percentages in force and no warning once everything is configured', async () => {

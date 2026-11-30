@@ -43,12 +43,47 @@ export class CashBalanceWidgets implements DashboardWidgetProvider {
     const filter = this.scopes.filterOf(scope, null);
     const year = Number(window.today.slice(0, 4));
 
-    const [funds, openings, movements, periods] = await Promise.all([
+    const [funds, initialOpenings, movements, periods] = await Promise.all([
       this.reader.listFunds(scope.denominationId),
       this.reader.sumOpeningBalances(filter, year),
       this.reader.sumCash(filter, { from: `${year}-01-01`, to: window.today }),
       this.reader.listPeriods(filter, year),
     ]);
+
+    let openings = initialOpenings;
+    let provisionalPreviousYear = false;
+    if (openings.length === 0) {
+      const [prevOpenings, prevMovements] = await Promise.all([
+        this.reader.sumOpeningBalances(filter, year - 1),
+        this.reader.sumCash(filter, {
+          from: `${year - 1}-01-01`,
+          to: `${year - 1}-12-31`,
+        }),
+      ]);
+      if (prevOpenings.length > 0 || prevMovements.length > 0) {
+        provisionalPreviousYear = true;
+        const projected = new Map<number, number>();
+        for (const row of prevOpenings) {
+          projected.set(
+            row.fundId,
+            (projected.get(row.fundId) ?? 0) + toCents(row.amount),
+          );
+        }
+        for (const row of prevMovements) {
+          projected.set(
+            row.fundId,
+            (projected.get(row.fundId) ?? 0) +
+              (row.direction === 'IN'
+                ? toCents(row.amount)
+                : -toCents(row.amount)),
+          );
+        }
+        openings = [...projected.entries()].map(([fundId, cents]) => ({
+          fundId,
+          amount: fromCents(cents),
+        }));
+      }
+    }
 
     const balances = funds
       .map((fund) => {
@@ -107,7 +142,9 @@ export class CashBalanceWidgets implements DashboardWidgetProvider {
           title: 'Saldos de caja',
           subtitle: openPeriod
             ? `Periodo abierto: ${monthLabel({ year, month: openPeriod.month })}`
-            : 'Saldo acumulado del año por fondo',
+            : provisionalPreviousYear
+              ? 'Saldo provisional (cierre del año anterior pendiente)'
+              : 'Saldo acumulado del año por fondo',
           icon: 'wallet',
           tone: 'green',
           link: '/accounting/cash-book',

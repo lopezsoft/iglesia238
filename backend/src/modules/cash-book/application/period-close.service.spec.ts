@@ -135,6 +135,21 @@ describe('PeriodCloseService', () => {
     ).toEqual([expect.objectContaining({ amount: 5 })]);
   });
 
+  it('reconciles a placeholder zero opening balance in the new year when December closes', async () => {
+    const world = buildCashBookWorld('2027-01-05');
+    world.book.periods.length = 0;
+    const december = world.book.addPeriod(TENANT_A, 2026, 12);
+    world.book.setOpening(TENANT_A, world.ids.local, 2027, 0);
+
+    await world.closing.close(world.treasurer, december.id);
+
+    expect(
+      world.book.openings.filter(
+        (o) => o.year === 2027 && o.fundId === world.ids.local,
+      ),
+    ).toEqual([expect.objectContaining({ amount: 18_450_000 })]);
+  });
+
   it('needs a sede', async () => {
     const world = buildCashBookWorld();
     const wide = contextFor(TENANT_A_WIDE, ['cash-transactions.write']);

@@ -140,7 +140,7 @@ export interface BudgetLineDetail {
   readonly movements: readonly BudgetMovement[];
 }
 
-/** "Ejecución real al 31/10/2026 (10 de 12 meses)." Presentation text built from the year and today. */
+/** "Ejecución real al 31/10/2026 (10 de 12 meses transcurridos)." Presentation text built from the year and today. */
 export function cutoffLabel(year: number, today: string): string {
   const currentYear = Number(today.slice(0, 4));
   if (year < currentYear) {
@@ -151,6 +151,6 @@ export function cutoffLabel(year: number, today: string): string {
   }
   const month = today.slice(5, 7);
   const dayOfMonth = today.slice(8, 10);
-  const closedMonths = Number(month) - 1;
-  return `Ejecución real al ${dayOfMonth}/${month}/${year}; esperada a la fecha: ${closedMonths} de 12 meses cerrados.`;
+  const elapsedMonths = Number(month) - 1;
+  return `Ejecución real al ${dayOfMonth}/${month}/${year}; esperada a la fecha: ${elapsedMonths} de 12 meses transcurridos.`;
 }

@@ -112,7 +112,10 @@ export interface CashBookRepository {
 
   // Periods of the congregation
   /** Newest first. */
-  listPeriods(scope: TenantScope): Promise<PeriodRecord[]>;
+  listPeriods(
+    scope: TenantScope,
+    transaction?: Transaction,
+  ): Promise<PeriodRecord[]>;
   findPeriod(
     scope: TenantScope,
     id: number,
@@ -186,6 +189,7 @@ export interface CashBookRepository {
     scope: TenantScope,
     from: string,
     to: string,
+    transaction?: Transaction,
   ): Promise<number>;
   /** Links the contributions that are still pending; returns how many were linked. */
   linkContributions(

@@ -16,6 +16,8 @@ export interface FundFacts {
   readonly openingBalance: number;
   /** The sede in the scope has cash lines of the fund in the year. False without a sede. */
   readonly hasMovementsInYear: boolean;
+  /** The sede in the scope has at least one closed accounting period in the year. False without a sede. */
+  readonly hasClosedPeriodsInYear: boolean;
   /** Any cash line of the fund in the denomination. */
   readonly hasMovements: boolean;
   readonly hasBudgetLines: boolean;
@@ -29,6 +31,7 @@ export interface FundFacts {
 export const EMPTY_FUND_FACTS: FundFacts = {
   openingBalance: 0,
   hasMovementsInYear: false,
+  hasClosedPeriodsInYear: false,
   hasMovements: false,
   hasBudgetLines: false,
   suggestingAccounts: 0,
@@ -49,6 +52,7 @@ export interface FundRepository {
     scope: TenantScope,
     year: number,
     fundIds?: readonly number[],
+    transaction?: Transaction,
   ): Promise<ReadonlyMap<number, FundFacts>>;
   create(
     scope: TenantScope,

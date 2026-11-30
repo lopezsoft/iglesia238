@@ -9,6 +9,8 @@ export const MCP_PROTOCOL_VERSIONS = [
   '2024-11-05',
 ] as const;
 
+export const MAX_MCP_BATCH_SIZE = 10;
+
 const SERVER_INFO = { name: 'iglesia238', title: 'Iglesia 238' } as const;
 const INSTRUCTIONS =
   'Datos agregados de una sede de Iglesia 238 (finanzas, diezmos, asistencia y membresía), en solo lectura. ' +
@@ -72,6 +74,16 @@ export class McpServer {
         return {
           kind: 'single',
           body: failure(null, INVALID_REQUEST, 'Lote vacío.'),
+        };
+      }
+      if (payload.length > MAX_MCP_BATCH_SIZE) {
+        return {
+          kind: 'single',
+          body: failure(
+            null,
+            INVALID_REQUEST,
+            `El lote supera el máximo de ${MAX_MCP_BATCH_SIZE} solicitudes.`,
+          ),
         };
       }
       const answers: JsonRpcResponse[] = [];

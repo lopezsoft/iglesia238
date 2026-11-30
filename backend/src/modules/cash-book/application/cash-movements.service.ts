@@ -21,6 +21,7 @@ import {
 } from '../../../common/errors/domain.exception.js';
 import { isIsoDate } from '../../../common/mappers/value-mappers.js';
 import { DocumentNumberingService } from '../../../common/numbering/document-numbering.service.js';
+import type { Transaction } from '../../../common/persistence/transaction.js';
 import {
   TRANSACTION_RUNNER,
   type TransactionRunner,
@@ -155,10 +156,14 @@ export class CashMovementsService {
       );
     }
     this.requireNotFuture(input.postedOn, 'La fecha del movimiento');
-    const period = await this.openPeriodFor(scope, input.postedOn);
 
     const voucherType = input.direction === 'IN' ? 'CI' : 'CE';
     return this.transactions.run(async (transaction) => {
+      const period = await this.openPeriodFor(
+        scope,
+        input.postedOn,
+        transaction,
+      );
       const voucherNumber = await this.numbering.nextVoucherNumber(
         scope,
         voucherType,
@@ -221,10 +226,6 @@ export class CashMovementsService {
       tenant,
       'reversar movimientos de caja',
     );
-    const original = await this.book.findLine(scope, input.transactionId);
-    if (!original) {
-      throw new NotFoundDomainException('El movimiento no existe en la sede.');
-    }
     const reason = input.reason.trim();
     if (reason.length < MIN_REASON || reason.length > MAX_REASON) {
       throw new InvalidInputException(
@@ -232,19 +233,36 @@ export class CashMovementsService {
         'REVERSAL_REASON_REQUIRED',
       );
     }
-    const periods = await this.book.listPeriods(scope);
-    const block = reversalBlockOf(original, periods);
-    if (block) {
-      throw BLOCK_ERRORS[block]();
-    }
     this.requireNotFuture(input.postedOn, 'La fecha de la reversa');
-    const period = this.openPeriodIn(periods, input.postedOn);
-
-    const voucherType = original.direction === 'IN' ? 'CE' : 'CI';
-    const originalCode = voucherCodeOf(original.voucher);
-    const consolidation = isConsolidation(original);
 
     return this.transactions.run(async (transaction) => {
+      const original = await this.book.findLine(
+        scope,
+        input.transactionId,
+        transaction,
+      );
+      if (!original) {
+        throw new NotFoundDomainException(
+          'El movimiento no existe en la sede.',
+        );
+      }
+      const periods = await this.book.listPeriods(scope, transaction);
+      const block = reversalBlockOf(original, periods);
+      if (block) {
+        throw BLOCK_ERRORS[block]();
+      }
+      const period = this.openPeriodIn(periods, input.postedOn);
+      if (input.postedOn < original.postedOn) {
+        throw new InvalidInputException(
+          'La fecha de la reversa no puede ser anterior a la del movimiento original.',
+          'REVERSAL_BEFORE_ORIGINAL',
+        );
+      }
+
+      const voucherType = original.direction === 'IN' ? 'CE' : 'CI';
+      const originalCode = voucherCodeOf(original.voucher);
+      const consolidation = isConsolidation(original);
+
       const voucherNumber = await this.numbering.nextVoucherNumber(
         scope,
         voucherType,
@@ -340,8 +358,12 @@ export class CashMovementsService {
   private async openPeriodFor(
     scope: TenantScope,
     date: string,
+    transaction?: Transaction,
   ): Promise<PeriodRecord> {
-    return this.openPeriodIn(await this.book.listPeriods(scope), date);
+    return this.openPeriodIn(
+      await this.book.listPeriods(scope, transaction),
+      date,
+    );
   }
 
   private openPeriodIn(

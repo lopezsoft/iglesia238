@@ -653,4 +653,20 @@ describe('dashboard widgets', () => {
     expect(w.cash.requiredPermissions).toEqual(['cash-transactions.write']);
     expect(w.income.scopeKinds).not.toContain('PLATFORM');
   });
+
+  it('projects the previous year closing balance on January 1 before December closes', async () => {
+    const w = world();
+
+    const { panels } = await w.cash.provide({
+      tenant: w.central,
+      window: buildPeriodWindow('today', '2027-01-02'),
+    });
+
+    const panel = panels![0];
+    expect(panel.subtitle).toBe(
+      'Saldo provisional (cierre del año anterior pendiente)',
+    );
+    const local = panel.stats.find((stat) => stat.key === 'fund-1')!;
+    expect(local.value).toBe(22_268_500);
+  });
 });

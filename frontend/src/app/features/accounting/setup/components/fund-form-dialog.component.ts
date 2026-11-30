@@ -38,9 +38,9 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
             id="fund-opening"
             class="input"
             type="number"
-            inputmode="numeric"
+            inputmode="decimal"
             min="0"
-            step="1"
+            step="0.01"
             formControlName="openingBalance"
             aria-describedby="fund-opening-help"
           />
@@ -87,8 +87,8 @@ export class FundFormDialogComponent {
       return 'Consolidado de todas las sedes. Selecciona una sede para editarlo.';
     }
     return this.openingEditable()
-      ? 'Valor con que el fondo abre el año. Después del primer movimiento solo se ajusta con un comprobante.'
-      : 'El fondo ya tiene movimientos este año: el saldo inicial solo se ajusta con un comprobante.';
+      ? 'Valor con que el fondo abre el año. Después del primer movimiento o cierre de periodo solo se ajusta con un comprobante.'
+      : 'El saldo inicial está bloqueado por movimientos o periodos cerrados en el año: cualquier ajuste se registra con un comprobante.';
   });
 
   protected readonly form = this.fb.group({

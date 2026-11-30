@@ -5,6 +5,7 @@ import {
   toCents,
 } from '../../../common/accounting/accounting-rules.js';
 import type { PeriodRecord } from '../../../common/accounting/period-view.js';
+import { ConflictDomainException } from '../../../common/errors/domain.exception.js';
 import {
   decimalToNumber,
   parseIsoDate,
@@ -151,8 +152,11 @@ export class PrismaCashBookRepository implements CashBookRepository {
 
   // --- Periods -------------------------------------------------------------------------------------
 
-  listPeriods(scope: TenantScope): Promise<PeriodRecord[]> {
-    return this.prisma.accountingPeriod.findMany({
+  listPeriods(
+    scope: TenantScope,
+    transaction?: Transaction,
+  ): Promise<PeriodRecord[]> {
+    return clientOf(this.prisma, transaction).accountingPeriod.findMany({
       where: this.sede(scope),
       select: PERIOD_SELECT,
       orderBy: [{ year: 'desc' }, { month: 'desc' }],
@@ -170,19 +174,24 @@ export class PrismaCashBookRepository implements CashBookRepository {
     });
   }
 
-  closePeriod(
+  async closePeriod(
     scope: TenantScope,
     id: number,
     closedAt: Date,
     transaction: Transaction,
   ): Promise<PeriodRecord> {
-    return clientOf(this.prisma, transaction).accountingPeriod.update({
-      where: {
-        denominationId_congregationId_id: { ...this.sede(scope), id },
-      },
+    const client = clientOf(this.prisma, transaction);
+    const result = await client.accountingPeriod.updateMany({
+      where: { ...this.sede(scope), id, status: 'OPEN' },
       data: { status: 'CLOSED', closedAt },
-      select: PERIOD_SELECT,
     });
+    if (result.count === 0) {
+      throw new ConflictDomainException(
+        'El periodo ya está cerrado.',
+        'PERIOD_ALREADY_CLOSED',
+      );
+    }
+    return (await this.findPeriod(scope, id, transaction))!;
   }
 
   async ensurePeriod(
@@ -211,7 +220,7 @@ export class PrismaCashBookRepository implements CashBookRepository {
   ): Promise<number> {
     const client = clientOf(this.prisma, transaction);
     const sede = this.sede(scope);
-    const [openings, moved, existing] = await Promise.all([
+    const [openings, moved, existingNext, movedNext] = await Promise.all([
       client.fundOpeningBalance.findMany({
         where: { ...sede, year },
         select: { fundId: true, amount: true },
@@ -229,7 +238,18 @@ export class PrismaCashBookRepository implements CashBookRepository {
       }),
       client.fundOpeningBalance.findMany({
         where: { ...sede, year: year + 1 },
-        select: { fundId: true },
+        select: { fundId: true, amount: true },
+      }),
+      client.cashTransaction.groupBy({
+        by: ['fundId'],
+        where: {
+          ...sede,
+          postedOn: {
+            gte: new Date(Date.UTC(year + 1, 0, 1)),
+            lt: new Date(Date.UTC(year + 2, 0, 1)),
+          },
+        },
+        _count: { _all: true },
       }),
     ]);
 
@@ -246,19 +266,56 @@ export class PrismaCashBookRepository implements CashBookRepository {
         (closing.get(row.fundId) ?? 0) + signedCents(row.direction, cents),
       );
     }
-    const taken = new Set(existing.map((row) => row.fundId));
-    const data = [...closing.entries()]
-      .filter(([fundId]) => !taken.has(fundId))
-      .map(([fundId, cents]) => ({
-        ...sede,
-        fundId,
-        year: year + 1,
-        amount: fromCents(cents),
-      }));
-    if (data.length > 0) {
-      await client.fundOpeningBalance.createMany({ data });
+
+    const existingByFund = new Map(
+      existingNext.map((row) => [
+        row.fundId,
+        toCents(decimalToNumber(row.amount)),
+      ]),
+    );
+    const fundsWithNextMovements = new Set(movedNext.map((row) => row.fundId));
+    const toCreate: Array<{
+      denominationId: number;
+      congregationId: number;
+      fundId: number;
+      year: number;
+      amount: number;
+    }> = [];
+    const toUpdate: Array<{ fundId: number; amount: number }> = [];
+
+    for (const [fundId, cents] of closing.entries()) {
+      const existingAmount = existingByFund.get(fundId);
+      if (existingAmount === undefined) {
+        toCreate.push({
+          ...sede,
+          fundId,
+          year: year + 1,
+          amount: fromCents(cents),
+        });
+      } else if (
+        existingAmount === 0 &&
+        cents !== 0 &&
+        !fundsWithNextMovements.has(fundId)
+      ) {
+        // Reconcile a placeholder zero row created in January before December was closed.
+        toUpdate.push({ fundId, amount: fromCents(cents) });
+      }
     }
-    return data.length;
+
+    if (toCreate.length > 0) {
+      await client.fundOpeningBalance.createMany({ data: toCreate });
+    }
+    for (const item of toUpdate) {
+      await client.fundOpeningBalance.updateMany({
+        where: {
+          ...sede,
+          fundId: item.fundId,
+          year: year + 1,
+        },
+        data: { amount: item.amount },
+      });
+    }
+    return toCreate.length + toUpdate.length;
   }
 
   // --- Reading the book ----------------------------------------------------------------------------
@@ -470,8 +527,9 @@ export class PrismaCashBookRepository implements CashBookRepository {
     scope: TenantScope,
     from: string,
     to: string,
+    transaction?: Transaction,
   ): Promise<number> {
-    return this.prisma.contribution.count({
+    return clientOf(this.prisma, transaction).contribution.count({
       where: {
         ...this.sede(scope),
         status: 'RECORDED',

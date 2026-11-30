@@ -14,6 +14,9 @@ describe('redactSensitiveData', () => {
         motherFullName: 'María',
         childrenNames: 'Mateo, Lucas',
         tribunalOpinion: 'Favorable',
+        sisbenLevel: 2,
+        isDisplaced: false,
+        isSubsidizedRegime: true,
         sex: 'FEMALE',
       },
     });
@@ -30,20 +33,25 @@ describe('redactSensitiveData', () => {
         motherFullName: '[REDACTED]',
         childrenNames: '[REDACTED]',
         tribunalOpinion: '[REDACTED]',
+        sisbenLevel: '[REDACTED]',
+        isDisplaced: '[REDACTED]',
+        isSubsidizedRegime: '[REDACTED]',
         sex: 'FEMALE',
       },
     });
   });
 
-  it('masks credentials and emails inside text', () => {
+  it('masks credentials, AI/MCP secrets and emails inside text', () => {
     const text =
-      'mysql://user:hunter2@db:3306/x sent to a.b@example.com with Bearer abc.def';
+      'mysql://user:hunter2@db:3306/x sent to a.b@example.com with Bearer abc.def sk-ant-api03-secret123 i238_mcp_token456';
 
     const result = redactSensitiveData(text) as string;
 
     expect(result).not.toContain('hunter2');
     expect(result).not.toContain('a.b@example.com');
     expect(result).not.toContain('abc.def');
+    expect(result).not.toContain('sk-ant-api03-secret123');
+    expect(result).not.toContain('i238_mcp_token456');
     expect(result).toContain('db:3306/x');
   });
 

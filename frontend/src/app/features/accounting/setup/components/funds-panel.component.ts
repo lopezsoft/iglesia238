@@ -1,35 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { StatCardComponent } from '../../../../shared/ui/stat-card.component';
+import { CustomTooltipDirective } from '../../../../shared/ui/custom-tooltip.directive';
+import { IconComponent } from '../../../../shared/ui/icon.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
-import { PERIOD_STATUS_LABELS } from '../../data/accounting.models';
 import { FundRow, SetupOverview } from '../data/accounting-setup.models';
 
-/** Funds tab: KPIs and the fund table with the opening balance of the year. */
+/** Funds tab: fund table with opening balance, lock status and actions. */
 @Component({
   selector: 'app-funds-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, RouterLink, StatCardComponent, StatusBadgeComponent],
+  imports: [CustomTooltipDirective, IconComponent, MoneyPipe, RouterLink, StatusBadgeComponent],
   template: `
     <div class="stack">
-      @if (overview(); as info) {
-        <div class="kpi-grid">
-          <app-stat-card label="Fondos activos" [value]="info.activeFunds + ' de ' + info.totalFunds" icon="wallet" />
-          <app-stat-card
-            [label]="'Saldo inicial consolidado ' + info.year"
-            [value]="info.openingTotal | money"
-            [hint]="'Fondos activos de ' + info.scopeLabel"
-          />
-          <app-stat-card
-            label="Periodo contable actual"
-            [value]="info.currentPeriod?.label ?? '—'"
-            [hint]="info.currentPeriod ? periodStatusLabels[info.currentPeriod.status] : 'Selecciona una sede'"
-            icon="calendar-check"
-          />
-        </div>
-      }
-
       <section class="card card--flush" aria-labelledby="funds-title">
         <div class="card__header panel-header">
           <div>
@@ -56,7 +39,30 @@ import { FundRow, SetupOverview } from '../data/accounting-setup.models';
               @for (fund of funds(); track fund.id) {
                 <tr>
                   <td>{{ fund.name }}</td>
-                  <td class="num">{{ fund.openingBalance | money }}</td>
+                  <td class="num">
+                    <div class="balance-cell">
+                      <span>{{ fund.openingBalance | money }}</span>
+                      @if (isBalanceLocked(fund)) {
+                        <span
+                          class="lock-chip lock-chip--locked"
+                          tabindex="0"
+                          [appCustomTooltip]="lockTooltip(fund)"
+                        >
+                          <app-icon name="lock" [size]="14" />
+                          <span>Bloqueado</span>
+                        </span>
+                      } @else {
+                        <span
+                          class="lock-chip lock-chip--editable"
+                          tabindex="0"
+                          appCustomTooltip="Saldo inicial editable mientras no existan movimientos ni periodos cerrados en el año."
+                        >
+                          <app-icon name="edit" [size]="14" />
+                          <span>Editable</span>
+                        </span>
+                      }
+                    </div>
+                  </td>
                   <td>
                     <app-status-badge
                       [label]="fund.isActive ? 'Activo' : 'Inactivo'"
@@ -83,8 +89,8 @@ import { FundRow, SetupOverview } from '../data/accounting-setup.models';
             </tbody>
             <tfoot>
               <tr>
-                <td>Total fondos activos</td>
-                <td class="num">{{ activeTotal() | money }}</td>
+                <td>Total saldos iniciales {{ overview()?.year }}</td>
+                <td class="num">{{ openingTotal() | money }}</td>
                 <td colspan="2"></td>
               </tr>
             </tfoot>
@@ -98,6 +104,32 @@ import { FundRow, SetupOverview } from '../data/accounting-setup.models';
     @use 'tokens' as *;
     .panel-header {
       padding: $space-5 $space-5 0;
+    }
+    .balance-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: $space-2;
+    }
+    .lock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: $space-1;
+      padding: 0.125rem $space-2;
+      border-radius: $radius-pill;
+      font-size: $font-size-xs;
+      font-weight: $font-weight-medium;
+      line-height: 1.4;
+      cursor: help;
+    }
+    .lock-chip--locked {
+      background: $color-warning-soft;
+      color: $color-warning;
+    }
+    .lock-chip--editable {
+      background: $color-surface-2;
+      border: 1px solid $color-border;
+      color: $color-ink-muted;
     }
     .row-actions {
       justify-content: flex-end;
@@ -115,10 +147,20 @@ export class FundsPanelComponent {
   readonly edit = output<FundRow>();
   readonly remove = output<FundRow>();
 
-  protected readonly periodStatusLabels = PERIOD_STATUS_LABELS;
-  protected readonly activeTotal = computed(() =>
-    this.funds()
-      .filter((fund) => fund.isActive)
-      .reduce((sum, fund) => sum + fund.openingBalance, 0),
+  protected readonly openingTotal = computed(() =>
+    this.funds().reduce((sum, fund) => sum + fund.openingBalance, 0),
   );
+
+  protected isBalanceLocked(fund: FundRow): boolean {
+    return fund.openingLocked || !(this.overview()?.congregationScoped ?? true);
+  }
+
+  protected lockTooltip(fund: FundRow): string {
+    if (!(this.overview()?.congregationScoped ?? true)) {
+      return 'Vista consolidada de todas las sedes: selecciona una sede para editar el saldo inicial.';
+    }
+    return fund.openingLocked
+      ? 'Bloqueado por movimientos o periodos cerrados en el año: los ajustes se registran con un comprobante.'
+      : 'Saldo inicial editable.';
+  }
 }

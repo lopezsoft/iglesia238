@@ -3,6 +3,7 @@ import type { SmartLogger } from '../../../../common/logging/smart-logger.servic
 import type { AiTool } from '../tools/ai-tool.js';
 import { AiToolCatalog } from '../tools/ai-tool-catalog.js';
 import {
+  MAX_MCP_BATCH_SIZE,
   MCP_PROTOCOL_VERSIONS,
   McpServer,
   type McpReply,
@@ -293,6 +294,21 @@ describe('McpServer', () => {
 
     it('rejects an empty batch', async () => {
       expect(single(await build().handle(connection, []))).toMatchObject({
+        error: { code: -32600 },
+      });
+    });
+
+    it('rejects a batch larger than MAX_MCP_BATCH_SIZE', async () => {
+      const oversize = Array.from(
+        { length: MAX_MCP_BATCH_SIZE + 1 },
+        (_, i) => ({
+          jsonrpc: '2.0',
+          id: i + 1,
+          method: 'ping',
+        }),
+      );
+
+      expect(single(await build().handle(connection, oversize))).toMatchObject({
         error: { code: -32600 },
       });
     });

@@ -184,6 +184,51 @@ describe('FundsService', () => {
     ).resolves.toMatchObject({ openingBalance: 100 });
   });
 
+  it('locks the opening balance when the year already has closed periods even without movements', async () => {
+    const { funds, service, treasurer } = setup();
+    const youth = funds.add(1, 'Jóvenes');
+    funds.openings.set(`10:${youth.id}:2026`, 50_000);
+    funds.setFacts(youth.id, { hasClosedPeriodsInYear: true });
+
+    const [listed] = await service.list(treasurer);
+    expect(listed.openingLocked).toBe(true);
+    expect(
+      await codeOf(
+        service.update(treasurer, youth.id, {
+          name: 'Jóvenes',
+          isActive: true,
+          openingBalance: 75_000,
+        }),
+      ),
+    ).toBe('OPENING_BALANCE_LOCKED');
+  });
+
+  it('allows renaming a fund that carries a negative opening balance when the balance is unchanged', async () => {
+    const { funds, service, treasurer } = setup();
+    const local = funds.add(1, 'Fondo Local');
+    funds.openings.set(`10:${local.id}:2026`, -25_000);
+
+    const updated = await service.update(treasurer, local.id, {
+      name: 'Fondo General',
+      isActive: true,
+      openingBalance: -25_000,
+    });
+
+    expect(updated).toMatchObject({
+      name: 'Fondo General',
+      openingBalance: -25_000,
+    });
+    expect(
+      await codeOf(
+        service.update(treasurer, local.id, {
+          name: 'Fondo General',
+          isActive: true,
+          openingBalance: -10_000,
+        }),
+      ),
+    ).toBe('INVALID_AMOUNT');
+  });
+
   it('refuses to deactivate the suggested fund of active accounts', async () => {
     const { funds, service, treasurer } = setup();
     const local = funds.add(1, 'Fondo Local');

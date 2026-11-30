@@ -142,6 +142,15 @@ describe('AuthenticateMcpTokenUseCase', () => {
     );
   });
 
+  it('refuses a token of a denomination that was deactivated', async () => {
+    const { authenticate, token, repository } = await build();
+    repository.denominationActive = false;
+
+    await expect(authenticate.execute(token)).rejects.toBeInstanceOf(
+      UnauthenticatedException,
+    );
+  });
+
   describe('the "last used" mark', () => {
     it('is written the first time', async () => {
       const { authenticate, token, repository } = await build();

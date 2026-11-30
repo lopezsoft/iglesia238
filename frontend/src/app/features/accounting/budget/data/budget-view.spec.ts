@@ -73,6 +73,6 @@ describe('budget view helpers', () => {
   it('words the execution cutoff by the year being looked at', () => {
     expect(cutoffLabel(2025, '2026-11-02')).toBe('Ejecución real al cierre del 31/12/2025.');
     expect(cutoffLabel(2027, '2026-11-02')).toBe('El año aún no comienza: sin ejecución registrada.');
-    expect(cutoffLabel(2026, '2026-11-02')).toBe('Ejecución real al 02/11/2026; esperada a la fecha: 10 de 12 meses cerrados.');
+    expect(cutoffLabel(2026, '2026-11-02')).toBe('Ejecución real al 02/11/2026; esperada a la fecha: 10 de 12 meses transcurridos.');
   });
 });

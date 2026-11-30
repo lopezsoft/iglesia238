@@ -373,6 +373,26 @@ describe('SaveBudgetLineUseCase', () => {
     ).rejects.toMatchObject({ code: 'DUPLICATE_BUDGET_LINE' });
   });
 
+  it('rejects sub-cent amounts and rounds amounts to cents', async () => {
+    const w = world();
+
+    await expect(
+      w.save.execute(w.treasurer, null, line({ annualAmount: 0.001 }), null),
+    ).rejects.toMatchObject({ code: 'INVALID_AMOUNT' });
+
+    const saved = await w.save.execute(
+      w.treasurer,
+      null,
+      line({ annualAmount: 100.126, monthlyAmount: 50.004 }),
+      null,
+    );
+
+    expect(saved).toMatchObject({
+      annualAmount: 100.13,
+      monthlyAmount: 50,
+    });
+  });
+
   it('allows the same concept in another committee and audits the creation', async () => {
     const w = world();
     await w.save.execute(
