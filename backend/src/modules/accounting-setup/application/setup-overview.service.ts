@@ -59,7 +59,7 @@ export class SetupOverviewService {
       activeFunds: active.length,
       totalFunds: funds.length,
       openingTotal: fromCents(
-        active.reduce((sum, fund) => sum + toCents(fund.openingBalance), 0),
+        funds.reduce((sum, fund) => sum + toCents(fund.openingBalance), 0),
       ),
       currentPeriod: current
         ? {

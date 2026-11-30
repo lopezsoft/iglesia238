@@ -134,6 +134,12 @@ export class AccountingSetupPage {
         message: `${info.scopeLabel} no tiene abierto el periodo del mes en curso: sin él no se pueden registrar aportes ni movimientos de caja.`,
       });
     }
+    if (info.congregationScoped && info.activeFunds > 0 && info.openingTotal === 0 && (info.periodsCount ?? 0) === 0) {
+      list.push({
+        tab: 'funds',
+        message: 'Antes de abrir el primer periodo y registrar movimientos, verifica o carga el saldo inicial de cada fondo o comité.',
+      });
+    }
     if (info.titheRule === null) {
       list.push({
         tab: 'tithe',
@@ -151,6 +157,7 @@ export class AccountingSetupPage {
     return rule ? `${formatRate(rule.nationalShareRate)} + ${formatRate(rule.localFundRate)}` : 'Sin definir';
   });
   protected readonly currentMonth = computed(() => yearMonthOf(this.overviewData()?.today ?? '2000-01-01').month);
+  protected readonly fallbackYear = new Date().getFullYear();
 
   protected readonly flash = signal<string | null>(null);
   protected readonly typeBusyId = signal<number | null>(null);

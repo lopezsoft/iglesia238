@@ -46,10 +46,11 @@ describe('SetupOverviewService', () => {
     const { funds, periods, rules, service } = setup();
     const local = funds.add(1, 'Fondo Local');
     const missions = funds.add(1, 'Misiones');
-    funds.add(1, 'Campamento 2025', false);
+    const inactiveWithBalance = funds.add(1, 'Campamento 2025', false);
     funds.add(2, 'Fondo General');
     funds.openings.set(`10:${local.id}:2026`, 1_000_000);
     funds.openings.set(`10:${missions.id}:2026`, 250_000.5);
+    funds.openings.set(`10:${inactiveWithBalance.id}:2026`, 40_000);
     funds.openings.set(`11:${local.id}:2026`, 999);
     periods.add(TENANT_A, 2026, 10, 'CLOSED');
     periods.add(TENANT_A, 2026, 11);
@@ -66,7 +67,7 @@ describe('SetupOverviewService', () => {
       year: 2026,
       activeFunds: 2,
       totalFunds: 3,
-      openingTotal: 1_250_000.5,
+      openingTotal: 1_290_000.5,
       congregationScoped: true,
       scopeLabel: 'Sede Central',
       periodsCount: 2,

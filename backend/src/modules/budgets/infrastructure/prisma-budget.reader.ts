@@ -37,9 +37,6 @@ const ACCOUNT_SELECT = {
   isActive: true,
 } as const;
 
-/** Movements that count as executed: neither a reversal nor a movement that was reversed. */
-const COUNTED = { reversalOfId: null, reversedBy: null } as const;
-
 @Injectable()
 export class PrismaBudgetReader
   extends TenantScopedRepository
@@ -125,7 +122,7 @@ export class PrismaBudgetReader
   ): Promise<ExecutionRow[]> {
     const rows = await this.prisma.cashTransaction.groupBy({
       by: ['accountId', 'fundId', 'direction'],
-      where: this.scoped(scope, { ...COUNTED, ...yearRange(year) }),
+      where: this.scoped(scope, yearRange(year)),
       _sum: { amount: true },
     });
     return rows.map((row) => ({
@@ -144,7 +141,6 @@ export class PrismaBudgetReader
   ): Promise<MovementData[]> {
     const rows = await this.prisma.cashTransaction.findMany({
       where: this.scoped(scope, {
-        ...COUNTED,
         ...yearRange(year),
         accountId,
         fundId,

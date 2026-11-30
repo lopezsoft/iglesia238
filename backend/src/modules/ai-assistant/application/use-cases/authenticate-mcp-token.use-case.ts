@@ -38,7 +38,8 @@ export class AuthenticateMcpTokenUseCase {
       (record.expiresAt !== null &&
         record.expiresAt.getTime() <= now.getTime()) ||
       !record.mcpEnabled ||
-      !record.congregationActive
+      !record.congregationActive ||
+      !record.denominationActive
     ) {
       throw new UnauthenticatedException();
     }

@@ -44,7 +44,7 @@
       <app-mini-stat
         [label]="'Saldo inicial ' + info.year"
         [value]="info.openingTotal | money"
-        [meta]="'Fondos activos de ' + info.scopeLabel"
+        [meta]="'Fondos de ' + info.scopeLabel"
         icon="banknote"
         tone="cyan"
       />
@@ -174,7 +174,7 @@
 <app-fund-form-dialog
   [(open)]="fundDialogOpen"
   [fund]="editingFund()"
-  [year]="overviewData()?.year ?? 2026"
+  [year]="overviewData()?.year ?? fallbackYear"
   [congregationScoped]="overviewData()?.congregationScoped ?? true"
   (saved)="onFundSaved($event)"
 />
@@ -197,7 +197,7 @@
 
 <app-open-period-dialog
   [(open)]="periodDialogOpen"
-  [year]="overviewData()?.year ?? 2026"
+  [year]="overviewData()?.year ?? fallbackYear"
   [currentMonth]="currentMonth()"
   [periods]="periodsData() ?? []"
   [scopeLabel]="overviewData()?.scopeLabel ?? 'La sede'"

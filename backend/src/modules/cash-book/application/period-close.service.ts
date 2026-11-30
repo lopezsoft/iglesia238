@@ -47,29 +47,30 @@ export class PeriodCloseService {
 
   async close(tenant: TenantContext, periodId: number): Promise<PeriodView> {
     const scope = requireCongregationScope(tenant, 'cerrar periodos contables');
-    const period = await this.book.findPeriod(scope, periodId);
-    if (!period) {
-      throw new NotFoundDomainException(
-        'El periodo contable no existe en la sede.',
-        'PERIOD_NOT_FOUND',
-      );
-    }
-    const { from, to } = monthRange(period);
-    const [periods, pending] = await Promise.all([
-      this.book.listPeriods(scope),
-      this.book.countPendingContributions(scope, from, to),
-    ]);
-    const block = closeBlockOf({
-      period,
-      periods,
-      today: this.clock.today(),
-      pendingContributions: pending,
-    });
-    if (block) {
-      throw new ConflictDomainException(block.message, block.code);
-    }
 
     return this.transactions.run(async (transaction) => {
+      const period = await this.book.findPeriod(scope, periodId, transaction);
+      if (!period) {
+        throw new NotFoundDomainException(
+          'El periodo contable no existe en la sede.',
+          'PERIOD_NOT_FOUND',
+        );
+      }
+      const { from, to } = monthRange(period);
+      const [periods, pending] = await Promise.all([
+        this.book.listPeriods(scope, transaction),
+        this.book.countPendingContributions(scope, from, to, transaction),
+      ]);
+      const block = closeBlockOf({
+        period,
+        periods,
+        today: this.clock.today(),
+        pendingContributions: pending,
+      });
+      if (block) {
+        throw new ConflictDomainException(block.message, block.code);
+      }
+
       const closed = await this.book.closePeriod(
         scope,
         period.id,

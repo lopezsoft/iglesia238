@@ -6,6 +6,10 @@ import {
   toCents,
 } from '../../../common/accounting/accounting-rules.js';
 import { requireCongregationScope } from '../../../common/accounting/congregation-scope.js';
+import {
+  isOpeningBalanceLocked,
+  openingBalanceLockReason,
+} from '../../../common/accounting/opening-balance.policy.js';
 import { buildAuditChanges } from '../../../common/audit/audit-changes.js';
 import {
   AUDIT_RECORDER,
@@ -95,7 +99,7 @@ export class FundsService {
           created.id,
           year,
           opening,
-          false,
+          EMPTY_FUND_FACTS,
           transaction,
         );
       }
@@ -113,7 +117,10 @@ export class FundsService {
             ),
             ...(opening === null
               ? {}
-              : { openingBalance: { from: null, to: opening } }),
+              : {
+                  openingBalance: { from: null, to: opening },
+                  openingYear: { from: null, to: year },
+                }),
           },
         },
         transaction,
@@ -129,50 +136,58 @@ export class FundsService {
     input: SaveFundInput,
   ): Promise<FundRowView> {
     const scope = tenant.tenantScope();
-    const existing = this.orNotFound(await this.funds.find(scope, id));
-    const name = await this.validName(scope, input.name, id);
-    const opening = this.validOpening(input.openingBalance);
     const sede =
-      opening === null
+      input.openingBalance === null
         ? scope
         : requireCongregationScope(tenant, OPENING_ACTION);
     const year = this.currentYear();
-    const facts =
-      (await this.funds.facts(scope, year, [id])).get(id) ?? EMPTY_FUND_FACTS;
-
-    if (
-      existing.isActive &&
-      !input.isActive &&
-      facts.suggestingActiveAccounts > 0
-    ) {
-      // Contributions, consolidations and tithe settlements post to the account's suggested fund.
-      throw new ConflictDomainException(
-        'El fondo es el fondo sugerido de cuentas activas: cambia el fondo sugerido de esas cuentas antes de desactivarlo.',
-        'FUND_IS_DEFAULT',
-      );
-    }
 
     await this.transactions.run(async (transaction) => {
+      const existing = this.orNotFound(
+        await this.funds.find(scope, id, transaction),
+      );
+      const name = await this.validName(scope, input.name, id);
+      const facts =
+        (await this.funds.facts(scope, year, [id], transaction)).get(id) ??
+        EMPTY_FUND_FACTS;
+
+      if (
+        existing.isActive &&
+        !input.isActive &&
+        facts.suggestingActiveAccounts > 0
+      ) {
+        // Contributions, consolidations and tithe settlements post to the account's suggested fund.
+        throw new ConflictDomainException(
+          'El fondo es el fondo sugerido de cuentas activas: cambia el fondo sugerido de esas cuentas antes de desactivarlo.',
+          'FUND_IS_DEFAULT',
+        );
+      }
+
+      let openingChange = {};
+      if (input.openingBalance !== null) {
+        const previous = await this.applyOpening(
+          sede,
+          id,
+          year,
+          input.openingBalance,
+          facts,
+          transaction,
+        );
+        const normalized = fromCents(toCents(input.openingBalance));
+        if (toCents(previous) !== toCents(normalized)) {
+          openingChange = {
+            openingBalance: { from: previous, to: normalized },
+            openingYear: { from: null, to: year },
+          };
+        }
+      }
+
       const updated = await this.funds.update(
         scope,
         id,
         { name, isActive: input.isActive },
         transaction,
       );
-      let openingChange = {};
-      if (opening !== null) {
-        const previous = await this.applyOpening(
-          sede,
-          id,
-          year,
-          opening,
-          facts.hasMovementsInYear,
-          transaction,
-        );
-        if (toCents(previous) !== toCents(opening)) {
-          openingChange = { openingBalance: { from: previous, to: opening } };
-        }
-      }
       await this.audit.record(
         {
           action: 'FUND_UPDATED',
@@ -266,10 +281,17 @@ export class FundsService {
     sede: TenantScope,
     fundId: number,
     year: number,
-    amount: number,
-    hasMovementsInYear: boolean,
+    rawAmount: number,
+    facts: FundFacts,
     transaction: Transaction,
   ): Promise<number> {
+    if (!Number.isFinite(rawAmount) || rawAmount > MAX_MONEY_AMOUNT) {
+      throw new InvalidInputException(
+        'El saldo inicial no es válido.',
+        'INVALID_AMOUNT',
+      );
+    }
+    const amount = fromCents(toCents(rawAmount));
     const current = await this.funds.getOpeningBalance(
       sede,
       fundId,
@@ -279,11 +301,19 @@ export class FundsService {
     if (toCents(current) === toCents(amount)) {
       return current;
     }
-    if (hasMovementsInYear) {
-      throw new ConflictDomainException(
-        'El fondo ya tiene movimientos este año: el saldo inicial solo se ajusta con un comprobante.',
-        'OPENING_BALANCE_LOCKED',
+    if (amount < 0) {
+      throw new InvalidInputException(
+        'El saldo inicial no puede ser negativo.',
+        'INVALID_AMOUNT',
       );
+    }
+    const lock = openingBalanceLockReason({
+      congregationScoped: true,
+      hasMovementsInYear: facts.hasMovementsInYear,
+      hasClosedPeriodsInYear: facts.hasClosedPeriodsInYear,
+    });
+    if (lock) {
+      throw new ConflictDomainException(lock.message, lock.code);
     }
     await this.funds.setOpeningBalance(sede, fundId, year, amount, transaction);
     return current;
@@ -329,7 +359,11 @@ function toRow(
     name: fund.name,
     isActive: fund.isActive,
     openingBalance: facts.openingBalance,
-    openingLocked: scope.congregationId === null || facts.hasMovementsInYear,
+    openingLocked: isOpeningBalanceLocked({
+      congregationScoped: scope.congregationId !== null,
+      hasMovementsInYear: facts.hasMovementsInYear,
+      hasClosedPeriodsInYear: facts.hasClosedPeriodsInYear,
+    }),
     inUse: isInUse(facts),
   };
 }

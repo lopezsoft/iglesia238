@@ -22,6 +22,7 @@ export class PrismaSessionValidator implements SessionValidator {
         userId,
         revokedAt: null,
         expiresAt: { gt: now },
+        user: { isActive: true, deletedAt: null },
       },
       take: 1,
     });
@@ -30,7 +31,7 @@ export class PrismaSessionValidator implements SessionValidator {
 
   async isEmailVerified(userId: number): Promise<boolean> {
     const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
+      where: { id: userId, isActive: true, deletedAt: null },
       select: { emailVerifiedAt: true },
     });
     return user?.emailVerifiedAt != null;

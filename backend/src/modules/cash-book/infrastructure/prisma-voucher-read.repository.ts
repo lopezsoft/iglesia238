@@ -21,7 +21,7 @@ import type {
 } from '../application/voucher.repository.js';
 
 const SUMMARY_INCLUDE = {
-  cashTransactions: { select: { amount: true } },
+  cashTransactions: { select: { amount: true, reversalOfId: true } },
   contributions: { select: { amount: true } },
   titheSettlement: { select: { grossTithe: true } },
 } as const;
@@ -60,9 +60,21 @@ function sum(amounts: readonly { amount: { toNumber(): number } }[]): number {
   );
 }
 
+/**
+ * Voiding a tithe settlement attaches its reversal lines to the same LD voucher. Keeping only the
+ * original lines in the voucher summary avoids doubling `linesAmount` when originals exist.
+ */
+function originalLines<T extends { reversalOfId: number | null }>(
+  lines: readonly T[],
+): readonly T[] {
+  const originals = lines.filter((line) => line.reversalOfId === null);
+  return originals.length > 0 ? originals : lines;
+}
+
 type SummaryRow = Prisma.VoucherGetPayload<{ include: typeof SUMMARY_INCLUDE }>;
 
 function toRecord(row: SummaryRow): VoucherRecord {
+  const lines = originalLines(row.cashTransactions);
   return {
     id: row.id,
     type: row.type,
@@ -70,8 +82,8 @@ function toRecord(row: SummaryRow): VoucherRecord {
     issuedOn: toIsoDate(row.issuedOn),
     voidedAt: row.voidedAt,
     voidReason: row.voidReason,
-    linesAmount: sum(row.cashTransactions),
-    linesCount: row.cashTransactions.length,
+    linesAmount: sum(lines),
+    linesCount: lines.length,
     contributionsAmount: sum(row.contributions),
     contributionsCount: row.contributions.length,
     settlementGross: row.titheSettlement
@@ -137,6 +149,7 @@ export class PrismaVoucherReadRepository implements VoucherReadRepository {
     if (!letterhead) {
       return null;
     }
+    const summaryLines = originalLines(row.cashTransactions);
     return {
       letterhead,
       id: row.id,
@@ -145,8 +158,8 @@ export class PrismaVoucherReadRepository implements VoucherReadRepository {
       issuedOn: toIsoDate(row.issuedOn),
       voidedAt: row.voidedAt,
       voidReason: row.voidReason,
-      linesAmount: sum(row.cashTransactions),
-      linesCount: row.cashTransactions.length,
+      linesAmount: sum(summaryLines),
+      linesCount: summaryLines.length,
       contributionsAmount: sum(row.contributions),
       contributionsCount: row.contributions.length,
       settlementGross: row.titheSettlement

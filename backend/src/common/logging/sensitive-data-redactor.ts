@@ -2,7 +2,7 @@ const REDACTED = '[REDACTED]';
 const MAX_DEPTH = 6;
 
 const SENSITIVE_KEY_PATTERN =
-  'pass(word)?|secret|token|authorization|cookie|api[-_]?key|document(number)?|email|phone|mobile|cell|whatsapp|address|birth|(full|first|last|display|guardian|spouse|father|mother|children)[-_]?name(s)?|tribunal[-_]?opinion|photo|notes|health|tax[-_]?id';
+  'pass(word)?|secret|token|authorization|cookie|api[-_]?key|document(number)?|email|phone|mobile|cell|whatsapp|address|birth|(full|first|last|display|guardian|spouse|father|mother|children)[-_]?name(s)?|tribunal[-_]?opinion|photo|notes|health|tax[-_]?id|sisben|displaced|subsidized';
 
 const SENSITIVE_KEY = new RegExp(SENSITIVE_KEY_PATTERN, 'i');
 
@@ -16,6 +16,8 @@ const SENSITIVE_TEXT_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   // Credentials in URLs, including an empty user (redis://:password@host).
   [/\b(\w+:\/\/[^:/\s@]*:)[^@\s]+(@)/g, `$1${REDACTED}$2`],
   [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, REDACTED],
+  [/\bsk-ant-[\w-]+/g, REDACTED],
+  [/\bi238_mcp_[\w-]+/g, REDACTED],
   [/[\w.+-]+@[\w-]+\.[\w.-]+/g, REDACTED],
   // key: value or key=value pairs inside free text.
   [

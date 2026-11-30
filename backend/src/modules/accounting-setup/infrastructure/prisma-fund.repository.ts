@@ -40,7 +40,9 @@ export class PrismaFundRepository implements FundRepository {
     scope: TenantScope,
     year: number,
     fundIds?: readonly number[],
+    transaction?: Transaction,
   ): Promise<ReadonlyMap<number, FundFacts>> {
+    const client = clientOf(this.prisma, transaction);
     const { denominationId, congregationId } = scope;
     const fundFilter = fundIds ? { fundId: { in: [...fundIds] } } : {};
     const yearRange = {
@@ -48,59 +50,73 @@ export class PrismaFundRepository implements FundRepository {
       lt: new Date(Date.UTC(year + 1, 0, 1)),
     };
 
-    const [opening, inYear, anyMovement, budget, suggesting, nonZero] =
-      await Promise.all([
-        this.prisma.fundOpeningBalance.groupBy({
-          by: ['fundId'],
-          where: {
-            denominationId,
-            year,
-            ...(congregationId === null ? {} : { congregationId }),
-            ...fundFilter,
-          },
-          _sum: { amount: true },
-        }),
-        congregationId === null
-          ? Promise.resolve([])
-          : this.prisma.cashTransaction.groupBy({
-              by: ['fundId'],
-              where: {
-                denominationId,
-                congregationId,
-                postedOn: yearRange,
-                ...fundFilter,
-              },
-              _count: { _all: true },
-            }),
-        this.prisma.cashTransaction.groupBy({
-          by: ['fundId'],
-          where: { denominationId, ...fundFilter },
-          _count: { _all: true },
-        }),
-        this.prisma.budgetLine.groupBy({
-          by: ['fundId'],
-          where: { denominationId, ...fundFilter },
-          _count: { _all: true },
-        }),
-        this.prisma.account.findMany({
-          where: {
-            denominationId,
-            defaultFundId: fundIds ? { in: [...fundIds] } : { not: null },
-          },
-          select: { defaultFundId: true, isActive: true },
-        }),
-        this.prisma.fundOpeningBalance.groupBy({
-          by: ['fundId'],
-          where: { denominationId, amount: { not: 0 }, ...fundFilter },
-          _count: { _all: true },
-        }),
-      ]);
+    const [
+      opening,
+      inYear,
+      anyMovement,
+      budget,
+      suggesting,
+      nonZero,
+      closedPeriodsInYear,
+    ] = await Promise.all([
+      client.fundOpeningBalance.groupBy({
+        by: ['fundId'],
+        where: {
+          denominationId,
+          year,
+          ...(congregationId === null ? {} : { congregationId }),
+          ...fundFilter,
+        },
+        _sum: { amount: true },
+      }),
+      congregationId === null
+        ? Promise.resolve([])
+        : client.cashTransaction.groupBy({
+            by: ['fundId'],
+            where: {
+              denominationId,
+              congregationId,
+              postedOn: yearRange,
+              ...fundFilter,
+            },
+            _count: { _all: true },
+          }),
+      client.cashTransaction.groupBy({
+        by: ['fundId'],
+        where: { denominationId, ...fundFilter },
+        _count: { _all: true },
+      }),
+      client.budgetLine.groupBy({
+        by: ['fundId'],
+        where: { denominationId, ...fundFilter },
+        _count: { _all: true },
+      }),
+      client.account.findMany({
+        where: {
+          denominationId,
+          defaultFundId: fundIds ? { in: [...fundIds] } : { not: null },
+        },
+        select: { defaultFundId: true, isActive: true },
+      }),
+      client.fundOpeningBalance.groupBy({
+        by: ['fundId'],
+        where: { denominationId, amount: { not: 0 }, ...fundFilter },
+        _count: { _all: true },
+      }),
+      congregationId === null
+        ? Promise.resolve(0)
+        : client.accountingPeriod.count({
+            where: { denominationId, congregationId, year, status: 'CLOSED' },
+          }),
+    ]);
 
+    const hasClosedPeriodsInYear = closedPeriodsInYear > 0;
     const facts = new Map<number, FundFacts>();
     const of = (fundId: number): FundFacts =>
       facts.get(fundId) ?? {
         openingBalance: 0,
         hasMovementsInYear: false,
+        hasClosedPeriodsInYear,
         hasMovements: false,
         hasBudgetLines: false,
         suggestingAccounts: 0,
@@ -110,6 +126,20 @@ export class PrismaFundRepository implements FundRepository {
     const patch = (fundId: number, change: Partial<FundFacts>): void => {
       facts.set(fundId, { ...of(fundId), ...change });
     };
+
+    if (hasClosedPeriodsInYear) {
+      const targetIds =
+        fundIds ??
+        (
+          await client.fund.findMany({
+            where: { denominationId },
+            select: { id: true },
+          })
+        ).map((fund) => fund.id);
+      for (const fundId of targetIds) {
+        patch(fundId, { hasClosedPeriodsInYear: true });
+      }
+    }
 
     for (const row of opening) {
       patch(row.fundId, {

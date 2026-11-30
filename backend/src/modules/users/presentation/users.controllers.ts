@@ -142,11 +142,16 @@ export class UsersController {
   }
 
   @Post(':userId/reset-link')
+  @RateLimit({ name: 'users-reset-link', limit: 20, windowSeconds: 3600 })
   @ApiOperation({
     summary:
       'Genera un enlace de un solo uso para que la persona cree su contraseña (invitación de nuevo o recuperación)',
   })
   @ApiResponse({ status: HttpStatus.CREATED, type: OneTimeLinkDto })
+  @ApiResponse({
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    description: 'RATE_LIMITED',
+  })
   resetLink(
     @CurrentTenant() context: TenantContext,
     @ClientIp() ipAddress: string | null,

@@ -161,6 +161,14 @@ export class InMemoryCashBook
   }
 
   setOpening(scope: TenantScope, fundId: number, year: number, amount: number) {
+    const existing = this.openings.find(
+      (o) =>
+        this.sedeOf(scope)(o) && o.fundId === fundId && o.year === year,
+    );
+    if (existing) {
+      existing.amount = amount;
+      return;
+    }
     this.openings.push({
       denominationId: scope.denominationId,
       congregationId: scope.requireCongregationId(),
@@ -357,17 +365,28 @@ export class InMemoryCashBook
           signedCents(line.direction, toCents(line.amount)),
       );
     }
-    let created = 0;
+    const nextPrefix = `${year + 1}-`;
+    let changed = 0;
     for (const [fundId, cents] of closing) {
-      const exists = this.openings.some(
+      const existing = this.openings.find(
         (o) => sede(o) && o.fundId === fundId && o.year === year + 1,
       );
-      if (!exists) {
+      if (!existing) {
         this.setOpening(scope, fundId, year + 1, fromCents(cents));
-        created += 1;
+        changed += 1;
+      } else if (
+        toCents(existing.amount) === 0 &&
+        cents !== 0 &&
+        !this.lines.some(
+          (l) =>
+            sede(l) && l.fundId === fundId && l.postedOn.startsWith(nextPrefix),
+        )
+      ) {
+        this.setOpening(scope, fundId, year + 1, fromCents(cents));
+        changed += 1;
       }
     }
-    return Promise.resolve(created);
+    return Promise.resolve(changed);
   }
 
   // --- Reading -------------------------------------------------------------------------------------

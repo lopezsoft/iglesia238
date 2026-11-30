@@ -72,6 +72,7 @@ export class InMemoryAiSettings implements AiSettingsRepository {
   readonly tokens: StoredToken[] = [];
   sedeExists = true;
   sedeActive = true;
+  denominationActive = true;
   touched: number[] = [];
   private nextTokenId = 1;
 
@@ -148,6 +149,7 @@ export class InMemoryAiSettings implements AiSettingsRepository {
       lastUsedAt: null,
       mcpEnabled: this.settings?.mcpEnabled ?? false,
       congregationActive: this.sedeActive,
+      denominationActive: this.denominationActive,
       name: data.name,
       tokenHash: data.tokenHash,
       tokenPrefix: data.tokenPrefix,
@@ -183,6 +185,7 @@ export class InMemoryAiSettings implements AiSettingsRepository {
             ...token,
             mcpEnabled: this.settings?.mcpEnabled ?? false,
             congregationActive: this.sedeActive,
+            denominationActive: this.denominationActive,
           }
         : null,
     );

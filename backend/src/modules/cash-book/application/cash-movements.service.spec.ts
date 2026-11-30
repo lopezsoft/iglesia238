@@ -300,7 +300,25 @@ describe('CashMovementsService.reverse', () => {
         }),
       ),
     ).toBe('FUTURE_DATE');
-    expect(world.book.lines).toHaveLength(1);
+    const laterLine = world.book.addLine(TENANT_A, {
+      periodId: world.ids.november,
+      accountId: world.ids.expense,
+      fundId: world.ids.local,
+      direction: 'OUT',
+      postedOn: '2026-11-02',
+      amount: 10_000,
+      voucherType: 'CE',
+    });
+    expect(
+      await codeOf(
+        world.movements.reverse(world.treasurer, {
+          transactionId: laterLine.id,
+          postedOn: '2026-11-01',
+          reason: 'Intento con fecha anterior al original',
+        }),
+      ),
+    ).toBe('REVERSAL_BEFORE_ORIGINAL');
+    expect(world.book.lines).toHaveLength(2);
   });
 
   it('allows reversing a line of a closed period with a date in an open period', async () => {

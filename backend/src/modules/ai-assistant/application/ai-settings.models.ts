@@ -49,6 +49,7 @@ export interface AiTokenAuthRecord {
   readonly lastUsedAt: Date | null;
   readonly mcpEnabled: boolean;
   readonly congregationActive: boolean;
+  readonly denominationActive: boolean;
 }
 
 // ---------- Views (what the API returns) ----------

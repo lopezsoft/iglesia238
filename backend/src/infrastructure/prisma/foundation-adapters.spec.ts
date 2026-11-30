@@ -133,12 +133,13 @@ describe('PrismaSessionValidator', () => {
         userId: 5,
         revokedAt: null,
         expiresAt: { gt: now },
+        user: { isActive: true, deletedAt: null },
       },
       take: 1,
     });
   });
 
-  it('reads whether the e-mail is confirmed from the user, ignoring deleted accounts', async () => {
+  it('reads whether the e-mail is confirmed from the user, ignoring inactive or deleted accounts', async () => {
     const findFirst = vi
       .fn()
       .mockResolvedValueOnce({ emailVerifiedAt: new Date() })
@@ -153,7 +154,7 @@ describe('PrismaSessionValidator', () => {
     await expect(validator.isEmailVerified(5)).resolves.toBe(false);
 
     expect(findFirst.mock.calls[0][0]).toEqual({
-      where: { id: 5, deletedAt: null },
+      where: { id: 5, isActive: true, deletedAt: null },
       select: { emailVerifiedAt: true },
     });
   });

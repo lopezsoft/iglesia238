@@ -8,6 +8,27 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.24.1 - 2026-11-29
+
+### Fixed
+
+- **Integridad contable de saldos iniciales, cierre de periodo y libro de caja:**
+  - Política centralizada `opening-balance.policy` aplicada en `FundsService` y `PrismaFundRepository` dentro de transacción para impedir editar el saldo inicial cuando existen movimientos o periodos cerrados en el año, manteniendo editable el nombre y el estado si el saldo no cambia.
+  - `SetupOverviewService` consolida el total de saldos iniciales incluyendo fondos inactivos con saldo, alineando el indicador con el libro de caja y los reportes.
+  - `PeriodCloseService` y `PrismaCashBookRepository` leen invariantes dentro de transacción, protegen el cierre contra concurrencia (`PERIOD_ALREADY_CLOSED`), reconcilian filas iniciales en `0` del año siguiente cuando aún no hay movimientos (con filtro explícito por denominación y sede) y proyectan el cierre del año anterior como saldo provisional en reportes de enero si el cierre anual está pendiente.
+  - Bloqueo de reversos con fecha anterior a la línea original (`REVERSAL_BEFORE_ORIGINAL`), corrección del doble conteo en comprobantes `LD` anulados (`originalLines`), preservación de ejecución presupuestal en años cerrados ante reversos entre años y redondeo/validación exacta a centavos en líneas de presupuesto.
+- **UX de configuración contable y presupuesto (`frontend/.../accounting/setup` y `accounting/budget`):**
+  - Eliminación de la tarjeta KPI duplicada en `FundsPanelComponent` que mostraba erróneamente «Selecciona una sede» con una sede seleccionada, incorporación del indicador `Bloqueado` / `Editable` con tooltip accesible (`[appCustomTooltip]`) y totalizador unificado de saldos iniciales.
+  - Advertencia preventiva para cargar saldos iniciales antes de abrir el primer periodo (`openingTotal === 0` y `periodsCount === 0`), paso decimal `0.01` en el formulario de fondos, año dinámico sin literal fijo y texto preciso de «meses transcurridos» en el corte de presupuesto.
+- **Documentación de arquitectura y hoja de ruta:** auditoría técnica integral y plan Scrum de tesorería y directivas en `docs/2026-11-29-2116-auditoria-arquitectura-y-plan-scrum-tesoreria.md`.
+
+### Security
+
+- **Hardening P0 de MCP, sesiones, usuarios y logs:**
+  - `AuthenticateMcpTokenUseCase` verifica que la denominación siga activa (`denominationActive`) y `mcp-server` limita los lotes JSON-RPC a un máximo de `10` elementos (`MAX_MCP_BATCH_SIZE`).
+  - `PrismaSessionValidator` valida usuario activo (`isActive: true`, `deletedAt: null`) en `isActive` e `isEmailVerified`.
+  - Límite de tasa (`users-reset-link`: 20 solicitudes por hora) en el controlador de usuarios y ampliación de redacción de PII/tokens (`sisben`, `displaced`, `subsidized`, claves `sk-ant-...` y tokens `i238_mcp_...`) en `SensitiveDataRedactor`.
+
 ## 0.24.0 - 2026-11-08
 
 ### Added
