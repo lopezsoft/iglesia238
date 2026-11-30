@@ -188,6 +188,7 @@
             (edit)="editAccount($event, null)"
             (addChild)="editAccount(null, $event.id)"
             (toggleActive)="toggleAccount($event)"
+            (applyCatalog)="catalogDialogOpen.set(true)"
             (remove)="askDelete('account', $event.id, 'Cuenta ' + $event.code)"
           />
         }
@@ -318,12 +319,14 @@
 <app-dialog [(open)]="catalogDialogOpen" title="Cargar catálogo eclesiástico estándar">
   <div class="stack">
     <p>
-      Crea de forma idempotente los fondos y comités estándar (Fondo Local, Damas Dorcas, Jóvenes, Escuela Dominical,
-      Evangelismo, Obra Social, Construcción, Caballeros y Misiones), el plan de cuentas ampliado con códigos cortos
-      Excel y los tipos de aporte por culto y ministerio.
+      Crea o completa de forma idempotente los 9 fondos y comités estándar (Fondo Local, Damas Dorcas, Jóvenes,
+      Escuela Dominical, Evangelismo, Obra Social, Construcción, Caballeros y Misiones), las 89 cuentas imputables
+      del libro Excel con códigos cortos <code>41</code>–<code>57992</code> (más 20 grupos organizadores) y los 11
+      tipos de aporte por culto y ministerio.
     </p>
     <p class="text-muted text-small">
-      Las cuentas, fondos y tipos de aporte existentes se conservan intactos; no se duplican registros.
+      Si ya lo aplicaste anteriormente, puedes volver a ejecutarlo: solo creará las cuentas faltantes y actualizará
+      las descripciones estándar anteriores sin sobrescribir tus nombres personalizados ni duplicar registros.
     </p>
   </div>
   <div dialog-footer>

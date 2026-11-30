@@ -7,6 +7,8 @@ export interface StandardTemplateAccount {
   readonly code: string;
   readonly legacyCode: string | null;
   readonly name: string;
+  /** Nombre anterior emitido en v0.27.0 para actualización idempotente no destructiva. */
+  readonly previousName?: string;
   readonly nature: AccountNatureValue;
   readonly isPostable: boolean;
   readonly parentCode: string | null;
@@ -37,11 +39,14 @@ export const STANDARD_CHURCH_FUNDS: readonly string[] = [
 ];
 
 /**
- * Catálogo estándar de cuentas jerárquicas compatible sin colisiones con `DENOMINATION_TEMPLATE`.
- * Conserva `legacyCode` para quienes buscan por el código corto histórico (41..422, 51..59992).
+ * Catálogo estándar completo basado en el libro Excel de referencia (`CODIGOS DE INGRESO`,
+ * `CODIGOS CONTABILIDAD Egresos` y `PTO COMITES`), compatible sin colisiones con `DENOMINATION_TEMPLATE`.
+ * Conserva `legacyCode` para los 89 códigos cortos históricos (`41`–`422` y `51`–`57992`).
  */
 export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
-  // Raíces e intermedios base
+  // =========================================================================================
+  // INGRESOS (4 grupos + 23 cuentas imputables)
+  // =========================================================================================
   {
     code: '4',
     legacyCode: null,
@@ -135,7 +140,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '411008',
     legacyCode: '420',
-    name: 'Eventos O Actividades Locales',
+    name: 'Eventos O Actividades Construcción / Locales',
+    previousName: 'Eventos O Actividades Locales',
     nature: 'INCOME',
     isPostable: true,
     parentCode: '4110',
@@ -286,7 +292,9 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
     defaultFundName: 'Construcción',
   },
 
-  // Egresos
+  // =========================================================================================
+  // EGRESOS (16 grupos + 66 cuentas imputables)
+  // =========================================================================================
   {
     code: '5',
     legacyCode: null,
@@ -314,10 +322,12 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
     parentCode: '5',
     defaultFundName: null,
   },
+  // Pastores (51..515)
   {
     code: '5310',
     legacyCode: null,
-    name: 'Beneficios pastorales y auxilios',
+    name: 'Pastores y actividades pastorales',
+    previousName: 'Beneficios pastorales y auxilios',
     nature: 'EXPENSE',
     isPostable: false,
     parentCode: '53',
@@ -326,7 +336,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '531001',
     legacyCode: '51',
-    name: 'Auxilios Y Bonificaciones Pastorales',
+    name: 'Asamblea Nacional Pastor',
+    previousName: 'Auxilios Y Bonificaciones Pastorales',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5310',
@@ -335,7 +346,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '531002',
     legacyCode: '512',
-    name: 'Salud Y Pensión Pastor',
+    name: 'Asamblea Nacional Obreros Administrados',
+    previousName: 'Salud Y Pensión Pastor',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5310',
@@ -344,7 +356,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '531003',
     legacyCode: '513',
-    name: 'Arriendo Casa Pastoral',
+    name: 'Integración Familias Pastores',
+    previousName: 'Arriendo Casa Pastoral',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5310',
@@ -353,7 +366,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '531004',
     legacyCode: '514',
-    name: 'Prima De Servicios Y Vacaciones Pastor',
+    name: 'Reunión y Asamblea Distrital',
+    previousName: 'Prima De Servicios Y Vacaciones Pastor',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5310',
@@ -362,16 +376,19 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '531005',
     legacyCode: '515',
-    name: 'Otros Gastos Pastorales',
+    name: 'Otras Actividades Pastorales',
+    previousName: 'Otros Gastos Pastorales',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5310',
     defaultFundName: 'Fondo Local',
   },
+  // Fondo Local (571..57992, 20 cuentas completas del libro Excel)
   {
     code: '5110',
     legacyCode: null,
-    name: 'Operación y mantenimiento Fondo Local',
+    name: 'Operación y sostenimiento Fondo Local',
+    previousName: 'Operación y mantenimiento Fondo Local',
     nature: 'EXPENSE',
     isPostable: false,
     parentCode: '51',
@@ -380,7 +397,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511001',
     legacyCode: '571',
-    name: 'Mantenimiento Y Reparación Del Templo',
+    name: 'Aporte al Distrito',
+    previousName: 'Mantenimiento Y Reparación Del Templo',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -389,7 +407,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511002',
     legacyCode: '572',
-    name: 'Aseo Y Cafetería',
+    name: 'Proyecto de Inversión',
+    previousName: 'Aseo Y Cafetería',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -398,7 +417,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511003',
     legacyCode: '573',
-    name: 'Transporte Y Viáticos',
+    name: 'Servicios Públicos (Energía, Agua y Gas)',
+    previousName: 'Transporte Y Viáticos',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -407,7 +427,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511004',
     legacyCode: '574',
-    name: 'Honorarios Y Servicios Técnicos',
+    name: 'Aporte Pro Asamblea EBV / Acueducto',
+    previousName: 'Honorarios Y Servicios Técnicos',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -416,7 +437,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511005',
     legacyCode: '575',
-    name: 'Impuestos Y Tasas',
+    name: 'Gas Natural y Servicios Complementarios',
+    previousName: 'Impuestos Y Tasas',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -425,7 +447,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511006',
     legacyCode: '576',
-    name: 'Comisiones Bancarias',
+    name: 'Arriendo Casa Pastoral',
+    previousName: 'Comisiones Bancarias',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -434,7 +457,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511007',
     legacyCode: '577',
-    name: 'Atención A Visitantes Y Ministros',
+    name: 'Seguro / ARL Sura',
+    previousName: 'Atención A Visitantes Y Ministros',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -443,7 +467,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511008',
     legacyCode: '578',
-    name: 'Seguro De Vida Y Exequial Olivos',
+    name: 'EPS y Pensión',
+    previousName: 'Seguro De Vida Y Exequial Olivos',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
@@ -452,12 +477,113 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '511009',
     legacyCode: '579',
-    name: 'Gastos Varios Fondo Local',
+    name: 'Ministro de Familia',
+    previousName: 'Gastos Varios Fondo Local',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5110',
     defaultFundName: 'Fondo Local',
   },
+  {
+    code: '511010',
+    legacyCode: '5791',
+    name: 'Egreso Caballeros / Asistente',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511011',
+    legacyCode: '5792',
+    name: 'Aseo y Cafetería',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511012',
+    legacyCode: '5793',
+    name: 'Gastos de Oficina y Papelería',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511013',
+    legacyCode: '5794',
+    name: 'Mantenimiento Aires y Equipos de Oficina',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511014',
+    legacyCode: '5795',
+    name: 'Taxis y Buses',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511015',
+    legacyCode: '5796',
+    name: 'Pastores Invitados',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511016',
+    legacyCode: '5797',
+    name: 'Celebración Aniversario Congregación',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511017',
+    legacyCode: '5798',
+    name: 'Santa Cena',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511018',
+    legacyCode: '5799',
+    name: 'Decoración (Fondo Local)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511019',
+    legacyCode: '57991',
+    name: 'Medicamentos',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  {
+    code: '511020',
+    legacyCode: '57992',
+    name: 'Gastos Diversos (Fondo Local)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5110',
+    defaultFundName: 'Fondo Local',
+  },
+  // Inversiones (510, 5101, 5102)
   {
     code: '5120',
     legacyCode: null,
@@ -470,7 +596,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '512001',
     legacyCode: '510',
-    name: 'Compra De Equipos De Sonido E Instrumentos',
+    name: 'Compra de Púlpito',
+    previousName: 'Compra De Equipos De Sonido E Instrumentos',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5120',
@@ -479,7 +606,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '512002',
     legacyCode: '5101',
-    name: 'Muebles Y Enseres',
+    name: 'Equipos de Cómputo',
+    previousName: 'Muebles Y Enseres',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5120',
@@ -488,12 +616,14 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '512003',
     legacyCode: '5102',
-    name: 'Equipos De Cómputo Y Proyección',
+    name: 'Compra de Instrumentos Musicales',
+    previousName: 'Equipos De Cómputo Y Proyección',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5120',
     defaultFundName: 'Fondo Local',
   },
+  // Eventos (511)
   {
     code: '5130',
     legacyCode: null,
@@ -506,12 +636,14 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '513001',
     legacyCode: '511',
-    name: 'Eventos, Convenciones Y Confraternidades',
+    name: 'Proyectos o Programas',
+    previousName: 'Eventos, Convenciones Y Confraternidades',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5130',
     defaultFundName: 'Fondo Local',
   },
+  // Comités y Ministerios (52)
   {
     code: '52',
     legacyCode: null,
@@ -521,6 +653,7 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
     parentCode: '5',
     defaultFundName: null,
   },
+  // Damas Dorcas (521..528)
   {
     code: '5210',
     legacyCode: null,
@@ -533,7 +666,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '521001',
     legacyCode: '521',
-    name: 'Actividades Y Cultos Damas Dorcas',
+    name: 'Misionera (Damas Dorcas)',
+    previousName: 'Actividades Y Cultos Damas Dorcas',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5210',
@@ -542,7 +676,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '521002',
     legacyCode: '522',
-    name: 'Materiales Y Refrigerios Damas Dorcas',
+    name: 'Rayo de Luz (Damas Dorcas)',
+    previousName: 'Materiales Y Refrigerios Damas Dorcas',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5210',
@@ -551,12 +686,59 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '521003',
     legacyCode: '523',
-    name: 'Aporte Misionero Damas Dorcas',
+    name: 'Mes de la Familia (Damas Dorcas)',
+    previousName: 'Aporte Misionero Damas Dorcas',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5210',
     defaultFundName: 'Damas Dorcas',
   },
+  {
+    code: '521004',
+    legacyCode: '524',
+    name: 'Taller Formativo (Damas Dorcas)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5210',
+    defaultFundName: 'Damas Dorcas',
+  },
+  {
+    code: '521005',
+    legacyCode: '525',
+    name: 'Viáticos Predicadores (Damas Dorcas)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5210',
+    defaultFundName: 'Damas Dorcas',
+  },
+  {
+    code: '521006',
+    legacyCode: '526',
+    name: 'Decoración (Damas Dorcas)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5210',
+    defaultFundName: 'Damas Dorcas',
+  },
+  {
+    code: '521007',
+    legacyCode: '527',
+    name: 'Gastos Diversos (Damas Dorcas)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5210',
+    defaultFundName: 'Damas Dorcas',
+  },
+  {
+    code: '521008',
+    legacyCode: '528',
+    name: 'Aporte EBV Comité Damas Dorcas',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5210',
+    defaultFundName: 'Damas Dorcas',
+  },
+  // Escuela Dominical (53, 531..535)
   {
     code: '5220',
     legacyCode: null,
@@ -569,7 +751,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '522001',
     legacyCode: '531',
-    name: 'Cartillas Y Material Didáctico',
+    name: 'Ayudas Didácticas (Escuela Dominical)',
+    previousName: 'Cartillas Y Material Didáctico',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5220',
@@ -578,7 +761,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '522002',
     legacyCode: '532',
-    name: 'Escuela Bíblica Vacacional (Egresos)',
+    name: 'Taller de Capacitación (Escuela Dominical)',
+    previousName: 'Escuela Bíblica Vacacional (Egresos)',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5220',
@@ -587,12 +771,41 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '522003',
     legacyCode: '533',
-    name: 'Refrigerios Y Detalles Niños',
+    name: 'Detalle Para Maestro del Mes (Escuela Dominical)',
+    previousName: 'Refrigerios Y Detalles Niños',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5220',
     defaultFundName: 'Escuela Dominical',
   },
+  {
+    code: '522004',
+    legacyCode: '53',
+    name: 'Refrigerios Niños (Escuela Dominical)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5220',
+    defaultFundName: 'Escuela Dominical',
+  },
+  {
+    code: '522005',
+    legacyCode: '534',
+    name: 'Gastos Diversos (Escuela Dominical)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5220',
+    defaultFundName: 'Escuela Dominical',
+  },
+  {
+    code: '522006',
+    legacyCode: '535',
+    name: 'EBV - Escuela Bíblica Vacacional (Escuela Dominical)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5220',
+    defaultFundName: 'Escuela Dominical',
+  },
+  // Evangelismo (54, 541, 542)
   {
     code: '5230',
     legacyCode: null,
@@ -605,7 +818,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '523001',
     legacyCode: '541',
-    name: 'Campañas Y Tratados Evangelísticos',
+    name: 'Hospitales (Evangelismo)',
+    previousName: 'Campañas Y Tratados Evangelísticos',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5230',
@@ -614,12 +828,23 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '523002',
     legacyCode: '542',
-    name: 'Alquiler De Sonido Y Logística',
+    name: 'Gastos Diversos (Evangelismo)',
+    previousName: 'Alquiler De Sonido Y Logística',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5230',
     defaultFundName: 'Evangelismo',
   },
+  {
+    code: '523003',
+    legacyCode: '54',
+    name: 'Campañas (Evangelismo)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5230',
+    defaultFundName: 'Evangelismo',
+  },
+  // Jóvenes (55, 551..557)
   {
     code: '5240',
     legacyCode: null,
@@ -632,7 +857,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '524001',
     legacyCode: '551',
-    name: 'Campamentos Y Retiros Jóvenes',
+    name: 'Gavillas Para Cristo (Jóvenes)',
+    previousName: 'Campamentos Y Retiros Jóvenes',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5240',
@@ -641,7 +867,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '524002',
     legacyCode: '552',
-    name: 'Eventos Y Materiales Jóvenes',
+    name: 'Mes del Joven y Adolescente',
+    previousName: 'Eventos Y Materiales Jóvenes',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5240',
@@ -650,12 +877,59 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '524003',
     legacyCode: '553',
-    name: 'Aporte Misionero Jóvenes',
+    name: 'Taller Formativo (Jóvenes)',
+    previousName: 'Aporte Misionero Jóvenes',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5240',
     defaultFundName: 'Jóvenes',
   },
+  {
+    code: '524004',
+    legacyCode: '55',
+    name: 'Misionera (Jóvenes)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5240',
+    defaultFundName: 'Jóvenes',
+  },
+  {
+    code: '524005',
+    legacyCode: '554',
+    name: 'Viáticos Predicadores (Jóvenes)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5240',
+    defaultFundName: 'Jóvenes',
+  },
+  {
+    code: '524006',
+    legacyCode: '555',
+    name: 'Decoración (Jóvenes)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5240',
+    defaultFundName: 'Jóvenes',
+  },
+  {
+    code: '524007',
+    legacyCode: '556',
+    name: 'Gastos Diversos (Jóvenes)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5240',
+    defaultFundName: 'Jóvenes',
+  },
+  {
+    code: '524008',
+    legacyCode: '557',
+    name: 'Aporte EBV Comité de Jóvenes',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5240',
+    defaultFundName: 'Jóvenes',
+  },
+  // Obra Social (56, 561, 562)
   {
     code: '5250',
     legacyCode: null,
@@ -668,7 +942,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '525001',
     legacyCode: '561',
-    name: 'Ayudas Humanitarias Y Mercados',
+    name: 'Transportes Exequiales (Obra Social)',
+    previousName: 'Ayudas Humanitarias Y Mercados',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5250',
@@ -677,12 +952,23 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '525002',
     legacyCode: '562',
-    name: 'Apoyo En Salud Y Calamidad',
+    name: 'Gastos Diversos (Obra Social)',
+    previousName: 'Apoyo En Salud Y Calamidad',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5250',
     defaultFundName: 'Obra Social',
   },
+  {
+    code: '525003',
+    legacyCode: '56',
+    name: 'Ayudas Voluntarias (Obra Social)',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5250',
+    defaultFundName: 'Obra Social',
+  },
+  // Construcción (58, 581..586)
   {
     code: '5260',
     legacyCode: null,
@@ -695,7 +981,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '526001',
     legacyCode: '581',
-    name: 'Materiales De Construcción',
+    name: 'Repello Paredes Laterales Templo',
+    previousName: 'Materiales De Construcción',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5260',
@@ -704,12 +991,59 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '526002',
     legacyCode: '582',
-    name: 'Mano De Obra Construcción',
+    name: 'Levante de Lindero Lado Derecho',
+    previousName: 'Mano De Obra Construcción',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5260',
     defaultFundName: 'Construcción',
   },
+  {
+    code: '526003',
+    legacyCode: '58',
+    name: 'Excedente de Cielo Raso',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5260',
+    defaultFundName: 'Construcción',
+  },
+  {
+    code: '526004',
+    legacyCode: '583',
+    name: 'Aire Acondicionado Templo',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5260',
+    defaultFundName: 'Construcción',
+  },
+  {
+    code: '526005',
+    legacyCode: '584',
+    name: 'Reja y Adecuación de Terraza',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5260',
+    defaultFundName: 'Construcción',
+  },
+  {
+    code: '526006',
+    legacyCode: '585',
+    name: 'Fachada',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5260',
+    defaultFundName: 'Construcción',
+  },
+  {
+    code: '526007',
+    legacyCode: '586',
+    name: 'Puertas y Ventanas 1ro y 2do Piso',
+    nature: 'EXPENSE',
+    isPostable: true,
+    parentCode: '5260',
+    defaultFundName: 'Construcción',
+  },
+  // Caballeros (591)
   {
     code: '5270',
     legacyCode: null,
@@ -722,12 +1056,14 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '527001',
     legacyCode: '591',
-    name: 'Actividades Y Encuentros Caballeros',
+    name: 'Actividades y Encuentros Caballeros',
+    previousName: 'Actividades Y Encuentros Caballeros',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5270',
     defaultFundName: 'Caballeros',
   },
+  // Misionera Nacional (59)
   {
     code: '5280',
     legacyCode: null,
@@ -740,7 +1076,8 @@ export const STANDARD_CHURCH_ACCOUNTS: readonly StandardTemplateAccount[] = [
   {
     code: '528001',
     legacyCode: '59',
-    name: 'Envío Ofrendas Misioneras (Gavillas / Rayo De Luz)',
+    name: 'Misionera Nacional',
+    previousName: 'Envío Ofrendas Misioneras (Gavillas / Rayo De Luz)',
     nature: 'EXPENSE',
     isPostable: true,
     parentCode: '5280',

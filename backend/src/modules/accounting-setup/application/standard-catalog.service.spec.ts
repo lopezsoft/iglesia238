@@ -14,17 +14,245 @@ const actor = buildTenantContext({
   permissions: ['budgets.manage'],
 });
 
+const EXCEL_LEGACY_CODES: readonly string[] = [
+  // Ingresos (41..422)
+  '41',
+  '42',
+  '43',
+  '44',
+  '45',
+  '46',
+  '47',
+  '48',
+  '49',
+  '410',
+  '411',
+  '4111',
+  '412',
+  '413',
+  '414',
+  '415',
+  '416',
+  '417',
+  '418',
+  '419',
+  '420',
+  '421',
+  '422',
+  // Egresos Pastores / Inversiones / Eventos
+  '51',
+  '512',
+  '513',
+  '514',
+  '515',
+  '510',
+  '5101',
+  '5102',
+  '511',
+  // Damas Dorcas
+  '521',
+  '522',
+  '523',
+  '524',
+  '525',
+  '526',
+  '527',
+  '528',
+  // Escuela Dominical
+  '53',
+  '531',
+  '532',
+  '533',
+  '534',
+  '535',
+  // Evangelismo
+  '54',
+  '541',
+  '542',
+  // Jóvenes
+  '55',
+  '551',
+  '552',
+  '553',
+  '554',
+  '555',
+  '556',
+  '557',
+  // Obra Social
+  '56',
+  '561',
+  '562',
+  // Fondo Local
+  '571',
+  '572',
+  '573',
+  '574',
+  '575',
+  '576',
+  '577',
+  '578',
+  '579',
+  '5791',
+  '5792',
+  '5793',
+  '5794',
+  '5795',
+  '5796',
+  '5797',
+  '5798',
+  '5799',
+  '57991',
+  '57992',
+  // Construcción
+  '58',
+  '581',
+  '582',
+  '583',
+  '584',
+  '585',
+  '586',
+  // Misiones & Caballeros
+  '59',
+  '591',
+];
+
+function setupHarness(
+  seedAccounts?: Array<{
+    id: number;
+    denominationId: number;
+    parentId: number | null;
+    code: string;
+    legacyCode: string | null;
+    name: string;
+    nature: 'INCOME' | 'EXPENSE';
+    isPostable: boolean;
+    isActive: boolean;
+    defaultFundId: number | null;
+  }>,
+) {
+  const funds: Array<{
+    id: number;
+    denominationId: number;
+    congregationId: number | null;
+    scopeKey: string;
+    name: string;
+    isActive: boolean;
+  }> = [
+    {
+      id: 1,
+      denominationId: 1,
+      congregationId: null,
+      scopeKey: 'D',
+      name: 'Fondo Local',
+      isActive: true,
+    },
+  ];
+  const accounts =
+    seedAccounts ??
+    DENOMINATION_TEMPLATE.accounts.map((a, idx) => ({
+      id: idx + 1,
+      denominationId: 1,
+      parentId: null,
+      code: a.code,
+      legacyCode: null,
+      name: a.name,
+      nature: a.nature,
+      isPostable: a.isPostable,
+      isActive: true,
+      defaultFundId: null,
+    }));
+  const types: Array<{
+    id: number;
+    denominationId: number;
+    category: string;
+    code: string;
+    name: string;
+    accountId: number;
+    isActive: boolean;
+  }> = [
+    {
+      id: 1,
+      denominationId: 1,
+      category: 'TITHE',
+      code: 'DIEZMO',
+      name: 'Diezmo',
+      accountId: 3,
+      isActive: true,
+    },
+  ];
+
+  let nextFundId = 10;
+  let nextAccountId = 200;
+  let nextTypeId = 300;
+
+  const tx = {
+    fund: {
+      findMany: vi.fn(async () => [...funds]),
+      create: vi.fn(async ({ data }: { data: (typeof funds)[number] }) => {
+        const row = { ...data, id: nextFundId++ };
+        funds.push(row);
+        return row;
+      }),
+    },
+    account: {
+      findMany: vi.fn(async () => accounts.map((a) => ({ ...a }))),
+      update: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: number };
+          data: Partial<(typeof accounts)[number]>;
+        }) => {
+          const target = accounts.find((a) => a.id === where.id)!;
+          Object.assign(target, data);
+          return target;
+        },
+      ),
+      create: vi.fn(async ({ data }: { data: (typeof accounts)[number] }) => {
+        const row = { ...data, id: nextAccountId++ };
+        accounts.push(row);
+        return row;
+      }),
+    },
+    contributionType: {
+      findMany: vi.fn(async () => [...types]),
+      create: vi.fn(async ({ data }: { data: (typeof types)[number] }) => {
+        const row = { ...data, id: nextTypeId++ };
+        types.push(row);
+        return row;
+      }),
+    },
+  };
+
+  const prisma = {
+    $transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) =>
+      fn(tx),
+    ),
+  } as unknown as PrismaService;
+  const audit = new FakeAuditRecorder();
+  const service = new StandardCatalogService(prisma, audit);
+  return { service, audit, accounts, funds };
+}
+
 describe('STANDARD_CHURCH_ACCOUNTS invariants', () => {
-  it('ensures every child account starts with its parent code, is longer, matches nature, and never collides with DENOMINATION_TEMPLATE postables', () => {
+  it('ensures every child account starts with its parent code, is longer, matches nature, has unique codes/legacyCodes, and never collides with DENOMINATION_TEMPLATE postables', () => {
     const templatePostables = new Set(
       DENOMINATION_TEMPLATE.accounts
         .filter((a) => a.isPostable)
         .map((a) => a.code),
     );
-    const byCode = new Map(STANDARD_CHURCH_ACCOUNTS.map((a) => [a.code, a]));
+    const byCode = new Map<string, (typeof STANDARD_CHURCH_ACCOUNTS)[number]>();
+    const seenLegacy = new Set<string>();
 
     for (const account of STANDARD_CHURCH_ACCOUNTS) {
+      expect(byCode.has(account.code)).toBe(false);
+      byCode.set(account.code, account);
       expect(templatePostables.has(account.code)).toBe(false);
+      if (account.legacyCode !== null) {
+        expect(seenLegacy.has(account.legacyCode)).toBe(false);
+        seenLegacy.add(account.legacyCode);
+      }
       if (account.parentCode) {
         const parent = byCode.get(account.parentCode);
         expect(parent).toBeDefined();
@@ -45,128 +273,31 @@ describe('STANDARD_CHURCH_ACCOUNTS invariants', () => {
       expect(target!.nature).toBe('INCOME');
     }
   });
+
+  it('includes all 89 Excel postable accounts (23 income + 66 expense)', () => {
+    const postables = STANDARD_CHURCH_ACCOUNTS.filter((a) => a.isPostable);
+    expect(postables).toHaveLength(89);
+    const legacySet = new Set(
+      postables
+        .map((a) => a.legacyCode)
+        .filter((c): c is string => c !== null),
+    );
+    expect(EXCEL_LEGACY_CODES).toHaveLength(89);
+    for (const code of EXCEL_LEGACY_CODES) {
+      expect(legacySet.has(code)).toBe(true);
+    }
+  });
 });
 
 describe('StandardCatalogService', () => {
   it('creates missing funds, hierarchical accounts and contribution types idempotently', async () => {
-    const funds: Array<{
-      id: number;
-      denominationId: number;
-      congregationId: number | null;
-      scopeKey: string;
-      name: string;
-      isActive: boolean;
-    }> = [
-      {
-        id: 1,
-        denominationId: 1,
-        congregationId: null,
-        scopeKey: 'D',
-        name: 'Fondo Local',
-        isActive: true,
-      },
-    ];
-    const accounts: Array<{
-      id: number;
-      denominationId: number;
-      parentId: number | null;
-      code: string;
-      legacyCode: string | null;
-      name: string;
-      nature: 'INCOME' | 'EXPENSE';
-      isPostable: boolean;
-      isActive: boolean;
-      defaultFundId: number | null;
-    }> = DENOMINATION_TEMPLATE.accounts.map((a, idx) => ({
-      id: idx + 1,
-      denominationId: 1,
-      parentId: null,
-      code: a.code,
-      legacyCode: null,
-      name: a.name,
-      nature: a.nature,
-      isPostable: a.isPostable,
-      isActive: true,
-      defaultFundId: null,
-    }));
-    const types: Array<{
-      id: number;
-      denominationId: number;
-      category: string;
-      code: string;
-      name: string;
-      accountId: number;
-      isActive: boolean;
-    }> = [
-      {
-        id: 1,
-        denominationId: 1,
-        category: 'TITHE',
-        code: 'DIEZMO',
-        name: 'Diezmo',
-        accountId: 3,
-        isActive: true,
-      },
-    ];
-
-    let nextFundId = 10;
-    let nextAccountId = 100;
-    let nextTypeId = 200;
-
-    const tx = {
-      fund: {
-        findMany: vi.fn(async () => [...funds]),
-        create: vi.fn(async ({ data }: { data: typeof funds[number] }) => {
-          const row = { ...data, id: nextFundId++ };
-          funds.push(row);
-          return row;
-        }),
-      },
-      account: {
-        findMany: vi.fn(async () => [...accounts]),
-        update: vi.fn(
-          async ({
-            where,
-            data,
-          }: {
-            where: { id: number };
-            data: Partial<(typeof accounts)[number]>;
-          }) => {
-            const target = accounts.find((a) => a.id === where.id)!;
-            Object.assign(target, data);
-            return target;
-          },
-        ),
-        create: vi.fn(
-          async ({ data }: { data: (typeof accounts)[number] }) => {
-            const row = { ...data, id: nextAccountId++ };
-            accounts.push(row);
-            return row;
-          },
-        ),
-      },
-      contributionType: {
-        findMany: vi.fn(async () => [...types]),
-        create: vi.fn(async ({ data }: { data: (typeof types)[number] }) => {
-          const row = { ...data, id: nextTypeId++ };
-          types.push(row);
-          return row;
-        }),
-      },
-    };
-
-    const prisma = {
-      $transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) =>
-        fn(tx),
-      ),
-    } as unknown as PrismaService;
-    const audit = new FakeAuditRecorder();
-    const service = new StandardCatalogService(prisma, audit);
+    const { service, audit } = setupHarness();
 
     const first = await service.apply(actor);
     expect(first.skippedFunds).toBe(1);
     expect(first.createdFunds).toBe(STANDARD_CHURCH_FUNDS.length - 1);
     expect(first.skippedAccounts).toBe(5); // 4, 41, 5, 51, 53
+    expect(first.updatedAccounts).toBe(0);
     expect(first.createdAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length - 5);
     expect(first.createdContributionTypes).toBe(
       STANDARD_CHURCH_CONTRIBUTION_TYPES.length,
@@ -177,11 +308,71 @@ describe('StandardCatalogService', () => {
       createdFunds: 0,
       skippedFunds: STANDARD_CHURCH_FUNDS.length,
       createdAccounts: 0,
+      updatedAccounts: 0,
       skippedAccounts: STANDARD_CHURCH_ACCOUNTS.length,
       createdContributionTypes: 0,
       skippedContributionTypes: STANDARD_CHURCH_CONTRIBUTION_TYPES.length,
     });
     expect(audit.entries).toHaveLength(2);
     expect(audit.entries[0].action).toBe('STANDARD_CATALOG_APPLIED');
+  });
+
+  it('safely upgrades accounts with previous v0.27.0 names without overwriting custom user names', async () => {
+    const seed = [
+      ...DENOMINATION_TEMPLATE.accounts.map((a, idx) => ({
+        id: idx + 1,
+        denominationId: 1,
+        parentId: null,
+        code: a.code,
+        legacyCode: null,
+        name: a.name,
+        nature: a.nature,
+        isPostable: a.isPostable,
+        isActive: true,
+        defaultFundId: null,
+      })),
+      {
+        id: 50,
+        denominationId: 1,
+        parentId: null,
+        code: '511001',
+        legacyCode: '571',
+        name: 'Mantenimiento Y Reparación Del Templo', // v0.27.0 previousName
+        nature: 'EXPENSE' as const,
+        isPostable: true,
+        isActive: true,
+        defaultFundId: 1,
+      },
+      {
+        id: 51,
+        denominationId: 1,
+        parentId: null,
+        code: '511002',
+        legacyCode: '572',
+        name: 'Mi Nombre Personalizado', // customized by treasurer
+        nature: 'EXPENSE' as const,
+        isPostable: true,
+        isActive: true,
+        defaultFundId: 1,
+      },
+    ];
+    const { service, accounts } = setupHarness(seed);
+
+    const first = await service.apply(actor);
+
+    expect(accounts.find((a) => a.code === '511001')?.name).toBe(
+      'Aporte al Distrito',
+    );
+    expect(accounts.find((a) => a.code === '511002')?.name).toBe(
+      'Mi Nombre Personalizado',
+    );
+    expect(first.updatedAccounts).toBe(1);
+    expect(first.skippedAccounts).toBe(6); // 4, 41, 5, 51, 53, 511002
+    expect(first.createdAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length - 7);
+
+    const second = await service.apply(actor);
+    expect(second.updatedAccounts).toBe(0);
+    expect(second.createdAccounts).toBe(0);
+    expect(second.skippedAccounts).toBe(STANDARD_CHURCH_ACCOUNTS.length);
   });
 });

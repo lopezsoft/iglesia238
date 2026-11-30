@@ -455,8 +455,10 @@ export class AccountingSetupPage {
     try {
       const res = await firstValueFrom(this.repository.applyStandardTemplate());
       this.catalogDialogOpen.set(false);
+      const updatedNote =
+        (res.updatedAccounts ?? 0) > 0 ? `, ${res.updatedAccounts} cuentas actualizadas` : '';
       this.flash.set(
-        `Catálogo eclesiástico aplicado: ${res.createdFunds} fondos, ${res.createdAccounts} cuentas y ${res.createdContributionTypes} tipos de aporte creados.`,
+        `Catálogo eclesiástico aplicado: ${res.createdFunds} fondos, ${res.createdAccounts} cuentas${updatedNote} y ${res.createdContributionTypes} tipos de aporte.`,
       );
       this.overview.reload();
       this.funds.reload();

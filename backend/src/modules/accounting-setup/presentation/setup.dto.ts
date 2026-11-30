@@ -301,6 +301,7 @@ export class ApplyStandardCatalogDto {
   @ApiProperty() createdFunds!: number;
   @ApiProperty() skippedFunds!: number;
   @ApiProperty() createdAccounts!: number;
+  @ApiProperty() updatedAccounts!: number;
   @ApiProperty() skippedAccounts!: number;
   @ApiProperty() createdContributionTypes!: number;
   @ApiProperty() skippedContributionTypes!: number;
