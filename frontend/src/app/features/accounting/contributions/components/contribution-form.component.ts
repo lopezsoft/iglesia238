@@ -15,9 +15,9 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { yearMonthOf } from '../../data/year-month';
 import {
-  CONTRIBUTION_CATEGORY_LABELS,
   METHODS_WITH_REFERENCE,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
@@ -53,7 +53,7 @@ const CATEGORY_HELP: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-contribution-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, PersonSearchComponent, ReactiveFormsModule, RouterLink],
+  imports: [IconComponent, PersonSearchComponent, ReactiveFormsModule, RouterLink, SearchableSelectComponent],
   templateUrl: './contribution-form.component.html',
   styleUrl: './contribution-form.component.scss',
 })
@@ -66,9 +66,10 @@ export class ContributionFormComponent {
   readonly preset = input<VowPaymentTarget | null>(null);
   readonly recorded = output<ContributionRow>();
 
-  protected readonly methods = PAYMENT_METHODS;
-  protected readonly methodLabels = PAYMENT_METHOD_LABELS;
-  protected readonly categoryLabels = CONTRIBUTION_CATEGORY_LABELS;
+  protected readonly paymentMethodOptions: readonly SearchableSelectOption<PaymentMethod>[] = PAYMENT_METHODS.map((method) => ({
+    value: method,
+    label: PAYMENT_METHOD_LABELS[method],
+  }));
   protected readonly searchPersons = (query: string) => this.repository.searchPersons(query);
 
   protected readonly typeId = signal<number | null>(null);
@@ -118,6 +119,10 @@ export class ContributionFormComponent {
 
   /** `value()` throws while a resource is in error, so the template reads this instead. */
   protected readonly pledgeOptions = computed(() => (this.pledges.hasValue() ? this.pledges.value() : []));
+  protected readonly vowSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: this.vowPlaceholder() },
+    ...this.pledgeOptions().map((pledge) => ({ value: pledge.id, label: pledge.label })),
+  ]);
 
   protected readonly vowPlaceholder = computed(() => {
     if (this.donorMode() !== 'NOMINAL') {

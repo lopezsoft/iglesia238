@@ -19,6 +19,10 @@ import { Municipality } from '../../../../core/models/catalogs';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   FIELD_LIMITS,
   LegalEntityInput,
   LegalEntityRow,
@@ -47,7 +51,7 @@ export interface LegalEntitySaved {
 @Component({
   selector: 'app-legal-entity-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule],
+  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule, SearchableSelectComponent],
   templateUrl: './legal-entity-form-dialog.component.html',
 })
 export class LegalEntityFormDialogComponent {
@@ -93,6 +97,18 @@ export class LegalEntityFormDialogComponent {
     this.form.controls.countryId,
     this.form.controls.municipalityCode,
     this.form.controls.regionCode,
+  );
+  protected readonly countrySelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.country.options().map((option) => ({
+      value: option.id,
+      label: this.country.label(option),
+    })),
+  );
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.country.regionOptions().map((option) => ({
+      value: option.code,
+      label: option.name,
+    })),
   );
 
   constructor() {

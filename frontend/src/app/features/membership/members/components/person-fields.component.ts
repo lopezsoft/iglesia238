@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CatalogsStore } from '../../../../core/catalogs/catalogs.store';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { MunicipalitySelectComponent } from '../../../organization/structure/components/municipality-select.component';
 import type { MunicipalityPicked } from '../../../organization/structure/components/municipality-select.component';
 import { todayIso } from '../data/members.models';
@@ -22,7 +23,7 @@ import { PersonForm } from './person-form';
 @Component({
   selector: 'app-person-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MunicipalitySelectComponent],
+  imports: [ReactiveFormsModule, MunicipalitySelectComponent, SearchableSelectComponent],
   template: `
     <div class="form-grid" [formGroup]="form()">
       <div class="field">
@@ -61,21 +62,16 @@ import { PersonForm } from './person-form';
 
       <div class="field">
         <label [for]="id('sex')">Sexo</label>
-        <select [id]="id('sex')" class="select" formControlName="sex">
-          <option value="">Sin dato</option>
-          <option value="FEMALE">Femenino</option>
-          <option value="MALE">Masculino</option>
-        </select>
+        <app-searchable-select [selectId]="id('sex')" [options]="sexOptions" formControlName="sex" />
       </div>
 
       <div class="field">
         <label [for]="id('document-type')">Tipo de documento</label>
-        <select [id]="id('document-type')" class="select" formControlName="documentTypeCode">
-          <option value="">Sin documento</option>
-          @for (type of catalogs.documentTypes(); track type.code) {
-            <option [value]="type.code">{{ type.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          [selectId]="id('document-type')"
+          [options]="documentTypeOptions()"
+          formControlName="documentTypeCode"
+        />
       </div>
 
       <div class="field">
@@ -99,17 +95,12 @@ import { PersonForm } from './person-form';
 
       <div class="field">
         <label [for]="id('document-issue-region')">Departamento de expedición</label>
-        <select
-          [id]="id('document-issue-region')"
-          class="select"
+        <app-searchable-select
+          [selectId]="id('document-issue-region')"
+          [options]="regionOptions()"
           [value]="documentIssueRegionCode()"
-          (change)="onDocumentIssueRegionChange($any($event.target).value)"
-        >
-          <option value="">Selecciona el departamento…</option>
-          @for (region of catalogs.defaultRegions(); track region.code) {
-            <option [value]="region.code">{{ region.name }}</option>
-          }
-        </select>
+          (valueChange)="onDocumentIssueRegionChange($event)"
+        />
       </div>
 
       <div class="field">
@@ -141,27 +132,21 @@ import { PersonForm } from './person-form';
 
       <div class="field">
         <label [for]="id('marital-status')">Estado civil</label>
-        <select [id]="id('marital-status')" class="select" formControlName="maritalStatusCode">
-          <option value="">Sin dato</option>
-          @for (status of catalogs.maritalStatuses(); track status.code) {
-            <option [value]="status.code">{{ status.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          [selectId]="id('marital-status')"
+          [options]="maritalStatusOptions()"
+          formControlName="maritalStatusCode"
+        />
       </div>
 
       <div class="field">
         <label [for]="id('birth-region')">Departamento de nacimiento</label>
-        <select
-          [id]="id('birth-region')"
-          class="select"
+        <app-searchable-select
+          [selectId]="id('birth-region')"
+          [options]="regionOptions()"
           [value]="birthRegionCode()"
-          (change)="onBirthRegionChange($any($event.target).value)"
-        >
-          <option value="">Selecciona el departamento…</option>
-          @for (region of catalogs.defaultRegions(); track region.code) {
-            <option [value]="region.code">{{ region.name }}</option>
-          }
-        </select>
+          (valueChange)="onBirthRegionChange($event)"
+        />
       </div>
 
       <div class="field">
@@ -227,12 +212,11 @@ import { PersonForm } from './person-form';
 
       <div class="field">
         <label [for]="id('education-level')">Nivel educativo</label>
-        <select [id]="id('education-level')" class="select" formControlName="educationLevelCode">
-          <option value="">Sin dato</option>
-          @for (level of catalogs.educationLevels(); track level.code) {
-            <option [value]="level.code">{{ level.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          [selectId]="id('education-level')"
+          [options]="educationLevelOptions()"
+          formControlName="educationLevelCode"
+        />
       </div>
 
       <div class="field">
@@ -327,17 +311,12 @@ import { PersonForm } from './person-form';
 
       <div class="field">
         <label [for]="id('residence-region')">Departamento de residencia</label>
-        <select
-          [id]="id('residence-region')"
-          class="select"
+        <app-searchable-select
+          [selectId]="id('residence-region')"
+          [options]="regionOptions()"
           [value]="residenceRegionCode()"
-          (change)="onResidenceRegionChange($any($event.target).value)"
-        >
-          <option value="">Selecciona el departamento…</option>
-          @for (region of catalogs.defaultRegions(); track region.code) {
-            <option [value]="region.code">{{ region.name }}</option>
-          }
-        </select>
+          (valueChange)="onResidenceRegionChange($event)"
+        />
       </div>
 
       <div class="field">
@@ -386,6 +365,27 @@ export class PersonFieldsComponent {
   readonly idPrefix = input('person');
 
   protected readonly today = todayIso();
+  protected readonly sexOptions: readonly SearchableSelectOption<string>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'FEMALE', label: 'Femenino' },
+    { value: 'MALE', label: 'Masculino' },
+  ];
+  protected readonly documentTypeOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Sin documento' },
+    ...this.catalogs.documentTypes().map((type) => ({ value: type.code, label: type.name })),
+  ]);
+  protected readonly regionOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Selecciona el departamento…' },
+    ...this.catalogs.defaultRegions().map((region) => ({ value: region.code, label: region.name })),
+  ]);
+  protected readonly maritalStatusOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Sin dato' },
+    ...this.catalogs.maritalStatuses().map((status) => ({ value: status.code, label: status.name })),
+  ]);
+  protected readonly educationLevelOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Sin dato' },
+    ...this.catalogs.educationLevels().map((level) => ({ value: level.code, label: level.name })),
+  ]);
 
   protected readonly documentIssueRegionCode = signal('');
   protected readonly documentIssuePlaceCode = signal('');

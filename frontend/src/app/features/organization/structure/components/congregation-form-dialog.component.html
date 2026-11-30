@@ -69,20 +69,21 @@
 
       <div class="field">
         <label for="congregation-legal-entity">Razón social *</label>
-        <select
-          id="congregation-legal-entity"
-          class="select"
+        <app-searchable-select
+          selectId="congregation-legal-entity"
           formControlName="legalEntityId"
-          aria-describedby="congregation-legal-entity-hint"
-          (change)="onLegalEntityChanged()"
-        >
-          <option value="">Selecciona una razón social</option>
-          @for (option of legalEntities(); track option.id) {
-            <option [value]="'' + option.id">
-              {{ option.label }}{{ option.isActive ? '' : ' (inactiva)' }}
-            </option>
-          }
-        </select>
+          [options]="legalEntitySelectOptions()"
+          [emptyValue]="''"
+          [clearable]="true"
+          placeholder="Selecciona una razón social"
+          searchPlaceholder="Buscar razón social…"
+          [loading]="options.isLoading()"
+          loadingText="Cargando razones sociales…"
+          [required]="true"
+          [invalid]="showError('legalEntityId', 'required')"
+          ariaDescribedBy="congregation-legal-entity-hint"
+          (valueChange)="onLegalEntityChanged()"
+        />
         <span id="congregation-legal-entity-hint" class="field__hint"
           >Solo razones sociales activas de esta denominación.</span
         >
@@ -93,41 +94,41 @@
 
       <div class="field">
         <label for="congregation-district">Distrito</label>
-        <select id="congregation-district" class="select" formControlName="districtId">
-          <option value="">Sin distrito asignado</option>
-          @for (option of districts(); track option.id) {
-            <option [value]="'' + option.id">{{ option.label }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="congregation-district"
+          formControlName="districtId"
+          [options]="districtSelectOptions()"
+          [emptyValue]="''"
+          searchPlaceholder="Buscar distrito…"
+        />
       </div>
 
       <div class="field">
         <label for="congregation-region"
           >Departamento / estado{{ !municipalitiesAvailable() ? '' : ' *' }}</label
         >
-        <select
-          id="congregation-region"
-          class="select"
+        <app-searchable-select
+          selectId="congregation-region"
           formControlName="regionCode"
-          [attr.aria-invalid]="showRegionError() ? 'true' : null"
-          aria-describedby="congregation-region-hint congregation-region-error"
-          (change)="onRegionChanged()"
-        >
-          <option value="">
-            {{
-              !selectedLegalEntity()
-                ? 'Elige primero la razón social'
-                : !municipalitiesAvailable()
-                  ? 'No hay departamentos cargados'
-                  : regions.isLoading()
-                    ? 'Cargando departamentos…'
-                    : 'Selecciona el departamento o estado'
-            }}
-          </option>
-          @for (option of regionOptions(); track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
+          [options]="regionSelectOptions()"
+          [emptyValue]="''"
+          [clearable]="true"
+          [placeholder]="
+            !selectedLegalEntity()
+              ? 'Elige primero la razón social'
+              : !municipalitiesAvailable()
+                ? 'No hay departamentos cargados'
+                : regions.isLoading()
+                  ? 'Cargando departamentos…'
+                  : 'Selecciona el departamento o estado'
+          "
+          searchPlaceholder="Buscar departamento o estado…"
+          loadingText="Cargando departamentos…"
+          [loading]="regions.isLoading()"
+          [invalid]="showRegionError()"
+          ariaDescribedBy="congregation-region-hint congregation-region-error"
+          (valueChange)="onRegionChanged()"
+        />
         <span id="congregation-region-hint" class="field__hint"
           >Filtra los municipios del departamento o estado seleccionado.</span
         >

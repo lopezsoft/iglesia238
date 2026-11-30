@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { DomainError } from '../../core/errors/domain-error';
+import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+} from '../../shared/ui/searchable-select.testing';
 import { AiSettingsPage } from './ai-settings.page';
 import {
   AiChatMessage,
@@ -286,15 +290,17 @@ describe('AiSettingsPage', () => {
     });
 
     it('lists the models with what each means and sends the one that is picked', async () => {
-      const { element, repository, settle } = await render();
-      const select = element.querySelector<HTMLSelectElement>('#ai-model')!;
-      expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+      const { fixture, repository, settle } = await render();
+      expect(
+        readSearchableSelectOptions(fixture, 'ai-model').map(
+          (option) => `${option.label}${option.hint ? ` · ${option.hint}` : ''}`,
+        ),
+      ).toEqual([
         'Claude Opus 5.5 · El más capaz',
         'Claude Haiku 5.5 · El más económico',
       ]);
 
-      select.value = 'claude-haiku-5-5';
-      select.dispatchEvent(new Event('change'));
+      pickSearchableSelect(fixture, 'ai-model', 'claude-haiku-5-5');
       await settle();
 
       expect(repository.changes).toEqual([{ model: 'claude-haiku-5-5' }]);
@@ -341,11 +347,9 @@ describe('AiSettingsPage', () => {
     });
 
     it('creates a connection, shows its token with the warning, and lists it without the token', async () => {
-      const { element, repository, button, type, settle } = await render();
+      const { fixture, element, repository, button, type, settle } = await render();
       await type('#ai-connection-name', '  Claude del pastor  ');
-      const expiry = element.querySelector<HTMLSelectElement>('#ai-connection-expiry')!;
-      expiry.value = '30';
-      expiry.dispatchEvent(new Event('change'));
+      pickSearchableSelect(fixture, 'ai-connection-expiry', 30);
       await settle();
 
       button('Crear conexión')!.click();

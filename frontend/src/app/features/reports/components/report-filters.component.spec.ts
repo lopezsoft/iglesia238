@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
+import { pickSearchableSelect } from '../../../shared/ui/searchable-select.testing';
 import { ReportOptions, ReportQuery } from '../data/reports.models';
 import { ReportFiltersComponent, rangeValidator } from './report-filters.component';
 
@@ -53,9 +54,7 @@ describe('ReportFiltersComponent', () => {
     const applied: ReportQuery[] = [];
     fixture.componentInstance.apply.subscribe((query) => applied.push(query));
 
-    const select = element.querySelector<HTMLSelectElement>('#report-congregation')!;
-    select.value = '11';
-    select.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'report-congregation', 11);
     (element.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
 
     expect(applied).toEqual([{ from: '2026-01-01', to: '2026-12-31', fundId: null, congregationId: 11 }]);

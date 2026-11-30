@@ -19,6 +19,7 @@ import {
   LoadingComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { MemberPositionView, todayIso } from '../data/members.models';
 import { MembersRepository } from '../data/members.repository';
@@ -35,6 +36,7 @@ import { CommandState } from './command-state';
     IconComponent,
     LoadingComponent,
     ReactiveFormsModule,
+    SearchableSelectComponent,
     StatusBadgeComponent,
   ],
   styleUrl: './member-tab.scss',
@@ -72,9 +74,16 @@ export class PositionsTabComponent {
   protected readonly activeCatalog = computed(
     () => this.data()?.positionCatalog.filter((row) => row.isActive) ?? [],
   );
+  protected readonly positionOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.activeCatalog().map((position) => ({ value: position.id, label: position.name })),
+  );
   protected readonly activeRanks = computed(
     () => this.data()?.rankCatalog.filter((row) => row.isActive) ?? [],
   );
+  protected readonly rankOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Sin grado' },
+    ...this.activeRanks().map((rank) => ({ value: String(rank.id), label: rank.name })),
+  ]);
   protected readonly loadError = computed(() =>
     this.view.error() ? userMessage(this.view.error()) : null,
   );

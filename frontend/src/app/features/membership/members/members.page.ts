@@ -15,6 +15,7 @@ import {
 import { ExportActionsComponent, ExportFormat } from '../../../shared/ui/export-actions.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge.component';
 import { TabCardItem, TabCardsComponent } from '../../../shared/ui/tab-cards.component';
 import { FileDownloadService } from '../../../shared/utils/file-download.service';
@@ -68,6 +69,7 @@ const STATUS_TABS: readonly {
     MemberCreateDialogComponent,
     PageHeaderComponent,
     PaginationComponent,
+    SearchableSelectComponent,
     StatusBadgeComponent,
     TabCardsComponent,
   ],
@@ -170,6 +172,20 @@ export class MembersPage {
       subtitle: counts ? `${counts[tab.id]} ${counts[tab.id] === 1 ? 'miembro' : 'miembros'}` : '…',
     }));
   });
+  protected readonly congregationSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todas las sedes' },
+    ...this.congregations().map((option) => ({ value: option.id, label: option.label })),
+  ]);
+  protected readonly sexSelectOptions: readonly SearchableSelectOption<MemberFilters['sex']>[] = [
+    { value: 'ALL', label: 'Todos' },
+    { value: 'FEMALE', label: 'Femenino' },
+    { value: 'MALE', label: 'Masculino' },
+  ];
+  protected readonly positionSelectOptions = computed<readonly SearchableSelectOption<PositionFilter>[]>(() => [
+    { value: 'ALL', label: 'Todos los cargos' },
+    ...this.positions().map((position) => ({ value: position.id, label: position.name })),
+    { value: 'NONE', label: 'Sin cargo' },
+  ]);
 
   protected updateFilter<K extends keyof MemberFilters>(key: K, value: MemberFilters[K]): void {
     this.filters.update((filters) => ({ ...filters, [key]: value }));
@@ -185,8 +201,8 @@ export class MembersPage {
     this.updateFilter('status', known?.id ?? 'ALL');
   }
 
-  protected onSex(value: string): void {
-    this.updateFilter('sex', value === 'FEMALE' || value === 'MALE' ? value : 'ALL');
+  protected onSex(value: MemberFilters['sex']): void {
+    this.updateFilter('sex', value);
   }
 
   protected onAgeRange(value: string): void {
@@ -196,13 +212,12 @@ export class MembersPage {
     );
   }
 
-  protected onPosition(value: string): void {
-    const position: PositionFilter = value === 'ALL' || value === 'NONE' ? value : Number(value);
+  protected onPosition(position: PositionFilter): void {
     this.updateFilter('position', position);
   }
 
-  protected onCongregation(value: string): void {
-    this.updateFilter('congregationId', value === '' ? null : Number(value));
+  protected onCongregation(value: number | null): void {
+    this.updateFilter('congregationId', value);
   }
 
   protected onSort(value: string): void {

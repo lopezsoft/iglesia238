@@ -23,6 +23,10 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   MARRIAGE_END_REASONS,
   MARRIAGE_END_REASON_LABELS,
   Marriage,
@@ -35,7 +39,7 @@ import { notAfterToday, showError } from './record-validators';
 @Component({
   selector: 'app-dissolution-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, DialogComponent, IconComponent],
+  imports: [ReactiveFormsModule, DatePipe, DialogComponent, IconComponent, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" title="Registrar disolución">
       @if (marriage(); as target) {
@@ -76,17 +80,16 @@ import { notAfterToday, showError } from './record-validators';
             </div>
             <div class="field">
               <label for="dis-reason">Motivo *</label>
-              <select
-                id="dis-reason"
-                class="select"
+              <app-searchable-select
+                selectId="dis-reason"
                 formControlName="endReason"
-                aria-describedby="dis-reason-error"
-              >
-                <option [ngValue]="null" disabled>Selecciona el motivo</option>
-                @for (reason of reasons; track reason) {
-                  <option [ngValue]="reason">{{ reasonLabels[reason] }}</option>
-                }
-              </select>
+                [options]="reasonOptions"
+                placeholder="Selecciona el motivo"
+                searchPlaceholder="Buscar motivo…"
+                [required]="true"
+                [invalid]="invalid(form.controls.endReason)"
+                ariaDescribedBy="dis-reason-error"
+              />
               @if (invalid(form.controls.endReason)) {
                 <span id="dis-reason-error" class="field__error"
                   >Selecciona el motivo de la disolución.</span
@@ -137,6 +140,11 @@ export class DissolutionDialogComponent {
 
   protected readonly reasons = MARRIAGE_END_REASONS;
   protected readonly reasonLabels = MARRIAGE_END_REASON_LABELS;
+  protected readonly reasonOptions: readonly SearchableSelectOption<MarriageEndReason>[] =
+    MARRIAGE_END_REASONS.map((reason) => ({
+      value: reason,
+      label: MARRIAGE_END_REASON_LABELS[reason],
+    }));
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);

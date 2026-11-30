@@ -14,6 +14,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   TRANSFER_REASONS,
   MemberDetail,
@@ -33,7 +34,7 @@ type Destination = TransferInput['kind'];
 @Component({
   selector: 'app-transfer-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styleUrl: './transfer-dialog.component.scss',
   templateUrl: './transfer-dialog.component.html',
 })
@@ -44,7 +45,9 @@ export class TransferDialogComponent {
   readonly member = input.required<MemberDetail>();
   readonly transferred = output<TransferResult>();
 
-  protected readonly reasons = TRANSFER_REASONS;
+  protected readonly reasonOptions: readonly SearchableSelectOption<string>[] = TRANSFER_REASONS.map(
+    (reason) => ({ value: reason, label: reason }),
+  );
   protected readonly today = todayIso();
   protected readonly command = new CommandState();
   protected readonly destination = signal<Destination>('INTERNAL');
@@ -66,6 +69,9 @@ export class TransferDialogComponent {
 
   protected readonly options = computed(() =>
     this.destinations.hasValue() ? (this.destinations.value() ?? []) : [],
+  );
+  protected readonly destinationOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.options().map((option) => ({ value: option.id, label: option.name })),
   );
   protected readonly destinationsError = computed(() =>
     this.destinations.error() ? userMessage(this.destinations.error()) : null,

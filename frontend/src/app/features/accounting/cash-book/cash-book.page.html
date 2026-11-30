@@ -63,21 +63,21 @@
         <section class="card toolbar filters" aria-label="Filtros del libro de caja">
           <div class="field">
             <label for="cash-fund">Fondo</label>
-            <select id="cash-fund" class="select" (change)="selectFund($event)">
-              @for (fund of optionsData()!.funds; track fund.id) {
-                <option [value]="fund.id" [selected]="fund.id === fundId()">{{ fund.name }}{{ fund.isActive ? '' : ' (inactivo)' }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="cash-fund"
+              [options]="fundSelectOptions()"
+              [value]="fundId()"
+              (valueChange)="selectFund($event)"
+            />
           </div>
           <div class="field">
             <label for="cash-period">Periodo</label>
-            <select id="cash-period" class="select" (change)="selectPeriod($event)">
-              @for (period of optionsData()!.periods; track period.id) {
-                <option [value]="period.id" [selected]="period.id === periodId()">
-                  {{ period.label }} · {{ period.status === 'OPEN' ? 'Abierto' : 'Cerrado' }}
-                </option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="cash-period"
+              [options]="periodSelectOptions()"
+              [value]="periodId()"
+              (valueChange)="selectPeriod($event)"
+            />
           </div>
           @if (view(); as data) {
             <app-status-badge
@@ -202,12 +202,12 @@
               <app-segmented-control [options]="directionOptions" [value]="direction()" (valueChange)="setDirection($event)" ariaLabel="Sentido del movimiento" />
               <div class="field">
                 <label for="cash-account-filter">Cuenta</label>
-                <select id="cash-account-filter" class="select" (change)="selectAccount($event)">
-                  <option value="0" [selected]="accountId() === null">Todas las cuentas</option>
-                  @for (account of accountChoices(); track account.id) {
-                    <option [value]="account.id" [selected]="account.id === accountId()">{{ account.code }} · {{ account.name }}</option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="cash-account-filter"
+                  [options]="accountFilterOptions()"
+                  [value]="accountId()"
+                  (valueChange)="selectAccount($event)"
+                />
               </div>
               <div class="field moves__search">
                 <label for="cash-search">Buscar</label>

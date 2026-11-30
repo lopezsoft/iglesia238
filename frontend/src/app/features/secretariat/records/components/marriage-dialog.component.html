@@ -53,11 +53,13 @@
 
       <div class="field">
         <label for="mar-registry">Registro *</label>
-        <select id="mar-registry" class="select" formControlName="registeredWith">
-          @for (registry of registries; track registry) {
-            <option [value]="registry">{{ registryLabels[registry] }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="mar-registry"
+          formControlName="registeredWith"
+          [options]="registryOptions"
+          searchPlaceholder="Buscar tipo de registro…"
+          [required]="true"
+        />
       </div>
 
       <div class="field">

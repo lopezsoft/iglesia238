@@ -104,12 +104,12 @@
               </div>
               <div class="field">
                 <label for="role-filter">Rol</label>
-                <select id="role-filter" class="select" [value]="roleFilter()" (change)="onRoleFilter($event)">
-                  <option value="">Todos los roles</option>
-                  @for (option of grantContext()?.roles ?? []; track option.role) {
-                    <option [value]="option.role">{{ roleNames[option.role] }}</option>
-                  }
-                </select>
+                <app-searchable-select
+                  selectId="role-filter"
+                  [options]="roleFilterOptions()"
+                  [value]="roleFilter()"
+                  (valueChange)="onRoleFilter($event)"
+                />
               </div>
             </div>
           </div>

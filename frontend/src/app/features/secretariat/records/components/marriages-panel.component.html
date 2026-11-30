@@ -24,11 +24,13 @@
     </div>
     <div class="field">
       <label for="marriage-filter">Estado</label>
-      <select id="marriage-filter" class="select" (change)="setStatus($any($event.target).value)">
-        <option value="all" [selected]="status() === 'all'">Todos</option>
-        <option value="active" [selected]="status() === 'active'">Vigentes</option>
-        <option value="dissolved" [selected]="status() === 'dissolved'">Disueltos</option>
-      </select>
+      <app-searchable-select
+        selectId="marriage-filter"
+        [options]="statusOptions"
+        [value]="status()"
+        searchPlaceholder="Buscar estado…"
+        (valueChange)="setStatus($event)"
+      />
     </div>
     <div class="field">
       <label for="marriage-from">Desde</label>

@@ -158,16 +158,12 @@
     }
     <div class="field">
       <label for="relative-type">Parentesco *</label>
-      <select
-        id="relative-type"
-        class="select"
+      <app-searchable-select
+        selectId="relative-type"
+        [options]="relationOptions"
+        ariaDescribedBy="relative-type-hint"
         formControlName="type"
-        aria-describedby="relative-type-hint"
-      >
-        @for (type of relationTypes; track type) {
-          <option [value]="type">{{ relationLabels[type] }}</option>
-        }
-      </select>
+      />
       <span id="relative-type-hint" class="field__hint"
         >Qué es la persona para este miembro.</span
       >
@@ -213,11 +209,11 @@
         </div>
         <div class="field">
           <label for="relative-sex">Sexo</label>
-          <select id="relative-sex" class="select" formControlName="sex">
-            <option value="">Sin dato</option>
-            <option value="FEMALE">Femenino</option>
-            <option value="MALE">Masculino</option>
-          </select>
+          <app-searchable-select
+            selectId="relative-sex"
+            [options]="sexOptions"
+            formControlName="sex"
+          />
         </div>
         <div class="field">
           <label for="relative-birth-date">Fecha de nacimiento</label>
@@ -301,19 +297,19 @@
     <div class="form-grid">
       <div class="field">
         <label for="edit-relative-type">Parentesco *</label>
-        <select id="edit-relative-type" class="select" formControlName="type">
-          @for (type of relationTypes; track type) {
-            <option [value]="type">{{ relationLabels[type] }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="edit-relative-type"
+          [options]="relationOptions"
+          formControlName="type"
+        />
       </div>
       <div class="field">
         <label for="edit-relative-sex">Sexo</label>
-        <select id="edit-relative-sex" class="select" formControlName="sex">
-          <option value="">Sin dato</option>
-          <option value="FEMALE">Femenino</option>
-          <option value="MALE">Masculino</option>
-        </select>
+        <app-searchable-select
+          selectId="edit-relative-sex"
+          [options]="sexOptions"
+          formControlName="sex"
+        />
       </div>
       <div class="field">
         <label for="edit-relative-first-name">Nombres *</label>

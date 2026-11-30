@@ -8,6 +8,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.26.0 - 2026-11-30
+
+### Added
+
+- **Selector dinámico con búsqueda integrada (`SearchableSelectComponent`, `<app-searchable-select>`):**
+  - Nuevo componente reutilizable en `frontend/src/app/shared/ui/searchable-select.component.ts` (Angular Zoneless, Signals, `OnPush`, `ControlValueAccessor` compatible con `formControlName`, `[(ngModel)]` y `[value]`/`(valueChange)`), sin dependencias UI externas y con *design tokens* SCSS.
+  - Filtrado multi-token insensible a tildes/diacríticos (sobre etiqueta, subtítulo, grupo y palabras clave), navegación por teclado (`ArrowUp`/`ArrowDown`/`Home`/`End`/type-ahead), cierre con `Escape` compatible con `<dialog>` (Top Layer con `position: fixed`), soporte completo ARIA (`combobox`/`listbox`) y utilidades de pruebas (`searchable-select.testing.ts` + `searchable-select.component.spec.ts`).
+
+### Changed
+
+- **Migración integral de selectores en el frontend (`frontend/src/app/`):**
+  - Reemplazo del 100 % de los elementos `<select>` HTML nativos (129 selectores en 57 módulos de Contabilidad, Asistente de IA, Auditoría, Directivas, Membresía, Organización, Plataforma, Portal Público, Reportes, Secretaría y Usuarios) por `<app-searchable-select>`.
+  - Actualización del foco automático inicial de `DialogComponent` para incluir `[role="combobox"]` y adaptación de las 16 suites de pruebas unitarias afectadas (101 archivos / 713 pruebas en verde y 0 atributos nativos `title`).
+
 ## 0.25.0 - 2026-11-29
 
 ### Added

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { BUDGET_TYPE_LABELS, BudgetType } from '../../data/accounting.models';
 import { CopyBudgetResult } from '../data/budget.models';
 import { BudgetRepository } from '../data/budget.repository';
@@ -11,7 +12,7 @@ import { BudgetRepository } from '../data/budget.repository';
 @Component({
   selector: 'app-budget-copy-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" [title]="'Copiar presupuesto a ' + targetYear()">
       <form id="budget-copy-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -21,11 +22,12 @@ import { BudgetRepository } from '../data/budget.repository';
         </p>
         <div class="field">
           <label for="budget-copy-source">Copiar desde el año *</label>
-          <select id="budget-copy-source" class="select" formControlName="sourceYear">
-            @for (year of sourceYears(); track year) {
-              <option [ngValue]="year">{{ year }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="budget-copy-source"
+            placeholder="Selecciona el año"
+            [options]="sourceYearOptions()"
+            formControlName="sourceYear"
+          />
         </div>
         <div class="field">
           <label for="budget-copy-rate">Ajuste porcentual (opcional)</label>
@@ -78,9 +80,10 @@ export class BudgetCopyDialogComponent {
     adjustment: this.fb.control<number | null>(null, [Validators.min(-99), Validators.max(1000)]),
   });
 
-  protected sourceYears(): readonly number[] {
-    return this.years().filter((year) => year !== this.targetYear());
-  }
+  protected readonly sourceYears = computed(() => this.years().filter((year) => year !== this.targetYear()));
+  protected readonly sourceYearOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.sourceYears().map((year) => ({ value: year, label: String(year) })),
+  );
 
   protected typeLabel(): string {
     return BUDGET_TYPE_LABELS[this.type()];

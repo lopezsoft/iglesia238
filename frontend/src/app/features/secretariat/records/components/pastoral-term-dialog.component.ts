@@ -24,6 +24,10 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   PastoralTerm,
   PersonSummary,
   RecordsContext,
@@ -38,7 +42,7 @@ import { dateOrder, showError } from './record-validators';
 @Component({
   selector: 'app-pastoral-term-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, DialogComponent, IconComponent, PersonPickerComponent],
+  imports: [ReactiveFormsModule, DatePipe, DialogComponent, IconComponent, PersonPickerComponent, SearchableSelectComponent],
   templateUrl: './pastoral-term-dialog.component.html',
 })
 export class PastoralTermDialogComponent {
@@ -51,6 +55,12 @@ export class PastoralTermDialogComponent {
   readonly saved = output<string>();
 
   protected readonly pending = signal(false);
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.context().congregations.map((sede) => ({
+      value: sede.id,
+      label: sede.name,
+    })),
+  );
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);
 

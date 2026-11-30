@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { DomainError } from '../../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../../shared/ui/searchable-select.testing';
 import { PersonOption } from '../../data/accounting.models';
 import { ExportedFile } from '../../data/accounting-http';
 import {
@@ -119,15 +120,17 @@ async function setup(preset: VowPaymentTarget | null = null) {
   const type = (name: string) =>
     [...element.querySelectorAll<HTMLButtonElement>('.type-group button')].find((b) => b.textContent?.trim() === name)!.click();
   const fill = (id: string, value: string) => {
-    const input = element.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!;
+    const control = element.querySelector<HTMLElement>(`#${id}`)!;
+    if (control.getAttribute('role') === 'combobox') {
+      pickSearchableSelect(fixture, id, value);
+      return;
+    }
+    const input = control as HTMLInputElement;
     input.value = value;
-    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input'));
+    input.dispatchEvent(new Event('input'));
   };
-  // Options bound with [ngValue] have no readable value: pick them by position.
   const choose = (id: string, index: number) => {
-    const select = element.querySelector<HTMLSelectElement>(`#${id}`)!;
-    select.selectedIndex = index;
-    select.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, id, { index });
   };
   const mode = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!.click();
   const submit = async () => {

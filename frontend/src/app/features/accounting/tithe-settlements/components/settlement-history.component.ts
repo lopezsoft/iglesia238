@@ -5,6 +5,7 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { ErrorBannerComponent, LoadingComponent, PaginationComponent } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { TitheSettlementStatus } from '../../data/accounting.models';
 import { SETTLEMENT_STATUS_LABELS, SettlementQuery, TitheSettlementRow } from '../data/tithe-settlements.models';
@@ -16,7 +17,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'app-settlement-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ErrorBannerComponent, IconComponent, LoadingComponent, MoneyPipe, PaginationComponent, StatusBadgeComponent],
+  imports: [DatePipe, ErrorBannerComponent, IconComponent, LoadingComponent, MoneyPipe, PaginationComponent, SearchableSelectComponent, StatusBadgeComponent],
   styles: `
     @use 'tokens' as *;
     .header {
@@ -50,11 +51,12 @@ const PAGE_SIZE = 10;
       <div class="toolbar filters">
         <div class="field">
           <label for="history-status">Estado</label>
-          <select id="history-status" class="select" (change)="setStatus($event)">
-            <option value="">Todos</option>
-            <option value="ISSUED">{{ labels.ISSUED }}</option>
-            <option value="VOIDED">{{ labels.VOIDED }}</option>
-          </select>
+          <app-searchable-select
+            selectId="history-status"
+            [options]="statusOptions"
+            [value]="status()"
+            (valueChange)="setStatus($event)"
+          />
         </div>
         <div class="field">
           <label for="history-from">Liquidadas desde</label>
@@ -152,6 +154,11 @@ export class SettlementHistoryComponent {
   readonly detailRequested = output<TitheSettlementRow>();
 
   protected readonly labels = SETTLEMENT_STATUS_LABELS;
+  protected readonly statusOptions: readonly SearchableSelectOption<TitheSettlementStatus | null>[] = [
+    { value: null, label: 'Todos' },
+    { value: 'ISSUED', label: SETTLEMENT_STATUS_LABELS.ISSUED },
+    { value: 'VOIDED', label: SETTLEMENT_STATUS_LABELS.VOIDED },
+  ];
   protected readonly pageSize = PAGE_SIZE;
   protected readonly errorMessage = userMessage;
   protected readonly status = signal<TitheSettlementStatus | null>(null);
@@ -179,9 +186,8 @@ export class SettlementHistoryComponent {
     () => (this.history.hasValue() ? this.history.value() : { items: [], total: 0, page: 1, pageSize: PAGE_SIZE }),
   );
 
-  protected setStatus(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.status.set(value === 'ISSUED' || value === 'VOIDED' ? value : null);
+  protected setStatus(value: TitheSettlementStatus | null): void {
+    this.status.set(value);
     this.pageNumber.set(1);
   }
 

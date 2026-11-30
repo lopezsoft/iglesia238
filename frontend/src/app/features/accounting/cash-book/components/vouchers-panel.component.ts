@@ -9,6 +9,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { EmptyStateComponent, ErrorBannerComponent, LoadingComponent, PaginationComponent } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { SegmentedControlComponent, SegmentOption } from '../../../../shared/ui/segmented-control.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { VOUCHER_KIND_LABELS, VoucherKind, VoucherListItem, VoucherQuery } from '../data/cash-book.models';
@@ -29,6 +30,7 @@ const PAGE_SIZE = 15;
     LoadingComponent,
     MoneyPipe,
     PaginationComponent,
+    SearchableSelectComponent,
     SegmentedControlComponent,
     StatusBadgeComponent,
   ],
@@ -69,11 +71,12 @@ const PAGE_SIZE = 15;
         </div>
         <div class="field">
           <label for="voucher-status">Estado</label>
-          <select id="voucher-status" class="select" (change)="setStatus($any($event.target).value)">
-            <option value="" [selected]="status() === ''">Todos</option>
-            <option value="ISSUED" [selected]="status() === 'ISSUED'">Emitidos</option>
-            <option value="VOIDED" [selected]="status() === 'VOIDED'">Anulados</option>
-          </select>
+          <app-searchable-select
+            selectId="voucher-status"
+            [options]="statusSelectOptions"
+            [value]="status()"
+            (valueChange)="setStatus($event)"
+          />
         </div>
         @if (hasFilters()) {
           <button type="button" class="btn btn--ghost btn--sm" (click)="clear()">Limpiar filtros</button>
@@ -234,6 +237,12 @@ export class VouchersPanelComponent {
     source: () => [this.type(), this.from(), this.to(), this.status(), this.number()],
     computation: () => 1,
   });
+
+  protected readonly statusSelectOptions: readonly SearchableSelectOption<'' | 'ISSUED' | 'VOIDED'>[] = [
+    { value: '', label: 'Todos' },
+    { value: 'ISSUED', label: 'Emitidos' },
+    { value: 'VOIDED', label: 'Anulados' },
+  ];
 
   protected readonly typeOptions = computed<readonly SegmentOption[]>(() => [
     { value: '', label: 'Todos' },

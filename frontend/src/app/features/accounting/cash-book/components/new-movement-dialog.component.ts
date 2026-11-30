@@ -15,6 +15,7 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validatio
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { CashDirection } from '../../data/accounting.models';
 import { CashAccountOption, CashMovementReceipt, CashPeriodOption } from '../data/cash-book.models';
 import { CashBookRepository } from '../data/cash-book.repository';
@@ -25,7 +26,7 @@ const MAX_DESCRIPTION = 255;
 @Component({
   selector: 'app-new-movement-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" title="Nuevo movimiento">
       <form id="new-movement-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -33,10 +34,11 @@ const MAX_DESCRIPTION = 255;
         <div class="form-grid">
           <div class="field">
             <label for="new-movement-direction">Tipo *</label>
-            <select id="new-movement-direction" class="select" formControlName="direction">
-              <option value="OUT">Salida (comprobante de egreso)</option>
-              <option value="IN">Entrada (comprobante de ingreso)</option>
-            </select>
+            <app-searchable-select
+              selectId="new-movement-direction"
+              [options]="directionOptions"
+              formControlName="direction"
+            />
           </div>
           <div class="field">
             <label for="new-movement-date">Fecha *</label>
@@ -57,12 +59,14 @@ const MAX_DESCRIPTION = 255;
         </div>
         <div class="field">
           <label for="new-movement-account">Cuenta imputable *</label>
-          <select id="new-movement-account" class="select" formControlName="accountId" aria-describedby="new-movement-account-help">
-            <option [ngValue]="null" disabled>Selecciona una cuenta</option>
-            @for (account of accountOptions(); track account.id) {
-              <option [ngValue]="account.id">{{ account.code }} · {{ account.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="new-movement-account"
+            placeholder="Selecciona una cuenta"
+            [options]="accountSelectOptions()"
+            [invalid]="form.controls.accountId.touched && form.controls.accountId.invalid"
+            ariaDescribedBy="new-movement-account-help"
+            formControlName="accountId"
+          />
           <span id="new-movement-account-help" class="field__hint">
             Las cuentas agrupadoras no reciben movimientos; solo se listan las imputables de
             {{ direction() === 'IN' ? 'ingreso' : 'egreso' }}.
@@ -140,11 +144,18 @@ export class NewMovementDialogComponent {
     return to < this.today() ? to : this.today();
   });
 
+  protected readonly directionOptions: readonly SearchableSelectOption<CashDirection>[] = [
+    { value: 'OUT', label: 'Salida (comprobante de egreso)' },
+    { value: 'IN', label: 'Entrada (comprobante de ingreso)' },
+  ];
   protected readonly direction = toSignal(this.form.controls.direction.valueChanges, { initialValue: 'OUT' as CashDirection });
   protected readonly accountOptions = computed(() => {
     const nature = this.direction() === 'IN' ? 'INCOME' : 'EXPENSE';
     return this.accounts().filter((a) => a.nature === nature);
   });
+  protected readonly accountSelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.accountOptions().map((a) => ({ value: a.id, label: `${a.code} · ${a.name}` })),
+  );
 
   constructor() {
     effect(() => {

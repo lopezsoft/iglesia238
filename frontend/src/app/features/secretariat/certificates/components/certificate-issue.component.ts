@@ -15,6 +15,10 @@ import { firstValueFrom, switchMap, timer } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   CertificateListItem,
   IssuingContext,
   MemberOption,
@@ -39,6 +43,7 @@ const FISCAL_YEARS_OFFERED = 6;
     IconComponent,
     MemberSearchComponent,
     CertificateDocumentComponent,
+    SearchableSelectComponent,
   ],
   templateUrl: './certificate-issue.component.html',
   styleUrl: './certificate-issue.component.scss',
@@ -76,6 +81,18 @@ export class CertificateIssueComponent {
   protected readonly isDonation = computed(() => this.selectedType()?.code === DONATION_TYPE_CODE);
   protected readonly fiscalYears = computed(() =>
     Array.from({ length: FISCAL_YEARS_OFFERED }, (_, index) => this.context().year - index),
+  );
+  protected readonly typeOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.context().types.map((type) => ({
+      value: type.id,
+      label: type.name,
+    })),
+  );
+  protected readonly fiscalYearOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.fiscalYears().map((year) => ({
+      value: year,
+      label: String(year),
+    })),
   );
 
   /** The command of the API: the year travels only with the donations certificate. */

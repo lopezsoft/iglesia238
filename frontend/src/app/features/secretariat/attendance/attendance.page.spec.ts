@@ -254,7 +254,7 @@ describe('AttendancePage', () => {
   it('does not offer a sede selector when the scope has a single sede', async () => {
     const { element } = await render();
 
-    expect(element.querySelector('select#att-sede')).toBeNull();
+    expect(element.querySelector('app-searchable-select #att-sede')).toBeNull();
     expect(element.querySelector<HTMLInputElement>('input#att-sede')?.value).toBe('Sede Central');
   });
 

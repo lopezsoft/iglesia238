@@ -21,6 +21,10 @@ import { Municipality, Region } from '../../../../core/models/catalogs';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   CongregationInput,
   CongregationRow,
   FIELD_LIMITS,
@@ -51,7 +55,7 @@ export interface CongregationSaved {
 @Component({
   selector: 'app-congregation-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule],
+  imports: [DialogComponent, IconComponent, MunicipalitySelectComponent, ReactiveFormsModule, SearchableSelectComponent],
   templateUrl: './congregation-form-dialog.component.html',
   styleUrl: './congregation-form-dialog.component.scss',
 })
@@ -92,7 +96,20 @@ export class CongregationFormDialogComponent {
       (option) => option.isActive || option.id === currentId,
     );
   });
+  protected readonly legalEntitySelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.legalEntities().map((option) => ({
+      value: '' + option.id,
+      label: `${option.label}${option.isActive ? '' : ' (inactiva)'}`,
+    })),
+  );
   protected readonly districts = computed(() => this.loadedOptions()?.districts ?? []);
+  protected readonly districtSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    { value: '', label: 'Sin distrito asignado' },
+    ...this.districts().map((option) => ({
+      value: '' + option.id,
+      label: option.label,
+    })),
+  ]);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(FIELD_LIMITS.congregationName)]],
@@ -139,6 +156,12 @@ export class CongregationFormDialogComponent {
     const loaded = this.regions.hasValue() ? this.regions.value() : [];
     return [...loaded].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
   });
+  protected readonly regionSelectOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.regionOptions().map((option) => ({
+      value: option.code,
+      label: option.name,
+    })),
+  );
   protected readonly regionsLoadError = computed(() =>
     this.regions.error() ? userMessage(this.regions.error()) : null,
   );

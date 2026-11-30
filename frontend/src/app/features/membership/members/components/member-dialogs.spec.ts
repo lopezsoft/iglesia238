@@ -1,8 +1,12 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CatalogsRepository } from '../../../../core/catalogs/catalogs.repository';
 import { CatalogsStore } from '../../../../core/catalogs/catalogs.store';
 import { DomainError } from '../../../../core/errors/domain-error';
+import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+} from '../../../../shared/ui/searchable-select.testing';
 import {
   FakeMembersRepository,
   SEDE_CENTRAL,
@@ -59,19 +63,17 @@ describe('MemberCreateDialogComponent', () => {
     return { fixture, repo, created, element: fixture.nativeElement as HTMLElement };
   }
 
-  function fillNewPerson(element: HTMLElement): void {
+  function fillNewPerson(fixture: ComponentFixture<unknown>, element: HTMLElement): void {
     type(element, '#create-first-name', 'Marta');
     type(element, '#create-last-name', 'Castillo');
     type(element, '#create-birth-date', '1985-04-12');
-    const documentType = element.querySelector<HTMLSelectElement>('#create-document-type')!;
-    documentType.value = 'CC';
-    documentType.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'create-document-type', 'CC');
     type(element, '#create-document-number', '52.123.456');
   }
 
   it('does not submit without the signed authorization and says why', async () => {
     const { fixture, repo, element } = await open();
-    fillNewPerson(element);
+    fillNewPerson(fixture, element);
 
     submitButton(element).click();
     await fixture.whenStable();
@@ -82,7 +84,7 @@ describe('MemberCreateDialogComponent', () => {
 
   it('registers a new person in the sede of the user and goes to the new file', async () => {
     const { fixture, repo, created, element } = await open();
-    fillNewPerson(element);
+    fillNewPerson(fixture, element);
     element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
 
     submitButton(element).click();
@@ -111,7 +113,7 @@ describe('MemberCreateDialogComponent', () => {
       scopes: [DENOMINATION, SEDE_CENTRAL, SEDE_NORTE],
     });
     const { fixture, repo, element } = await open(new FakeMembersRepository(), auth);
-    fillNewPerson(element);
+    fillNewPerson(fixture, element);
     element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
 
     submitButton(element).click();
@@ -119,9 +121,7 @@ describe('MemberCreateDialogComponent', () => {
     expect(repo.created).toHaveLength(0);
     expect(element.textContent).toContain('Selecciona la sede en la que se registra el miembro.');
 
-    const sede = element.querySelector<HTMLSelectElement>('#create-congregation')!;
-    sede.value = sede.options[2].value;
-    sede.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'create-congregation', 11);
     submitButton(element).click();
     await fixture.whenStable();
 
@@ -132,7 +132,7 @@ describe('MemberCreateDialogComponent', () => {
     const repo = new FakeMembersRepository();
     repo.guardians = [personOption({ id: 91, fullName: 'Madre de Mateo' })];
     const { fixture, element } = await open(repo);
-    fillNewPerson(element);
+    fillNewPerson(fixture, element);
     type(element, '#create-birth-date', '2016-03-03');
     element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     await fixture.whenStable();
@@ -163,7 +163,7 @@ describe('MemberCreateDialogComponent', () => {
       409,
     );
     const { fixture, element } = await open(repo);
-    fillNewPerson(element);
+    fillNewPerson(fixture, element);
     element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
 
     submitButton(element).click();
@@ -215,15 +215,13 @@ describe('StatusDialogComponent', () => {
 
   it('offers only the statuses the member can move to', async () => {
     const active = await open('ACTIVE');
-    const options = (element: HTMLElement) =>
-      Array.from(element.querySelectorAll<HTMLOptionElement>('#status-target option')).map(
-        (option) => option.value,
-      );
-    expect(options(active.element)).toEqual(['INACTIVE', 'DECEASED']);
+    const options = (fixture: ComponentFixture<unknown>) =>
+      readSearchableSelectOptions(fixture, 'status-target').map((option) => option.value);
+    expect(options(active.fixture)).toEqual(['INACTIVE', 'DECEASED']);
     TestBed.resetTestingModule();
 
     const transferred = await open('TRANSFERRED');
-    expect(options(transferred.element)).toEqual(['ACTIVE']);
+    expect(options(transferred.fixture)).toEqual(['ACTIVE']);
   });
 
   it('requires a reason to leave the active status', async () => {
@@ -249,9 +247,7 @@ describe('StatusDialogComponent', () => {
 
   it('reactivates without asking for a reason', async () => {
     const { fixture, repo, element } = await open('INACTIVE');
-    const target = element.querySelector<HTMLSelectElement>('#status-target')!;
-    target.value = 'ACTIVE';
-    target.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'status-target', 'ACTIVE');
     await fixture.whenStable();
 
     submitButton(element).click();

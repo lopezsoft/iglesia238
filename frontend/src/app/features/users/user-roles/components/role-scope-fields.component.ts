@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ROLE_NAMES, RoleCode } from '../../../../core/auth/role';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { GrantContext, GrantableRole, ScopeOption, findScope, scopeValue } from '../data/user-roles.models';
 
 export type RoleScopeForm = FormGroup<{
@@ -33,22 +34,19 @@ export function selectedGrant(
 @Component({
   selector: 'app-role-scope-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <div class="form-grid" [formGroup]="group()">
       <div class="field">
         <label [for]="idPrefix() + '-role'">{{ roleLabel() }} *</label>
-        <select
-          class="select"
-          [id]="idPrefix() + '-role'"
+        <app-searchable-select
+          [selectId]="idPrefix() + '-role'"
+          placeholder="Selecciona un rol"
+          [options]="roleOptions()"
+          [ariaDescribedBy]="context().isPlatformAdmin ? null : idPrefix() + '-role-help'"
+          [invalid]="group().controls.role.touched && group().controls.role.invalid"
           formControlName="role"
-          [attr.aria-describedby]="context().isPlatformAdmin ? null : idPrefix() + '-role-help'"
-        >
-          <option value="">Selecciona un rol</option>
-          @for (option of context().roles; track option.role) {
-            <option [value]="option.role">{{ roleNames[option.role] }}</option>
-          }
-        </select>
+        />
         @if (!context().isPlatformAdmin) {
           <span class="field__hint" [id]="idPrefix() + '-role-help'">
             Administrador de plataforma no aparece: tu rol no puede otorgarlo.
@@ -60,19 +58,14 @@ export function selectedGrant(
       </div>
       <div class="field">
         <label [for]="idPrefix() + '-scope'">Alcance *</label>
-        <select
-          class="select"
-          [id]="idPrefix() + '-scope'"
+        <app-searchable-select
+          [selectId]="idPrefix() + '-scope'"
+          [placeholder]="scopePlaceholder()"
+          [options]="scopeOptions()"
+          [ariaDescribedBy]="idPrefix() + '-scope-help'"
+          [invalid]="group().controls.scope.touched && group().controls.scope.invalid"
           formControlName="scope"
-          [attr.aria-describedby]="idPrefix() + '-scope-help'"
-        >
-          @if (scopes().length !== 1) {
-            <option value="">{{ role() ? 'Selecciona la sede' : 'Primero selecciona el rol' }}</option>
-          }
-          @for (scope of scopes(); track scopeKey(scope)) {
-            <option [value]="scopeKey(scope)">{{ scope.label }}</option>
-          }
-        </select>
+        />
         <span class="field__hint" [id]="idPrefix() + '-scope-help'">
           Los roles de denominación aplican en todas sus sedes; Pastor, Secretario(a) y Tesorero(a) se asignan a una sede.
         </span>
@@ -89,13 +82,20 @@ export class RoleScopeFieldsComponent {
   readonly idPrefix = input.required<string>();
   readonly roleLabel = input('Rol');
 
-  protected readonly roleNames = ROLE_NAMES;
-  protected readonly scopeKey = scopeValue;
   protected readonly role = signal<RoleCode | ''>('');
   private readonly roleOption = computed<GrantableRole | undefined>(() =>
     this.context().roles.find((item) => item.role === this.role()),
   );
   protected readonly scopes = computed(() => this.roleOption()?.scopes ?? []);
+  protected readonly roleOptions = computed<readonly SearchableSelectOption<RoleCode>[]>(() =>
+    this.context().roles.map((option) => ({ value: option.role, label: ROLE_NAMES[option.role] })),
+  );
+  protected readonly scopeOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    this.scopes().map((scope) => ({ value: scopeValue(scope), label: scope.label })),
+  );
+  protected readonly scopePlaceholder = computed(() =>
+    this.scopes().length !== 1 ? (this.role() ? 'Selecciona la sede' : 'Primero selecciona el rol') : '',
+  );
 
   constructor() {
     effect((onCleanup) => {

@@ -19,6 +19,10 @@ import {
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
+import {
   ChildDedication,
   ParentReference,
   RECORDS_PAGE_SIZE,
@@ -39,6 +43,7 @@ import { debounced } from './debounced';
     ErrorBannerComponent,
     LoadingComponent,
     PaginationComponent,
+    SearchableSelectComponent,
   ],
   templateUrl: './dedications-panel.component.html',
   styleUrl: './records-panel.scss',
@@ -53,6 +58,13 @@ export class DedicationsPanelComponent {
 
   protected readonly search = signal('');
   protected readonly congregationId = signal<number | null>(null);
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todas las sedes' },
+    ...this.congregations().map((sede) => ({
+      value: sede.id,
+      label: sede.name,
+    })),
+  ]);
   protected readonly from = signal<string | null>(null);
   protected readonly to = signal<string | null>(null);
   private readonly query = debounced(this.search);
@@ -119,8 +131,8 @@ export class DedicationsPanelComponent {
     (which === 'from' ? this.from : this.to).set(raw === '' ? null : raw);
   }
 
-  protected setCongregation(raw: string): void {
-    this.congregationId.set(raw === '' ? null : Number(raw));
+  protected setCongregation(value: number | null): void {
+    this.congregationId.set(value);
   }
 
   protected clearFilters(): void {

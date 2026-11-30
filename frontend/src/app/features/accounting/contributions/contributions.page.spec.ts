@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DomainError } from '../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../shared/ui/searchable-select.testing';
 import { FileDownloadService } from '../../../shared/utils/file-download.service';
 import { PersonOption } from '../data/accounting.models';
 import { ExportedFile } from '../data/accounting-http';
@@ -181,10 +182,8 @@ async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   fixture.detectChanges();
 }
 
-function select(element: HTMLElement, id: string, value: string): void {
-  const control = element.querySelector<HTMLSelectElement>(`#${id}`)!;
-  control.value = value;
-  control.dispatchEvent(new Event('change'));
+function select(fixture: ComponentFixture<unknown>, id: string, value: string): void {
+  pickSearchableSelect(fixture, id, value);
 }
 
 beforeAll(() => {
@@ -219,7 +218,7 @@ describe('ContributionsPage', () => {
   it('sends a changed filter to the server from the first page', async () => {
     const { fixture, repository } = await setup();
 
-    select(fixture.nativeElement, 'filter-category', 'OFFERING');
+    select(fixture, 'filter-category', 'OFFERING');
     await settle(fixture);
 
     expect(repository.queries.at(-1)).toMatchObject({ category: 'OFFERING', page: 1 });
@@ -228,12 +227,12 @@ describe('ContributionsPage', () => {
   it('changes the month and asks for another page without losing the filters', async () => {
     const { fixture, repository, element } = await setup();
 
-    select(element, 'filter-status', 'VOIDED');
+    select(fixture, 'filter-status', 'VOIDED');
     await settle(fixture);
     const next = [...element.querySelectorAll<HTMLButtonElement>('app-pagination button')].find((b) => b.textContent?.includes('Siguiente'))!;
     next.click();
     await settle(fixture);
-    select(element, 'filter-period', '2026-10');
+    select(fixture, 'filter-period', '2026-10');
     await settle(fixture);
 
     expect(repository.queries.some((q) => q.status === 'VOIDED' && q.page === 2)).toBe(true);
@@ -245,7 +244,7 @@ describe('ContributionsPage', () => {
     const { fixture, repository, element } = await setup();
     const before = repository.queries.length;
 
-    select(element, 'filter-period', 'custom');
+    select(fixture, 'filter-period', 'custom');
     await settle(fixture);
     expect(repository.queries.length).toBe(before);
     expect(element.textContent).toContain('Indica el rango de fechas');
@@ -278,7 +277,7 @@ describe('ContributionsPage', () => {
 
   it('exports the CSV of the current filters and hands it to the browser', async () => {
     const { fixture, repository, saved, element } = await setup();
-    select(element, 'filter-method', 'CARD');
+    select(fixture, 'filter-method', 'CARD');
     await settle(fixture);
 
     element.querySelector<HTMLButtonElement>('app-export-actions button')!.click();

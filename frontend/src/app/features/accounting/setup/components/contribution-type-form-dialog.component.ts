@@ -14,6 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   CONTRIBUTION_CATEGORIES,
   CONTRIBUTION_CATEGORY_LABELS,
@@ -26,7 +27,7 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
 @Component({
   selector: 'app-contribution-type-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" [title]="type() ? 'Editar tipo de aporte' : 'Nuevo tipo de aporte'">
       <form id="type-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -48,22 +49,25 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
           </div>
           <div class="field">
             <label for="type-category">Categoría *</label>
-            <select id="type-category" class="select" formControlName="category" aria-describedby="type-category-help">
-              @for (category of categories; track category) {
-                <option [ngValue]="category">{{ categoryLabels[category] }} ({{ category }})</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="type-category"
+              [options]="categoryOptions"
+              ariaDescribedBy="type-category-help"
+              formControlName="category"
+            />
             <span id="type-category-help" class="field__hint">Solo Diezmo entra en la liquidación y solo Voto admite promesa.</span>
           </div>
         </div>
         <div class="field">
           <label for="type-account">Cuenta contable *</label>
-          <select id="type-account" class="select" formControlName="accountId" aria-describedby="type-account-help">
-            <option [ngValue]="null" disabled>Selecciona una cuenta</option>
-            @for (account of incomeAccounts(); track account.id) {
-              <option [ngValue]="account.id">{{ account.code }} · {{ account.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="type-account"
+            placeholder="Selecciona una cuenta"
+            [options]="incomeAccountOptions()"
+            [invalid]="form.controls.accountId.touched && form.controls.accountId.invalid"
+            ariaDescribedBy="type-account-help"
+            formControlName="accountId"
+          />
           <span id="type-account-help" class="field__hint">Solo se listan cuentas imputables de ingreso.</span>
           @if (form.controls.accountId.touched && form.controls.accountId.invalid) {
             <span class="field__error">Selecciona la cuenta contable.</span>
@@ -91,12 +95,16 @@ export class ContributionTypeFormDialogComponent {
   readonly accounts = input.required<readonly AccountRow[]>();
   readonly saved = output<ContributionTypeRow>();
 
-  protected readonly categories = CONTRIBUTION_CATEGORIES;
-  protected readonly categoryLabels = CONTRIBUTION_CATEGORY_LABELS;
+  protected readonly categoryOptions: readonly SearchableSelectOption<ContributionCategory>[] = CONTRIBUTION_CATEGORIES.map(
+    (category) => ({ value: category, label: `${CONTRIBUTION_CATEGORY_LABELS[category]} (${category})` }),
+  );
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly incomeAccounts = computed(() =>
     this.accounts().filter((a) => a.nature === 'INCOME' && a.isPostable && a.isActive),
+  );
+  protected readonly incomeAccountOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    this.incomeAccounts().map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` })),
   );
 
   protected readonly form = this.fb.group({

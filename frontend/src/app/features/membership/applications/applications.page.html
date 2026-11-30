@@ -37,12 +37,11 @@
   @if (denominationWide() && sedes().length > 1) {
     <div class="field">
       <label for="applications-sede">Sede</label>
-      <select id="applications-sede" class="select" formControlName="sede">
-        <option value="">Todas las sedes</option>
-        @for (scope of sedes(); track scope.congregationId) {
-          <option [value]="scope.congregationId">{{ scope.label }}</option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="applications-sede"
+        [options]="sedeOptions()"
+        formControlName="sede"
+      />
     </div>
   }
   <div class="field">
@@ -55,10 +54,11 @@
   </div>
   <div class="field">
     <label for="applications-order">Orden</label>
-    <select id="applications-order" class="select" formControlName="order">
-      <option value="desc">Más recientes primero</option>
-      <option value="asc">Más antiguas primero</option>
-    </select>
+    <app-searchable-select
+      selectId="applications-order"
+      [options]="orderOptions"
+      formControlName="order"
+    />
   </div>
   <div class="cluster applications-page__filter-actions">
     <button type="submit" class="btn btn--primary">

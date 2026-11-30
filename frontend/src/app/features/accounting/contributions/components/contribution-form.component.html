@@ -111,11 +111,11 @@
         </div>
         <div class="field">
           <label for="payment-method">Medio de pago *</label>
-          <select id="payment-method" class="select" formControlName="paymentMethod">
-            @for (method of methods; track method) {
-              <option [ngValue]="method">{{ methodLabels[method] }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="payment-method"
+            [options]="paymentMethodOptions"
+            formControlName="paymentMethod"
+          />
         </div>
         <div class="field">
           <label for="payment-reference">{{ referenceLabel() }}</label>
@@ -137,12 +137,14 @@
         @if (isVow()) {
           <div class="field vow-field">
             <label for="vow-select">Promesa de voto *</label>
-            <select id="vow-select" class="select" formControlName="vowPledgeId" aria-describedby="vow-help" [attr.aria-invalid]="!!errors().vow">
-              <option [ngValue]="null">{{ vowPlaceholder() }}</option>
-              @for (pledge of pledgeOptions(); track pledge.id) {
-                <option [ngValue]="pledge.id">{{ pledge.label }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="vow-select"
+              [options]="vowSelectOptions()"
+              [loading]="pledges.isLoading()"
+              [invalid]="!!errors().vow"
+              ariaDescribedBy="vow-help"
+              formControlName="vowPledgeId"
+            />
             @if (errors().vow) {
               <span class="field__error">{{ errors().vow }}</span>
             }

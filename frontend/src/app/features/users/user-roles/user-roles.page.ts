@@ -21,6 +21,7 @@ import {
 } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { SectionPanelComponent } from '../../../shared/ui/section-panel.component';
 import { SegmentedControlComponent } from '../../../shared/ui/segmented-control.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
@@ -62,6 +63,7 @@ const TABS: readonly TabCardItem[] = [
     PageHeaderComponent,
     PaginationComponent,
     RouterLink,
+    SearchableSelectComponent,
     SectionPanelComponent,
     SegmentedControlComponent,
     StatCardComponent,
@@ -162,6 +164,13 @@ export class UserRolesPage {
   protected readonly grantableRoleNames = computed(() =>
     (this.grantContext()?.roles ?? []).map((option) => ROLE_NAMES[option.role]),
   );
+  protected readonly roleFilterOptions = computed<readonly SearchableSelectOption<RoleCode | ''>[]>(() => [
+    { value: '', label: 'Todos los roles' },
+    ...(this.grantContext()?.roles ?? []).map((option) => ({
+      value: option.role,
+      label: ROLE_NAMES[option.role],
+    })),
+  ]);
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
@@ -178,8 +187,8 @@ export class UserRolesPage {
     this.searchTimer = setTimeout(() => this.search.set(text.trim()), SEARCH_DEBOUNCE_MS);
   }
 
-  protected onRoleFilter(event: Event): void {
-    this.roleFilter.set((event.target as HTMLSelectElement).value as RoleCode | '');
+  protected onRoleFilter(role: RoleCode | ''): void {
+    this.roleFilter.set(role);
   }
 
   protected onStatusFilter(value: string): void {

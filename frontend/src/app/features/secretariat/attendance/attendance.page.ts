@@ -20,6 +20,10 @@ import { ExportActionsComponent, ExportFormat } from '../../../shared/ui/export-
 import { ErrorBannerComponent, LoadingComponent } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../shared/ui/searchable-select.component';
 import { SectionPanelComponent } from '../../../shared/ui/section-panel.component';
 import {
   SegmentedControlComponent,
@@ -78,6 +82,7 @@ const TREND_MODES: readonly SegmentOption[] = [
     DialogComponent,
     LoadingComponent,
     ErrorBannerComponent,
+    SearchableSelectComponent,
     AttendanceFormComponent,
     AttendanceTrendComponent,
     AttendanceHistoryComponent,
@@ -124,6 +129,18 @@ export class AttendancePage {
   /** The values of the resources, null while loading or when the call failed (reading a failed resource throws). */
   protected readonly optionsData = computed(() =>
     this.options.hasValue() ? this.options.value() : null,
+  );
+  protected readonly congregationOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
+    (this.optionsData()?.congregations ?? []).map((sede) => ({
+      value: sede.id,
+      label: sede.name,
+    })),
+  );
+  protected readonly meetingTypeOptions = computed<readonly SearchableSelectOption<string>[]>(() =>
+    (this.optionsData()?.meetingTypes ?? []).map((type) => ({
+      value: type.code,
+      label: type.name,
+    })),
   );
   protected readonly historyData = computed(() =>
     this.history.hasValue() ? this.history.value() : null,

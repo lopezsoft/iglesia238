@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { pickSearchableSelect, searchableSelectTrigger } from '../../../shared/ui/searchable-select.testing';
 import { FileDownloadService } from '../../../shared/utils/file-download.service';
 import { CatalogsRepository } from '../../../core/catalogs/catalogs.repository';
 import { CatalogsStore } from '../../../core/catalogs/catalogs.store';
@@ -94,9 +95,7 @@ describe('MembersPage', () => {
     const search = element.querySelector<HTMLInputElement>('#member-search')!;
     search.value = 'rojas';
     search.dispatchEvent(new Event('input'));
-    const sex = element.querySelector<HTMLSelectElement>('#filter-sex')!;
-    sex.value = 'FEMALE';
-    sex.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'filter-sex', 'FEMALE');
     await fixture.whenStable();
     expect(repo.queries.at(-1)).toMatchObject({ text: 'rojas', sex: 'FEMALE', page: 1 });
 
@@ -113,10 +112,8 @@ describe('MembersPage', () => {
 
     const { fixture, repo, element } = render({ wide: true });
     await fixture.whenStable();
-    const select = element.querySelector<HTMLSelectElement>('#filter-congregation')!;
-    expect(select).not.toBeNull();
-    select.value = '11';
-    select.dispatchEvent(new Event('change'));
+    expect(searchableSelectTrigger(element, 'filter-congregation')).not.toBeNull();
+    pickSearchableSelect(fixture, 'filter-congregation', 11);
     await fixture.whenStable();
 
     expect(repo.queries.at(-1)?.congregationId).toBe(11);

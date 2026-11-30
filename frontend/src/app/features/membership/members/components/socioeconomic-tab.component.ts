@@ -13,6 +13,7 @@ import {
   ReadOnlyNoticeComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   SISBEN_LEVELS,
   SOCIOECONOMIC_FLAGS,
@@ -45,6 +46,7 @@ function fromAnswer(answer: Answer): boolean | null {
     LoadingComponent,
     ReactiveFormsModule,
     ReadOnlyNoticeComponent,
+    SearchableSelectComponent,
   ],
   styleUrl: './member-tab.scss',
   templateUrl: './socioeconomic-tab.component.html',
@@ -56,7 +58,15 @@ export class SocioeconomicTabComponent {
   readonly memberId = input.required<number>();
 
   protected readonly flags = SOCIOECONOMIC_FLAGS;
-  protected readonly sisbenLevels = SISBEN_LEVELS;
+  protected readonly answerOptions: readonly SearchableSelectOption<Answer>[] = [
+    { value: '', label: 'Sin dato' },
+    { value: 'yes', label: 'Sí' },
+    { value: 'no', label: 'No' },
+  ];
+  protected readonly sisbenOptions: readonly SearchableSelectOption<string>[] = [
+    { value: '', label: 'Sin dato' },
+    ...SISBEN_LEVELS.map((level) => ({ value: String(level), label: String(level) })),
+  ];
   protected readonly canRead = computed(() => this.auth.can('socioeconomic-profiles.read'));
   protected readonly canWrite = computed(() => this.auth.can('socioeconomic-profiles.write'));
   protected readonly roleNames = computed(() =>

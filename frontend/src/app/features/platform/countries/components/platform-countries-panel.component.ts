@@ -18,6 +18,7 @@ import {
   LoadingComponent,
   PaginationComponent,
 } from '../../../../shared/ui/feedback.components';
+import { SearchableSelectComponent } from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { matchesText, paginate } from '../../../../shared/utils/pagination';
 import { ConfirmDialogComponent } from '../../../organization/structure/components/confirm-dialog.component';
@@ -40,6 +41,7 @@ const PAGE_SIZE = 10;
     ErrorBannerComponent,
     LoadingComponent,
     PaginationComponent,
+    SearchableSelectComponent,
     StatusBadgeComponent,
   ],
   templateUrl: './platform-countries-panel.component.html',
@@ -86,8 +88,8 @@ export class PlatformCountriesPanelComponent {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
-  protected onStatus(event: Event): void {
-    this.status.set((event.target as HTMLSelectElement).value as CountryStatusFilter);
+  protected onStatus(value: CountryStatusFilter): void {
+    this.status.set(value);
   }
 
   protected openStatus(row: PlatformCountryRow): void {

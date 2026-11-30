@@ -15,6 +15,7 @@ import {
 } from '../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { SectionPanelComponent } from '../../../shared/ui/section-panel.component';
 import { SegmentedControlComponent, SegmentOption } from '../../../shared/ui/segmented-control.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
@@ -67,6 +68,7 @@ const TABS: readonly TabCardItem[] = [
     ReadOnlyNoticeComponent,
     ReverseMovementDialogComponent,
     RouterLink,
+    SearchableSelectComponent,
     SectionPanelComponent,
     SegmentedControlComponent,
     StatCardComponent,
@@ -166,6 +168,22 @@ export class CashBookPage {
   });
   /** Accounts a line can be filtered by: those used for movements. */
   protected readonly accountChoices = computed(() => this.optionsData()?.accounts ?? []);
+  protected readonly fundSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() =>
+    (this.optionsData()?.funds ?? []).map((fund) => ({
+      value: fund.id,
+      label: `${fund.name}${fund.isActive ? '' : ' (inactivo)'}`,
+    })),
+  );
+  protected readonly periodSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() =>
+    (this.optionsData()?.periods ?? []).map((period) => ({
+      value: period.id,
+      label: `${period.label} · ${period.status === 'OPEN' ? 'Abierto' : 'Cerrado'}`,
+    })),
+  );
+  protected readonly accountFilterOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todas las cuentas' },
+    ...this.accountChoices().map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` })),
+  ]);
 
   protected readonly cards = computed(() => {
     const view = this.view();
@@ -230,14 +248,14 @@ export class CashBookPage {
     this.tab.set(id === 'vouchers' ? 'vouchers' : 'book');
   }
 
-  protected selectFund(event: Event): void {
-    this.fundId.set(Number((event.target as HTMLSelectElement).value));
+  protected selectFund(fundId: number | null): void {
+    this.fundId.set(fundId);
     this.flash.set(null);
     this.reportError.set(null);
   }
 
-  protected selectPeriod(event: Event): void {
-    this.periodId.set(Number((event.target as HTMLSelectElement).value));
+  protected selectPeriod(periodId: number | null): void {
+    this.periodId.set(periodId);
     this.flash.set(null);
     this.reportError.set(null);
   }
@@ -250,9 +268,8 @@ export class CashBookPage {
     this.direction.set(value === 'IN' || value === 'OUT' ? value : '');
   }
 
-  protected selectAccount(event: Event): void {
-    const value = Number((event.target as HTMLSelectElement).value);
-    this.accountId.set(value > 0 ? value : null);
+  protected selectAccount(accountId: number | null): void {
+    this.accountId.set(accountId && accountId > 0 ? accountId : null);
   }
 
   protected onSearch(text: string): void {

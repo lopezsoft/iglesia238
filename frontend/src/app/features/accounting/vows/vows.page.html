@@ -78,12 +78,12 @@
       <div class="toolbar">
         <div class="field">
           <label for="vow-type-filter">Tipo de aporte</label>
-          <select id="vow-type-filter" class="select" (change)="onType($event)">
-            <option value="" [selected]="typeId() === null">Todos</option>
-            @for (type of data.vowTypes; track type.id) {
-              <option [value]="type.id" [selected]="typeId() === type.id">{{ type.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="vow-type-filter"
+            [options]="vowTypeFilterOptions()"
+            [value]="typeId()"
+            (valueChange)="onType($event)"
+          />
         </div>
         <label class="checkbox overdue" for="vow-overdue">
           <input id="vow-overdue" type="checkbox" [checked]="overdueOnly()" (change)="onOverdue($event)" />

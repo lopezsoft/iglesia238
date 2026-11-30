@@ -7,17 +7,16 @@
     @if (context().congregations.length > 1) {
       <div class="field">
         <label for="term-sede">Sede *</label>
-        <select
-          id="term-sede"
-          class="select"
+        <app-searchable-select
+          selectId="term-sede"
           formControlName="congregationId"
-          aria-describedby="term-sede-error"
-        >
-          <option [ngValue]="null" disabled>Selecciona una sede</option>
-          @for (sede of context().congregations; track sede.id) {
-            <option [ngValue]="sede.id">{{ sede.name }}</option>
-          }
-        </select>
+          [options]="congregationOptions()"
+          placeholder="Selecciona una sede"
+          searchPlaceholder="Buscar sede…"
+          [required]="true"
+          [invalid]="invalid(form.controls.congregationId)"
+          ariaDescribedBy="term-sede-error"
+        />
         @if (invalid(form.controls.congregationId)) {
           <span id="term-sede-error" class="field__error">Selecciona la sede del periodo.</span>
         }

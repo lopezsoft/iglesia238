@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MEMBER_STATUS_LABELS, MemberStatus } from '../../../../core/models/membership.model';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { MANUAL_STATUS_TARGETS, MemberDetail, todayIso } from '../data/members.models';
 import { MembersRepository } from '../data/members.repository';
 import { CommandState } from './command-state';
@@ -30,7 +31,7 @@ const EFFECTS: Readonly<Partial<Record<MemberStatus, string>>> = {
 @Component({
   selector: 'app-status-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   template: `
     <app-dialog [(open)]="open" title="Cambiar el estado del miembro">
       <form id="status-form" class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -42,11 +43,11 @@ const EFFECTS: Readonly<Partial<Record<MemberStatus, string>>> = {
         </p>
         <div class="field">
           <label for="status-target">Nuevo estado *</label>
-          <select id="status-target" class="select" formControlName="status">
-            @for (target of targets(); track target) {
-              <option [value]="target">{{ labels[target] }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="status-target"
+            [options]="targetOptions()"
+            formControlName="status"
+          />
           @if (effectText(); as text) {
             <span class="field__hint">{{ text }}</span>
           }
@@ -117,6 +118,9 @@ export class StatusDialogComponent {
   });
 
   protected readonly targets = computed(() => MANUAL_STATUS_TARGETS[this.member().status]);
+  protected readonly targetOptions = computed<readonly SearchableSelectOption<MemberStatus>[]>(() =>
+    this.targets().map((target) => ({ value: target, label: MEMBER_STATUS_LABELS[target] })),
+  );
   private readonly selected = signal<MemberStatus>('INACTIVE');
   protected readonly reasonRequired = computed(() => this.selected() !== 'ACTIVE');
   protected readonly effectText = computed(() => EFFECTS[this.selected()] ?? null);

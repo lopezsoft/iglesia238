@@ -90,21 +90,19 @@
 
       <div class="field">
         <label for="legal-entity-country">País *</label>
-        <select
-          id="legal-entity-country"
-          class="select"
+        <app-searchable-select
+          selectId="legal-entity-country"
           formControlName="countryId"
-          [attr.aria-invalid]="countryError() || showError('countryId', 'min') ? 'true' : null"
-          aria-describedby="legal-entity-country-hint legal-entity-country-error"
-          (change)="onCountryChanged()"
-        >
-          <option [ngValue]="0" disabled>
-            {{ country.countries.isLoading() ? 'Cargando países…' : 'Selecciona el país' }}
-          </option>
-          @for (option of country.options(); track option.id) {
-            <option [ngValue]="option.id">{{ country.label(option) }}</option>
-          }
-        </select>
+          [options]="countrySelectOptions()"
+          [placeholder]="country.countries.isLoading() ? 'Cargando países…' : 'Selecciona el país'"
+          searchPlaceholder="Buscar país…"
+          loadingText="Cargando países…"
+          [loading]="country.countries.isLoading()"
+          [required]="true"
+          [invalid]="!!countryError() || showError('countryId', 'min')"
+          ariaDescribedBy="legal-entity-country-hint legal-entity-country-error"
+          (valueChange)="onCountryChanged()"
+        />
         <span id="legal-entity-country-hint" class="field__hint"
           >Las sedes de esta razón social deben estar en este país.</span
         >
@@ -123,27 +121,26 @@
         <label for="legal-entity-region"
           >Departamento / estado{{ country.hasMunicipalities() === false ? '' : ' *' }}</label
         >
-        <select
-          id="legal-entity-region"
-          class="select"
+        <app-searchable-select
+          selectId="legal-entity-region"
           formControlName="regionCode"
-          [attr.aria-invalid]="showRegionError() ? 'true' : null"
-          aria-describedby="legal-entity-region-hint legal-entity-region-error"
-          (change)="onRegionChanged()"
-        >
-          <option value="">
-            {{
-              country.hasMunicipalities() === false
-                ? 'No hay departamentos cargados'
-                : country.regions.isLoading()
-                  ? 'Cargando departamentos…'
-                  : 'Selecciona el departamento o estado'
-            }}
-          </option>
-          @for (option of country.regionOptions(); track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
+          [options]="regionSelectOptions()"
+          [emptyValue]="''"
+          [clearable]="true"
+          [placeholder]="
+            country.hasMunicipalities() === false
+              ? 'No hay departamentos cargados'
+              : country.regions.isLoading()
+                ? 'Cargando departamentos…'
+                : 'Selecciona el departamento o estado'
+          "
+          searchPlaceholder="Buscar departamento o estado…"
+          loadingText="Cargando departamentos…"
+          [loading]="country.regions.isLoading()"
+          [invalid]="showRegionError()"
+          ariaDescribedBy="legal-entity-region-hint legal-entity-region-error"
+          (valueChange)="onRegionChanged()"
+        />
         <span id="legal-entity-region-hint" class="field__hint"
           >Filtra los municipios del departamento o estado seleccionado.</span
         >

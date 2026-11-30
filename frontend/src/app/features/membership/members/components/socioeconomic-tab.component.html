@@ -102,21 +102,20 @@
       @for (flag of flags; track flag.key) {
         <div class="field">
           <label [for]="'socio-' + flag.key">{{ flag.label }}</label>
-          <select class="select" [id]="'socio-' + flag.key" [formControlName]="flag.key">
-            <option value="">Sin dato</option>
-            <option value="yes">Sí</option>
-            <option value="no">No</option>
-          </select>
+          <app-searchable-select
+            [selectId]="'socio-' + flag.key"
+            [options]="answerOptions"
+            [formControlName]="flag.key"
+          />
         </div>
       }
       <div class="field">
         <label for="socio-sisben">Nivel del SISBÉN</label>
-        <select id="socio-sisben" class="select" formControlName="sisbenLevel">
-          <option value="">Sin dato</option>
-          @for (level of sisbenLevels; track level) {
-            <option [value]="'' + level">{{ level }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="socio-sisben"
+          [options]="sisbenOptions"
+          formControlName="sisbenLevel"
+        />
       </div>
     </div>
   </form>

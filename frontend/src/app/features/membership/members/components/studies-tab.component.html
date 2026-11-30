@@ -126,18 +126,19 @@
     <div class="form-grid">
       <div class="field">
         <label for="study-type">Tipo de estudio *</label>
-        <select id="study-type" class="select" formControlName="studyTypeCode">
-          @for (type of studyTypes(); track type.code) {
-            <option [value]="type.code">{{ type.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="study-type"
+          [options]="studyTypeOptions()"
+          formControlName="studyTypeCode"
+        />
       </div>
       <div class="field">
         <label for="study-status">Estado *</label>
-        <select id="study-status" class="select" formControlName="status">
-          <option value="COMPLETED">{{ statusLabels.COMPLETED }}</option>
-          <option value="IN_PROGRESS">{{ statusLabels.IN_PROGRESS }}</option>
-        </select>
+        <app-searchable-select
+          selectId="study-status"
+          [options]="studyStatusOptions"
+          formControlName="status"
+        />
       </div>
     </div>
     <div class="field">

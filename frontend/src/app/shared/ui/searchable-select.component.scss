@@ -1,0 +1,298 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+:host(.ng-invalid.ng-touched) .searchable-select__control {
+  border-color: $color-danger;
+}
+
+.searchable-select {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+
+  &__control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: $control-height;
+    background: $color-surface-2;
+    border: 1px solid $color-border;
+    border-radius: $radius-control;
+    color: $color-ink;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+
+    &:hover:not(&--disabled) {
+      border-color: $color-border-strong;
+    }
+
+    &--open,
+    &:focus-within:not(&--disabled) {
+      background: $color-surface;
+      border-color: $color-primary;
+      box-shadow: 0 0 0 3px $color-primary-ring;
+    }
+
+    &--invalid {
+      border-color: $color-danger;
+    }
+
+    &--disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    &--lg {
+      min-height: $control-height-lg;
+      border-radius: $radius-input-lg;
+
+      .searchable-select__trigger {
+        min-height: calc(#{$control-height-lg} - 2px);
+        padding-left: $space-4;
+      }
+    }
+  }
+
+  &__trigger {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: calc(#{$control-height} - 2px);
+    display: flex;
+    align-items: center;
+    padding: $space-1 $space-3;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:disabled {
+      color: $color-ink-muted;
+      cursor: not-allowed;
+    }
+  }
+
+  &__value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &--placeholder {
+      color: $color-ink-subtle;
+    }
+  }
+
+  &__actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: $space-1;
+    padding-right: $space-2;
+  }
+
+  &__clear {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: $radius-xs;
+    background: transparent;
+    color: $color-ink-subtle;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: $color-surface-2;
+      color: $color-ink;
+    }
+  }
+
+  &__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $color-ink-muted;
+    pointer-events: none;
+    transition: transform 140ms ease;
+
+    &--open {
+      transform: rotate(180deg);
+      color: $color-primary;
+    }
+  }
+
+  &__spinner {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid $color-border-strong;
+    border-top-color: $color-primary;
+    border-radius: $radius-pill;
+    animation: app-spin 650ms linear infinite;
+  }
+
+  &__panel {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: $color-surface;
+    border: 1px solid $color-border-strong;
+    border-radius: $radius-control;
+    box-shadow: $shadow-overlay;
+  }
+
+  &__search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: $space-2;
+    border-bottom: 1px solid $color-border;
+    background: $color-surface-tint;
+  }
+
+  &__search-icon {
+    position: absolute;
+    left: $space-4;
+    color: $color-ink-subtle;
+    pointer-events: none;
+  }
+
+  &__search-input {
+    width: 100%;
+    min-height: 2rem;
+    padding: $space-1 $space-6 $space-1 2rem;
+    border: 1px solid $color-border;
+    border-radius: $radius-xs;
+    background: $color-surface;
+    color: $color-ink;
+    font-size: $font-size-sm;
+
+    &::placeholder {
+      color: $color-ink-subtle;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: $color-primary;
+      box-shadow: 0 0 0 2px $color-primary-ring;
+    }
+  }
+
+  &__search-clear {
+    position: absolute;
+    right: $space-3;
+    display: inline-grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: $radius-xs;
+    background: transparent;
+    color: $color-ink-subtle;
+    cursor: pointer;
+
+    &:hover {
+      background: $color-surface-2;
+      color: $color-ink;
+    }
+  }
+
+  &__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: $space-1;
+    overflow-y: auto;
+    list-style: none;
+    @include thin-scrollbar;
+  }
+
+  &__group {
+    padding: $space-2 $space-3 $space-1;
+    color: $color-ink-subtle;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-bold;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    padding: $space-2 $space-3;
+    border-radius: $radius-xs;
+    color: $color-ink;
+    font-size: $font-size-sm;
+    cursor: pointer;
+    user-select: none;
+
+    &.is-active {
+      background: $color-surface-2;
+    }
+
+    &.is-selected {
+      background: $color-primary-soft;
+      color: $color-primary-strong;
+      font-weight: $font-weight-semibold;
+    }
+
+    &.is-disabled {
+      opacity: 0.55;
+      color: $color-ink-muted;
+      cursor: not-allowed;
+    }
+  }
+
+  &__option-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__option-label {
+    overflow-wrap: anywhere;
+  }
+
+  &__option-hint {
+    color: $color-ink-muted;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-regular;
+  }
+
+  &__option-check {
+    flex-shrink: 0;
+    color: $color-primary;
+  }
+
+  &__empty {
+    padding: $space-3;
+    color: $color-ink-muted;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+}

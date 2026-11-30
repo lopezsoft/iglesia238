@@ -8,6 +8,7 @@ import { ErrorBannerComponent, LoadingComponent, ReadOnlyNoticeComponent } from 
 import { ExportActionsComponent } from '../../../shared/ui/export-actions.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../shared/ui/searchable-select.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
 import { FileDownloadService } from '../../../shared/utils/file-download.service';
 import { VOW_PLEDGE_STATUS_LABELS, VowPledgeStatus } from '../data/accounting.models';
@@ -39,6 +40,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     NewVowDialogComponent,
     PageHeaderComponent,
     ReadOnlyNoticeComponent,
+    SearchableSelectComponent,
     StatCardComponent,
     VowDetailDrawerComponent,
     VowsTableComponent,
@@ -88,6 +90,10 @@ export class VowsPage {
   });
 
   protected readonly canCreate = computed(() => this.canWrite() && (this.overview()?.congregationScoped ?? false));
+  protected readonly vowTypeFilterOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todos' },
+    ...(this.overview()?.vowTypes ?? []).map((type) => ({ value: type.id, label: type.name })),
+  ]);
 
   protected readonly statusChips = computed(() => {
     const counts = this.overview()?.statusCounts;
@@ -160,9 +166,8 @@ export class VowsPage {
     this.searchText.set('');
   }
 
-  protected onType(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.typeId.set(value === '' ? null : Number(value));
+  protected onType(value: number | null): void {
+    this.typeId.set(value);
   }
 
   protected onOverdue(event: Event): void {

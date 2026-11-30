@@ -13,17 +13,16 @@
   <div class="card__header list-header">
     <div class="field filter">
       <label for="legal-entity-denomination-filter">Denominación</label>
-      <select
-        id="legal-entity-denomination-filter"
-        class="select"
-        [value]="denominationFilter() ?? ''"
-        (change)="onFilter($event)"
-      >
-        <option value="">Todas las denominaciones</option>
-        @for (option of denominationOptions(); track option.id) {
-          <option [value]="option.id">{{ option.name }}{{ option.isActive ? '' : ' (inactiva)' }}</option>
-        }
-      </select>
+      <app-searchable-select
+        selectId="legal-entity-denomination-filter"
+        [options]="denominationSelectOptions()"
+        [value]="denominationFilter()"
+        [emptyValue]="null"
+        [loading]="denominations.isLoading()"
+        loadingText="Cargando denominaciones…"
+        searchPlaceholder="Buscar denominación…"
+        (valueChange)="onFilter($event)"
+      />
     </div>
   </div>
 

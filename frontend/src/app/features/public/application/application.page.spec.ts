@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { DomainError } from '../../../core/errors/domain-error';
+import { pickSearchableSelect } from '../../../shared/ui/searchable-select.testing';
 import { ApplicationPage } from './application.page';
 import {
   ApplicationStatusCheck,
@@ -83,9 +84,14 @@ async function render() {
     return found;
   };
   const fill = (selector: string, value: string) => {
-    const control = field<HTMLInputElement | HTMLSelectElement>(selector);
-    control.value = value;
-    control.dispatchEvent(new Event(control instanceof HTMLSelectElement ? 'change' : 'input'));
+    const control = field<HTMLElement>(selector);
+    if (control.closest('app-searchable-select')) {
+      pickSearchableSelect(fixture, selector, value);
+      return;
+    }
+    const input = control as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
   };
   const next = async () => {
     field<HTMLFormElement>('form').dispatchEvent(new Event('submit'));

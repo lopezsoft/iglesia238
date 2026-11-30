@@ -91,26 +91,26 @@
                       </span>
                     }
                   </div>
-                  <select
-                    id="register-region"
-                    class="select"
+                  <app-searchable-select
+                    selectId="register-region"
+                    [options]="regionSelectOptions()"
                     [value]="selectedRegionCode()"
+                    [emptyValue]="''"
+                    [clearable]="true"
+                    [placeholder]="
+                      regionsResource.isLoading()
+                        ? 'Cargando departamentos…'
+                        : 'Selecciona el departamento o estado…'
+                    "
+                    searchPlaceholder="Buscar departamento o estado…"
+                    loadingText="Cargando departamentos…"
+                    [loading]="regionsResource.isLoading()"
                     [disabled]="!municipalitiesAvailable() || regionsResource.isLoading()"
-                    [attr.aria-invalid]="regionInvalid() ? 'true' : null"
-                    [attr.aria-describedby]="regionInvalid() ? 'register-region-hint register-region-error' : 'register-region-hint'"
-                    (change)="onRegionChange($any($event.target).value)"
-                  >
-                    <option value="">
-                      {{
-                        regionsResource.isLoading()
-                          ? 'Cargando departamentos…'
-                          : 'Selecciona el departamento o estado…'
-                      }}
-                    </option>
-                    @for (region of regions(); track region.code) {
-                      <option [value]="region.code">{{ region.name }}</option>
-                    }
-                  </select>
+                    [required]="true"
+                    [invalid]="regionInvalid()"
+                    [ariaDescribedBy]="regionInvalid() ? 'register-region-hint register-region-error' : 'register-region-hint'"
+                    (valueChange)="onRegionChange($event)"
+                  />
                   <span id="register-region-hint" class="field__hint">
                     Filtra los municipios del departamento o estado seleccionado.
                   </span>

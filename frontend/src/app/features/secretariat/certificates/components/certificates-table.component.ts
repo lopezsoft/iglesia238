@@ -20,6 +20,10 @@ import {
   PaginationComponent,
 } from '../../../../shared/ui/feedback.components';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import {
+  SearchableSelectComponent,
+  type SearchableSelectOption,
+} from '../../../../shared/ui/searchable-select.component';
 import { StatusBadgeComponent } from '../../../../shared/ui/status-badge.component';
 import { FileDownloadService } from '../../../../shared/utils/file-download.service';
 import {
@@ -49,6 +53,7 @@ const SEARCH_DEBOUNCE_MS = 300;
     ErrorBannerComponent,
     EmptyStateComponent,
     PaginationComponent,
+    SearchableSelectComponent,
     CertificateViewDialogComponent,
     VoidDialogComponent,
   ],
@@ -67,6 +72,18 @@ export class CertificatesTableComponent {
   private readonly files = inject(FileDownloadService);
 
   protected readonly statusLabels = CERTIFICATE_STATUS_LABELS;
+  protected readonly typeFilterOptions = computed<readonly SearchableSelectOption<string | null>[]>(() => [
+    { value: null, label: 'Todos los tipos' },
+    ...this.types().map((type) => ({
+      value: type.code,
+      label: type.name,
+    })),
+  ]);
+  protected readonly statusFilterOptions: readonly SearchableSelectOption<CertificateStatus | null>[] = [
+    { value: null, label: 'Todos los estados' },
+    { value: 'ISSUED', label: 'Vigente' },
+    { value: 'VOIDED', label: 'Anulado' },
+  ];
   protected readonly hasSede = computed(() => this.auth.tenant().congregationId !== null);
   protected readonly canIssue = computed(
     () =>
@@ -132,13 +149,13 @@ export class CertificatesTableComponent {
     return target ? `${target.number} · ${target.typeName} · ${target.memberName}` : '';
   });
 
-  protected onTypeFilter(value: string): void {
+  protected onTypeFilter(value: string | null): void {
     this.typeFilter.set(value === '' ? null : value);
     this.page.set(1);
   }
 
-  protected onStatusFilter(value: string): void {
-    this.statusFilter.set(value === 'ISSUED' || value === 'VOIDED' ? value : null);
+  protected onStatusFilter(value: CertificateStatus | null): void {
+    this.statusFilter.set(value);
     this.page.set(1);
   }
 

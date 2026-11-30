@@ -39,13 +39,16 @@
 
       <div class="field">
         <label for="sex">Sexo *</label>
-        <select id="sex" class="select" formControlName="sex" required [attr.aria-describedby]="errorId('sex')"
-          [attr.aria-invalid]="ariaInvalid('sex')">
-          <option value="" disabled>Selecciona…</option>
-          @for (option of sexOptions; track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="sex"
+          formControlName="sex"
+          [options]="sexSelectOptions"
+          placeholder="Selecciona…"
+          searchPlaceholder="Buscar sexo…"
+          [required]="true"
+          [invalid]="invalid('sex')"
+          [ariaDescribedBy]="errorId('sex')"
+        />
         @if (invalid('sex')) {
           <p id="sex-error" class="field__error">Selecciona una opción.</p>
         }
@@ -53,11 +56,13 @@
 
       <div class="field">
         <label for="documentTypeCode">Tipo de documento *</label>
-        <select id="documentTypeCode" class="select" formControlName="documentTypeCode" required>
-          @for (type of documentTypes(); track type.code) {
-            <option [value]="type.code">{{ type.code }} · {{ type.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="documentTypeCode"
+          formControlName="documentTypeCode"
+          [options]="documentTypeSelectOptions()"
+          searchPlaceholder="Buscar tipo de documento…"
+          [required]="true"
+        />
       </div>
 
       <div class="field">
@@ -76,13 +81,16 @@
       @if (regions().length > 0) {
         <div class="field">
           <label for="issuePlaceRegionCode">Departamento de expedición</label>
-          <select id="issuePlaceRegionCode" class="select" [value]="issuePlaceRegionCode()"
-            (change)="onIssuePlaceRegionChange($any($event.target).value)">
-            <option value="">Selecciona el departamento…</option>
-            @for (region of regions(); track region.code) {
-              <option [value]="region.code">{{ region.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="issuePlaceRegionCode"
+            [options]="regionSelectOptions()"
+            [value]="issuePlaceRegionCode()"
+            [emptyValue]="''"
+            [clearable]="true"
+            placeholder="Selecciona el departamento…"
+            searchPlaceholder="Buscar departamento…"
+            (valueChange)="onIssuePlaceRegionChange($event)"
+          />
         </div>
       }
 
@@ -101,13 +109,16 @@
       @if (regions().length > 0) {
         <div class="field">
           <label for="birthPlaceRegionCode">Departamento de nacimiento</label>
-          <select id="birthPlaceRegionCode" class="select" [value]="birthPlaceRegionCode()"
-            (change)="onBirthPlaceRegionChange($any($event.target).value)">
-            <option value="">Selecciona el departamento…</option>
-            @for (region of regions(); track region.code) {
-              <option [value]="region.code">{{ region.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="birthPlaceRegionCode"
+            [options]="regionSelectOptions()"
+            [value]="birthPlaceRegionCode()"
+            [emptyValue]="''"
+            [clearable]="true"
+            placeholder="Selecciona el departamento…"
+            searchPlaceholder="Buscar departamento…"
+            (valueChange)="onBirthPlaceRegionChange($event)"
+          />
         </div>
       }
 
@@ -142,13 +153,16 @@
       @if (regions().length > 0) {
         <div class="field">
           <label for="residenceRegionCode">Departamento / estado de residencia *</label>
-          <select id="residenceRegionCode" class="select" [value]="residenceRegionCode()"
-            (change)="onResidenceRegionChange($any($event.target).value)">
-            <option value="">Selecciona el departamento o estado…</option>
-            @for (region of regions(); track region.code) {
-              <option [value]="region.code">{{ region.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="residenceRegionCode"
+            [options]="regionSelectOptions()"
+            [value]="residenceRegionCode()"
+            [emptyValue]="''"
+            [clearable]="true"
+            placeholder="Selecciona el departamento o estado…"
+            searchPlaceholder="Buscar departamento o estado…"
+            (valueChange)="onResidenceRegionChange($event)"
+          />
           <p class="field__hint">Filtra los municipios del departamento seleccionado.</p>
         </div>
       }
@@ -218,12 +232,15 @@
 
       <div class="field">
         <label for="educationLevelCode">Nivel educativo / Escolaridad</label>
-        <select id="educationLevelCode" class="select" formControlName="educationLevelCode">
-          <option value="">Selecciona…</option>
-          @for (level of educationLevels(); track level.code) {
-            <option [value]="level.code">{{ level.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="educationLevelCode"
+          formControlName="educationLevelCode"
+          [options]="educationLevelSelectOptions()"
+          [emptyValue]="''"
+          [clearable]="true"
+          placeholder="Selecciona…"
+          searchPlaceholder="Buscar nivel educativo…"
+        />
       </div>
 
       <div class="field">
@@ -266,13 +283,16 @@
     <div class="form-grid">
       <div class="field">
         <label for="maritalStatusCode">Estado civil *</label>
-        <select id="maritalStatusCode" class="select" formControlName="maritalStatusCode" required
-          [attr.aria-describedby]="errorId('maritalStatusCode')" [attr.aria-invalid]="ariaInvalid('maritalStatusCode')">
-          <option value="" disabled>Selecciona…</option>
-          @for (status of maritalStatuses(); track status.code) {
-            <option [value]="status.code">{{ status.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="maritalStatusCode"
+          formControlName="maritalStatusCode"
+          [options]="maritalStatusSelectOptions()"
+          placeholder="Selecciona…"
+          searchPlaceholder="Buscar estado civil…"
+          [required]="true"
+          [invalid]="invalid('maritalStatusCode')"
+          [ariaDescribedBy]="errorId('maritalStatusCode')"
+        />
         @if (invalid('maritalStatusCode')) {
           <p id="maritalStatusCode-error" class="field__error">Selecciona tu estado civil.</p>
         }
@@ -307,11 +327,15 @@
       @if (isDivorcedOrSeparated()) {
         <div class="field">
           <label for="passedEcclesiasticalTribunal">¿Pasó por el Tribunal Eclesiástico?</label>
-          <select id="passedEcclesiasticalTribunal" class="select" formControlName="passedEcclesiasticalTribunal">
-            <option value="">Selecciona…</option>
-            <option value="yes">Sí</option>
-            <option value="no">No</option>
-          </select>
+          <app-searchable-select
+            selectId="passedEcclesiasticalTribunal"
+            formControlName="passedEcclesiasticalTribunal"
+            [options]="tribunalOptions"
+            [emptyValue]="''"
+            [clearable]="true"
+            placeholder="Selecciona…"
+            searchPlaceholder="Buscar opción…"
+          />
         </div>
 
         <div class="field">
@@ -357,11 +381,12 @@
 
       <div class="field">
         <label for="baptism">¿Estás bautizado(a) en el Nombre de Jesús?</label>
-        <select id="baptism" class="select" formControlName="baptism">
-          @for (option of baptismOptions; track option.value) {
-            <option [value]="option.value">{{ option.name }}</option>
-          }
-        </select>
+        <app-searchable-select
+          selectId="baptism"
+          formControlName="baptism"
+          [options]="baptismSelectOptions"
+          searchPlaceholder="Buscar opción…"
+        />
       </div>
 
       @if (isBaptizedYes()) {
@@ -373,13 +398,16 @@
         @if (regions().length > 0) {
           <div class="field">
             <label for="baptismRegionCode">Departamento de bautismo</label>
-            <select id="baptismRegionCode" class="select" [value]="baptismRegionCode()"
-              (change)="onBaptismRegionChange($any($event.target).value)">
-              <option value="">Selecciona el departamento…</option>
-              @for (region of regions(); track region.code) {
-                <option [value]="region.code">{{ region.name }}</option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="baptismRegionCode"
+              [options]="regionSelectOptions()"
+              [value]="baptismRegionCode()"
+              [emptyValue]="''"
+              [clearable]="true"
+              placeholder="Selecciona el departamento…"
+              searchPlaceholder="Buscar departamento…"
+              (valueChange)="onBaptismRegionChange($event)"
+            />
           </div>
         }
 

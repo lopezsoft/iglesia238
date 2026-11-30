@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { IconComponent } from '../../../../shared/ui/icon.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import {
   CONTRIBUTION_CATEGORIES,
   CONTRIBUTION_CATEGORY_LABELS,
@@ -25,7 +26,7 @@ const STATUSES: readonly ContributionDisplayStatus[] = ['RECORDED', 'SETTLED', '
 @Component({
   selector: 'app-contribution-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, SearchableSelectComponent],
   template: `
     <section class="card filters" aria-labelledby="filters-title">
       <div class="filters__head">
@@ -40,14 +41,12 @@ const STATUSES: readonly ContributionDisplayStatus[] = ['RECORDED', 'SETTLED', '
       <div class="filters__grid">
         <div class="field">
           <label for="filter-period">Periodo</label>
-          <select id="filter-period" class="select" (change)="periodKey.set(valueOf($event))">
-            @for (period of options().periods; track period.year + '-' + period.month) {
-              <option [value]="keyOf(period)" [selected]="periodKey() === keyOf(period)">
-                {{ period.label }}{{ options().congregationScoped && period.status === 'CLOSED' ? ' · cerrado' : '' }}
-              </option>
-            }
-            <option [value]="custom" [selected]="periodKey() === custom">Rango de fechas…</option>
-          </select>
+          <app-searchable-select
+            selectId="filter-period"
+            [options]="periodOptions()"
+            [value]="periodKey()"
+            (valueChange)="periodKey.set($event)"
+          />
         </div>
         @if (periodKey() === custom) {
           <div class="field">
@@ -61,39 +60,39 @@ const STATUSES: readonly ContributionDisplayStatus[] = ['RECORDED', 'SETTLED', '
         }
         <div class="field">
           <label for="filter-category">Categoría</label>
-          <select id="filter-category" class="select" (change)="category.set(categoryOf($event))">
-            <option value="" [selected]="category() === null">Todas</option>
-            @for (item of categories; track item) {
-              <option [value]="item" [selected]="category() === item">{{ categoryLabels[item] }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-category"
+            [options]="categoryOptions"
+            [value]="category()"
+            (valueChange)="category.set($event)"
+          />
         </div>
         <div class="field">
           <label for="filter-type">Tipo de aporte</label>
-          <select id="filter-type" class="select" (change)="typeId.set(numberOf($event))">
-            <option value="" [selected]="typeId() === null">Todos</option>
-            @for (type of options().types; track type.id) {
-              <option [value]="type.id" [selected]="typeId() === type.id">{{ type.name }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-type"
+            [options]="typeOptions()"
+            [value]="typeId()"
+            (valueChange)="typeId.set($event)"
+          />
         </div>
         <div class="field">
           <label for="filter-method">Medio de pago</label>
-          <select id="filter-method" class="select" (change)="method.set(methodOf($event))">
-            <option value="" [selected]="method() === null">Todos</option>
-            @for (item of methods; track item) {
-              <option [value]="item" [selected]="method() === item">{{ methodLabels[item] }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-method"
+            [options]="methodOptions"
+            [value]="method()"
+            (valueChange)="method.set($event)"
+          />
         </div>
         <div class="field">
           <label for="filter-status">Estado</label>
-          <select id="filter-status" class="select" (change)="status.set(statusOf($event))">
-            <option value="" [selected]="status() === null">Todos</option>
-            @for (item of statuses; track item) {
-              <option [value]="item" [selected]="status() === item">{{ statusLabels[item] }}</option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-status"
+            [options]="statusOptions"
+            [value]="status()"
+            (valueChange)="status.set($event)"
+          />
         </div>
         <div class="field filters__search">
           <label for="filter-search">Buscar</label>
@@ -182,13 +181,29 @@ export class ContributionFiltersComponent {
   readonly cleared = output<void>();
 
   protected readonly custom = CUSTOM_PERIOD;
-  protected readonly categories = CONTRIBUTION_CATEGORIES;
-  protected readonly categoryLabels = CONTRIBUTION_CATEGORY_LABELS;
-  protected readonly methods = PAYMENT_METHODS;
-  protected readonly methodLabels = PAYMENT_METHOD_LABELS;
-  protected readonly statuses = STATUSES;
-  protected readonly statusLabels = CONTRIBUTION_STATUS_LABELS;
-  protected readonly keyOf = monthKey;
+  protected readonly periodOptions = computed<readonly SearchableSelectOption<string>[]>(() => [
+    ...this.options().periods.map((period) => ({
+      value: monthKey(period),
+      label: `${period.label}${this.options().congregationScoped && period.status === 'CLOSED' ? ' · cerrado' : ''}`,
+    })),
+    { value: CUSTOM_PERIOD, label: 'Rango de fechas…' },
+  ]);
+  protected readonly categoryOptions: readonly SearchableSelectOption<ContributionCategory | null>[] = [
+    { value: null, label: 'Todas' },
+    ...CONTRIBUTION_CATEGORIES.map((item) => ({ value: item, label: CONTRIBUTION_CATEGORY_LABELS[item] })),
+  ];
+  protected readonly typeOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Todos' },
+    ...this.options().types.map((type) => ({ value: type.id, label: type.name })),
+  ]);
+  protected readonly methodOptions: readonly SearchableSelectOption<PaymentMethod | null>[] = [
+    { value: null, label: 'Todos' },
+    ...PAYMENT_METHODS.map((item) => ({ value: item, label: PAYMENT_METHOD_LABELS[item] })),
+  ];
+  protected readonly statusOptions: readonly SearchableSelectOption<ContributionDisplayStatus | null>[] = [
+    { value: null, label: 'Todos' },
+    ...STATUSES.map((item) => ({ value: item, label: CONTRIBUTION_STATUS_LABELS[item] })),
+  ];
 
   /** Filters other than the period that are set, to offer "Limpiar filtros". */
   protected readonly activeCount = computed(
@@ -199,23 +214,6 @@ export class ContributionFiltersComponent {
   );
 
   protected valueOf(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
-  }
-
-  protected numberOf(event: Event): number | null {
-    const value = this.valueOf(event);
-    return value === '' ? null : Number(value);
-  }
-
-  protected categoryOf(event: Event): ContributionCategory | null {
-    return (this.valueOf(event) || null) as ContributionCategory | null;
-  }
-
-  protected methodOf(event: Event): PaymentMethod | null {
-    return (this.valueOf(event) || null) as PaymentMethod | null;
-  }
-
-  protected statusOf(event: Event): ContributionDisplayStatus | null {
-    return (this.valueOf(event) || null) as ContributionDisplayStatus | null;
+    return (event.target as HTMLInputElement).value;
   }
 }

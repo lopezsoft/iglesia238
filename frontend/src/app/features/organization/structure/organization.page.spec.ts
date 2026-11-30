@@ -7,6 +7,11 @@ import { Scope, SessionUser } from '../../../core/auth/session.model';
 import { CatalogsRepository, MunicipalitySearch } from '../../../core/catalogs/catalogs.repository';
 import { DomainError } from '../../../core/errors/domain-error';
 import { Country, Municipality, Region } from '../../../core/models/catalogs';
+import {
+  pickSearchableSelect,
+  readSearchableSelectOptions,
+  searchableSelectTrigger,
+} from '../../../shared/ui/searchable-select.testing';
 import { CongregationFormDialogComponent } from './components/congregation-form-dialog.component';
 import { LegalEntityFormDialogComponent } from './components/legal-entity-form-dialog.component';
 import { MunicipalitySelectComponent } from './components/municipality-select.component';
@@ -378,35 +383,33 @@ describe('LegalEntityFormDialogComponent', () => {
     const nameInput = element.querySelector<HTMLInputElement>('#legal-entity-name')!;
     expect(document.activeElement).toBe(nameInput);
 
-    const regionSelect = element.querySelector<HTMLSelectElement>('#legal-entity-region')!;
-    expect(Array.from(regionSelect.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el departamento o estado',
+    const regionTrigger = searchableSelectTrigger(element, 'legal-entity-region');
+    expect(regionTrigger.textContent?.trim()).toBe('Selecciona el departamento o estado');
+    expect(readSearchableSelectOptions(fixture, 'legal-entity-region').map((option) => option.label)).toEqual([
       'Antioquia',
       'Bolívar',
     ]);
 
-    regionSelect.value = '05';
-    regionSelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'legal-entity-region', '05');
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const municipalitySelect = element.querySelector<HTMLSelectElement>('#legal-entity-municipality')!;
-    expect(document.activeElement).toBe(municipalitySelect);
+    const municipalityTrigger = searchableSelectTrigger(element, 'legal-entity-municipality');
+    expect(document.activeElement).toBe(municipalityTrigger);
     expect(catalogs.searches.at(-1)).toEqual({
       search: '',
       countryId: 1,
       regionCode: '05',
     });
 
-    expect(Array.from(municipalitySelect.options).map((option) => option.textContent?.trim())).toEqual([
-      'Selecciona el municipio',
-      'Medellín',
-    ]);
-    municipalitySelect.value = '05001';
-    municipalitySelect.dispatchEvent(new Event('change'));
+    expect(municipalityTrigger.textContent?.trim()).toBe('Selecciona el municipio');
+    expect(
+      readSearchableSelectOptions(fixture, 'legal-entity-municipality').map((option) => option.label),
+    ).toEqual(['Medellín']);
+    pickSearchableSelect(fixture, 'legal-entity-municipality', '05001');
     fixture.detectChanges();
 
-    expect(municipalitySelect.value).toBe('05001');
+    expect(municipalityTrigger.textContent?.trim()).toBe('Medellín');
     document.body.removeChild(fixture.nativeElement);
   });
 });
@@ -447,9 +450,7 @@ describe('CongregationFormDialogComponent', () => {
       organization,
       component: fixture.componentInstance as unknown as FormInternals,
       async chooseLegalEntity(id: string): Promise<void> {
-        const select = element.querySelector<HTMLSelectElement>('#congregation-legal-entity')!;
-        select.value = id;
-        select.dispatchEvent(new Event('change'));
+        pickSearchableSelect(fixture, 'congregation-legal-entity', id);
         await fixture.whenStable();
         fixture.detectChanges();
       },
@@ -485,16 +486,12 @@ describe('CongregationFormDialogComponent', () => {
 
     await chooseLegalEntity('3');
     expect(element.textContent).toContain('Municipios de Colombia, el país de la razón social.');
-    const regionSelect = element.querySelector<HTMLSelectElement>('#congregation-region')!;
-    regionSelect.value = '13';
-    regionSelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'congregation-region', '13');
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(catalogs.searches.at(-1)).toEqual({ search: '', countryId: 1, regionCode: '13' });
-    const municipalitySelect = element.querySelector<HTMLSelectElement>('#congregation-municipality')!;
-    municipalitySelect.value = '13001';
-    municipalitySelect.dispatchEvent(new Event('change'));
+    pickSearchableSelect(fixture, 'congregation-municipality', '13001');
     fixture.detectChanges();
     expect(component.form.controls.municipalityCode.value).toBe('13001');
 

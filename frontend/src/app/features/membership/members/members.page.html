@@ -96,70 +96,49 @@
         @if (isDenominationWide() && congregations().length > 1) {
           <div class="field">
             <label for="filter-congregation">Sede</label>
-            <select
-              id="filter-congregation"
-              class="select"
-              (change)="onCongregation($any($event.target).value)"
-            >
-              <option value="" [selected]="filters().congregationId === null">
-                Todas las sedes
-              </option>
-              @for (option of congregations(); track option.id) {
-                <option [value]="option.id" [selected]="filters().congregationId === option.id">
-                  {{ option.label }}
-                </option>
-              }
-            </select>
+            <app-searchable-select
+              selectId="filter-congregation"
+              [options]="congregationSelectOptions()"
+              [value]="filters().congregationId"
+              (valueChange)="onCongregation($event)"
+            />
           </div>
         }
         <div class="field">
           <label for="filter-sex">Sexo</label>
-          <select
-            id="filter-sex"
-            class="select"
+          <app-searchable-select
+            selectId="filter-sex"
+            [options]="sexSelectOptions"
             [value]="filters().sex"
-            (change)="onSex($any($event.target).value)"
-          >
-            <option value="ALL">Todos</option>
-            <option value="FEMALE">Femenino</option>
-            <option value="MALE">Masculino</option>
-          </select>
+            (valueChange)="onSex($event)"
+          />
         </div>
         <div class="field">
           <label for="filter-age">Rango de edad</label>
-          <select id="filter-age" class="select" (change)="onAgeRange($any($event.target).value)">
-            @for (range of ageRanges; track range.value) {
-              <option [value]="range.value" [selected]="range.value === filters().ageRange">
-                {{ range.label }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="filter-age"
+            [options]="ageRanges"
+            [value]="filters().ageRange"
+            (valueChange)="onAgeRange($event)"
+          />
         </div>
         <div class="field">
           <label for="filter-position">Cargo</label>
-          <select
-            id="filter-position"
-            class="select"
-            (change)="onPosition($any($event.target).value)"
-          >
-            <option value="ALL" [selected]="filters().position === 'ALL'">Todos los cargos</option>
-            @for (position of positions(); track position.id) {
-              <option [value]="position.id" [selected]="filters().position === position.id">
-                {{ position.name }}
-              </option>
-            }
-            <option value="NONE" [selected]="filters().position === 'NONE'">Sin cargo</option>
-          </select>
+          <app-searchable-select
+            selectId="filter-position"
+            [options]="positionSelectOptions()"
+            [value]="filters().position"
+            (valueChange)="onPosition($event)"
+          />
         </div>
         <div class="field">
           <label for="sort-by">Ordenar por</label>
-          <select id="sort-by" class="select" (change)="onSort($any($event.target).value)">
-            @for (option of sortOptions; track option.value) {
-              <option [value]="option.value" [selected]="option.value === sortBy()">
-                {{ option.label }}
-              </option>
-            }
-          </select>
+          <app-searchable-select
+            selectId="sort-by"
+            [options]="sortOptions"
+            [value]="sortBy()"
+            (valueChange)="onSort($event)"
+          />
         </div>
       </div>
 

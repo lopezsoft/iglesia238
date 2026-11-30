@@ -1,18 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  input,
-  model,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { FundRow, InternalTransferRow, TreasuryAccountRow } from '../data/accounting-setup.models';
 import { AccountingSetupRepository } from '../data/accounting-setup.repository';
 
@@ -20,7 +11,7 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
 @Component({
   selector: 'app-internal-transfer-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogComponent, ReactiveFormsModule],
+  imports: [DialogComponent, ReactiveFormsModule, SearchableSelectComponent],
   styles: `
     @use 'tokens' as *;
 
@@ -79,21 +70,19 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
           <div class="form-grid">
             <div class="field">
               <label for="tr-from-acc">Caja / Banco origen</label>
-              <select id="tr-from-acc" class="select" formControlName="fromTreasuryAccountId">
-                <option [ngValue]="null">Sin cambio de custodia</option>
-                @for (acc of treasuryAccounts(); track acc.id) {
-                  <option [ngValue]="acc.id">{{ acc.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="tr-from-acc"
+                [options]="treasuryAccountSelectOptions()"
+                formControlName="fromTreasuryAccountId"
+              />
             </div>
             <div class="field">
               <label for="tr-to-acc">Caja / Banco destino</label>
-              <select id="tr-to-acc" class="select" formControlName="toTreasuryAccountId">
-                <option [ngValue]="null">Sin cambio de custodia</option>
-                @for (acc of treasuryAccounts(); track acc.id) {
-                  <option [ngValue]="acc.id">{{ acc.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="tr-to-acc"
+                [options]="treasuryAccountSelectOptions()"
+                formControlName="toTreasuryAccountId"
+              />
             </div>
           </div>
         </div>
@@ -103,21 +92,19 @@ import { AccountingSetupRepository } from '../data/accounting-setup.repository';
           <div class="form-grid">
             <div class="field">
               <label for="tr-from-fund">Fondo origen</label>
-              <select id="tr-from-fund" class="select" formControlName="fromFundId">
-                <option [ngValue]="null">Sin cambio de fondo</option>
-                @for (fund of funds(); track fund.id) {
-                  <option [ngValue]="fund.id">{{ fund.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="tr-from-fund"
+                [options]="fundSelectOptions()"
+                formControlName="fromFundId"
+              />
             </div>
             <div class="field">
               <label for="tr-to-fund">Fondo destino</label>
-              <select id="tr-to-fund" class="select" formControlName="toFundId">
-                <option [ngValue]="null">Sin cambio de fondo</option>
-                @for (fund of funds(); track fund.id) {
-                  <option [ngValue]="fund.id">{{ fund.name }}</option>
-                }
-              </select>
+              <app-searchable-select
+                selectId="tr-to-fund"
+                [options]="fundSelectOptions()"
+                formControlName="toFundId"
+              />
             </div>
           </div>
         </div>
@@ -163,6 +150,14 @@ export class InternalTransferDialogComponent {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly treasuryAccountSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Sin cambio de custodia' },
+    ...this.treasuryAccounts().map((acc) => ({ value: acc.id, label: acc.name })),
+  ]);
+  protected readonly fundSelectOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
+    { value: null, label: 'Sin cambio de fondo' },
+    ...this.funds().map((fund) => ({ value: fund.id, label: fund.name })),
+  ]);
 
   protected readonly form = this.fb.group({
     postedOn: [new Date().toISOString().slice(0, 10), [Validators.required]],
