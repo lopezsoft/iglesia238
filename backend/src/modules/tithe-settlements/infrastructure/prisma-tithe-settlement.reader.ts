@@ -347,7 +347,16 @@ export class PrismaTitheSettlementReader
         },
       }),
       client.fund.findMany({
-        where: { denominationId: scope.denominationId },
+        where:
+          scope.congregationId === null
+            ? { denominationId: scope.denominationId }
+            : {
+                denominationId: scope.denominationId,
+                OR: [
+                  { congregationId: null },
+                  { congregationId: scope.congregationId },
+                ],
+              },
         orderBy: { id: 'asc' },
         select: { id: true, name: true, isActive: true },
       }),

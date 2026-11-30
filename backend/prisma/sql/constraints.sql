@@ -100,3 +100,33 @@ ALTER TABLE `marriages`
 
 ALTER TABLE `person_studies`
   ADD CONSTRAINT `chk_person_studies_year` CHECK (`year` IS NULL OR `year` BETWEEN 1900 AND 2200);
+
+-- Reglas de alcance local en fondos, directivas, relevos y transferencias internas.
+ALTER TABLE `funds`
+  ADD CONSTRAINT `chk_funds_scope` CHECK (
+    (`congregation_id` IS NULL AND `scope_key` = 'D')
+    OR (`congregation_id` IS NOT NULL AND `scope_key` = CONCAT('C:', `congregation_id`))
+  );
+
+ALTER TABLE `directive_terms`
+  ADD CONSTRAINT `chk_directive_terms_active` CHECK (
+    (`status` = 'ACTIVE' AND `active_key` = 1) OR (`status` <> 'ACTIVE' AND `active_key` IS NULL)
+  ),
+  ADD CONSTRAINT `chk_directive_terms_dates` CHECK (
+    `ended_on` IS NULL OR `ended_on` >= `started_on`
+  );
+
+ALTER TABLE `directive_members`
+  ADD CONSTRAINT `chk_directive_members_active` CHECK (
+    (`status` IN ('ACTIVE', 'INTERIM') AND `active_key` = 1) OR (`status` NOT IN ('ACTIVE', 'INTERIM') AND `active_key` IS NULL)
+  ),
+  ADD CONSTRAINT `chk_directive_members_dates` CHECK (
+    `ended_on` IS NULL OR `ended_on` >= `started_on`
+  );
+
+ALTER TABLE `internal_transfers`
+  ADD CONSTRAINT `chk_internal_transfers_amount` CHECK (`amount` > 0),
+  ADD CONSTRAINT `chk_internal_transfers_target` CHECK (
+    (`from_fund_id` IS NOT NULL AND `to_fund_id` IS NOT NULL AND `from_fund_id` <> `to_fund_id`)
+    OR (`from_treasury_account_id` IS NOT NULL AND `to_treasury_account_id` IS NOT NULL AND `from_treasury_account_id` <> `to_treasury_account_id`)
+  );

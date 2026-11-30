@@ -98,9 +98,21 @@ export class InMemoryFinancialData implements FinancialDataReader {
     );
   }
 
-  listFunds(denominationId: number): Promise<FundData[]> {
+  listFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]> {
     return Promise.resolve(
-      this.funds.filter((f) => f.denominationId === denominationId),
+      this.funds.filter(
+        (f) =>
+          f.denominationId === denominationId &&
+          (congregationId === undefined ||
+            congregationId === null ||
+            !('congregationId' in f) ||
+            (f as { congregationId?: number | null }).congregationId === null ||
+            (f as { congregationId?: number | null }).congregationId ===
+              congregationId),
+      ),
     );
   }
 

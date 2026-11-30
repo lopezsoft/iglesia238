@@ -65,25 +65,48 @@ enum BudgetStatus {
   CLOSED
 }
 
-/// Fondo o comité contable (Fondo Local, Dorcas, Jóvenes, Escuela Dominical, Construcción...). Ámbito: por denominación, compartido por todas sus sedes.
-/// Cada movimiento de caja y cada línea de presupuesto se imputa a un fondo; el nombre es único dentro de la denominación.
+enum TreasuryAccountKind {
+  CASH_BOX
+  PETTY_CASH
+  BANK_ACCOUNT
+  DIGITAL_WALLET
+}
+
+enum OpeningBalanceSource {
+  INITIAL_ONBOARDING
+  YEAR_END_CARRYOVER
+  DIRECTIVE_HANDOVER
+  MANUAL_ADJUSTMENT
+}
+
+/// Fondo o comité contable (Fondo Local, Dorcas, Jóvenes, Escuela Dominical, Construcción...). Puede ser denominacional (compartido por todas las sedes) o local de una sede.
+/// Cada movimiento de caja y cada línea de presupuesto se imputa a un fondo; el nombre es único dentro del alcance (scope_key) y denominación.
 model Fund {
   /// Identificador interno autoincremental.
   id                  Int                  @id @default(autoincrement())
   /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
   denominationId      Int                  @map("denomination_id")
-  /// Nombre del fondo o comité, único dentro de la denominación (máx. 120 caracteres).
+  /// Sede dueña cuando el fondo es local de una congregación; nulo cuando es fondo compartido de la denominación (FK compuesta a congregations.id).
+  congregationId      Int?                 @map("congregation_id")
+  /// Clave de unicidad de alcance para distinguir fondos denominacionales («D») y locales por sede («C:<congregationId>»).
+  scopeKey            String               @default("D") @map("scope_key") @db.VarChar(40)
+  /// Nombre del fondo o comité, único dentro de la denominación y alcance (máx. 120 caracteres).
   name                String               @db.VarChar(120)
   /// Indica si el fondo está activo; un fondo inactivo no recibe movimientos de caja nuevos.
   isActive            Boolean              @default(true) @map("is_active")
   denomination        Denomination         @relation(fields: [denominationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  congregation        Congregation?        @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_funds_congregation")
   accounts            Account[]
   fundOpeningBalances FundOpeningBalance[]
   cashTransactions    CashTransaction[]
   budgetLines         BudgetLine[]
+  directives          Directive[]
+  outgoingTransfers   InternalTransfer[]   @relation("TransferFromFund")
+  incomingTransfers   InternalTransfer[]   @relation("TransferToFund")
 
-  @@unique([denominationId, name])
+  @@unique([denominationId, scopeKey, name], map: "uq_funds_den_scope_name")
   @@unique([denominationId, id])
+  @@index([denominationId, congregationId], map: "ix_funds_den_cong")
   @@map("funds")
 }
 
@@ -157,17 +180,30 @@ model ContributionType {
 /// Lo define tesorería o se arrastra automáticamente al cerrar el periodo de diciembre del año anterior.
 model FundOpeningBalance {
   /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
-  denominationId Int          @map("denomination_id")
+  denominationId Int                  @map("denomination_id")
   /// Sede a la que pertenece el registro (FK a congregations.id).
-  congregationId Int          @map("congregation_id")
+  congregationId Int                  @map("congregation_id")
   /// Fondo al que corresponde el saldo inicial (FK a funds.id).
-  fundId         Int          @map("fund_id")
+  fundId         Int                  @map("fund_id")
   /// Año calendario (cuatro dígitos) que abre con este saldo.
   year           Int
-  /// Saldo del fondo en la sede al 1 de enero del año, en la moneda de la denominación (dos decimales).
-  amount         Decimal      @db.Decimal(14, 2)
-  congregation   Congregation @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
-  fund           Fund         @relation(fields: [denominationId, fundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
+  /// Saldo del fondo en la sede al corte de apertura del año, en la moneda de la denominación (dos decimales).
+  amount         Decimal              @db.Decimal(14, 2)
+  /// Fecha efectiva de corte cuando el empalme o arranque ocurre a mitad de año (fecha ISO); nula si es al 1 de enero.
+  effectiveOn    DateTime?            @map("effective_on") @db.Date
+  /// Origen del saldo inicial: INITIAL_ONBOARDING, YEAR_END_CARRYOVER, DIRECTIVE_HANDOVER o MANUAL_ADJUSTMENT.
+  source         OpeningBalanceSource @default(INITIAL_ONBOARDING)
+  /// Número o referencia del acta o comprobante que soporta el saldo inicial; opcional.
+  actaReference  String?              @map("acta_reference") @db.VarChar(120)
+  /// Notas o aclaraciones del saldo inicial registrado; opcional.
+  notes          String?              @db.VarChar(255)
+  /// Usuario que registró o actualizó el saldo inicial (FK a users.id); nulo en arrastres históricos.
+  createdById    Int?                 @map("created_by_id")
+  /// Fecha y hora de la última actualización del saldo inicial (UTC).
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at")
+  congregation   Congregation         @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
+  fund           Fund                 @relation(fields: [denominationId, fundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy      User?                @relation("FundOpeningCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_fob_created_by")
 
   @@id([congregationId, fundId, year])
   @@map("fund_opening_balances")
@@ -190,8 +226,9 @@ model AccountingPeriod {
   status           PeriodStatus      @default(OPEN)
   /// Fecha y hora en que se cerró el periodo (UTC); nulo mientras está abierto.
   closedAt         DateTime?         @map("closed_at")
-  congregation     Congregation      @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
-  cashTransactions CashTransaction[]
+  congregation      Congregation       @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
+  cashTransactions  CashTransaction[]
+  internalTransfers InternalTransfer[]
 
   @@unique([congregationId, year, month])
   @@unique([denominationId, congregationId, id])
@@ -221,9 +258,10 @@ model Voucher {
   voidReason       String?           @map("void_reason") @db.VarChar(255)
   congregation     Congregation      @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
   signer           Person?           @relation(fields: [denominationId, signerId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict)
-  cashTransactions CashTransaction[]
-  contributions    Contribution[]
-  titheSettlement  TitheSettlement?
+  cashTransactions  CashTransaction[]
+  contributions     Contribution[]
+  titheSettlement   TitheSettlement?
+  internalTransfers InternalTransfer[]
 
   @@unique([congregationId, type, number])
   @@unique([denominationId, congregationId, id])
@@ -509,4 +547,170 @@ model BudgetLine {
 
   @@unique([budgetId, accountId, fundId])
   @@map("budget_lines")
+}
+
+/// Cuenta de custodia financiera de una sede (Caja General, Caja Menor, cuenta bancaria o billetera digital como Nequi/Daviplata).
+/// Permite distinguir físicamente dónde reposa el dinero (custodia) frente al fondo o directiva al que pertenece (propósito). Ámbito: por sede.
+model TreasuryAccount {
+  /// Identificador interno autoincremental.
+  id                Int                             @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId    Int                             @map("denomination_id")
+  /// Sede a la que pertenece la cuenta o caja (FK compuesta a congregations.id).
+  congregationId    Int                             @map("congregation_id")
+  /// Tipo de cuenta custodia: CASH_BOX (caja física), PETTY_CASH (caja menor), BANK_ACCOUNT (banco) o DIGITAL_WALLET (billetera digital).
+  kind              TreasuryAccountKind             @default(CASH_BOX)
+  /// Nombre visible de la cuenta o caja dentro de la sede (Caja General, Bancolombia Ahorros...).
+  name              String                          @db.VarChar(120)
+  /// Entidad bancaria o plataforma financiera (Bancolombia, Davivienda, Nequi); opcional en cajas en efectivo.
+  institutionName   String?                         @map("institution_name") @db.VarChar(120)
+  /// Últimos dígitos o máscara referencial de la cuenta bancaria; opcional y nunca número completo si no es necesario.
+  accountMask       String?                         @map("account_mask") @db.VarChar(40)
+  /// Código ISO 4217 de la moneda de la cuenta (COP por defecto).
+  currencyCode      String                          @default("COP") @map("currency_code") @db.Char(3)
+  /// Nombre del responsable o custodio habitual de la caja/cuenta; opcional.
+  responsibleName   String?                         @map("responsible_name") @db.VarChar(150)
+  /// Directiva asociada cuando la caja es custodiada por un comité específico (FK compuesta a directives.id); opcional.
+  directiveId       Int?                            @map("directive_id")
+  /// Indica si la cuenta custodia está activa para nuevas operaciones.
+  isActive          Boolean                         @default(true) @map("is_active")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt         DateTime                        @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt         DateTime                        @updatedAt @map("updated_at")
+  congregation      Congregation                    @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ta_congregation")
+  directive         Directive?                      @relation(fields: [denominationId, congregationId, directiveId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ta_directive")
+  openingBalances   TreasuryAccountOpeningBalance[]
+  outgoingTransfers InternalTransfer[]              @relation("TransferFromAccount")
+  incomingTransfers InternalTransfer[]              @relation("TransferToAccount")
+
+  @@unique([congregationId, name], map: "uq_ta_cong_name")
+  @@unique([denominationId, congregationId, id], map: "uq_ta_den_cong_id")
+  @@index([denominationId, congregationId, isActive], map: "ix_ta_scope_active")
+  @@map("treasury_accounts")
+}
+
+/// Saldo inicial de una caja, banco o billetera digital en un año y sede para cuadrarlo contra los saldos iniciales por fondo/directiva.
+/// Ámbito: por sede; la clave primaria es (congregation_id, treasury_account_id, year).
+model TreasuryAccountOpeningBalance {
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId    Int             @map("denomination_id")
+  /// Sede a la que pertenece el saldo inicial (FK compuesta a congregations.id).
+  congregationId    Int             @map("congregation_id")
+  /// Caja, cuenta bancaria o billetera a la que corresponde el saldo (FK compuesta a treasury_accounts.id).
+  treasuryAccountId Int             @map("treasury_account_id")
+  /// Año calendario (cuatro dígitos) al que pertenece la apertura.
+  year              Int
+  /// Saldo de apertura contado o conciliado en la cuenta custodia al corte del año (dos decimales).
+  amount            Decimal         @db.Decimal(14, 2)
+  /// Fecha efectiva de corte cuando el empalme ocurre en fecha distinta al 1 de enero; opcional.
+  effectiveOn       DateTime?       @map("effective_on") @db.Date
+  /// Número o referencia del acta o extracto bancario que respalda el saldo; opcional.
+  actaReference     String?         @map("acta_reference") @db.VarChar(120)
+  /// Observaciones o detalle del arqueo/extracto; opcional.
+  notes             String?         @db.VarChar(255)
+  /// Usuario que registró o actualizó el saldo de apertura (FK a users.id).
+  createdById       Int?            @map("created_by_id")
+  /// Fecha y hora de la última actualización (UTC).
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at")
+  congregation      Congregation    @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tao_congregation")
+  treasuryAccount   TreasuryAccount @relation(fields: [denominationId, congregationId, treasuryAccountId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tao_account")
+  createdBy         User?           @relation("TreasuryAccountOpeningCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tao_created_by")
+
+  @@id([congregationId, treasuryAccountId, year])
+  @@map("treasury_account_opening_balances")
+}
+
+/// Transferencia interna (TR) entre fondos o entre cajas y cuentas bancarias de la misma sede, sin alterar el estado de resultados operativo.
+/// Ámbito: por sede y periodo contable abierto. No se borra: se anula dejando constancia de motivo.
+model InternalTransfer {
+  /// Identificador interno autoincremental.
+  id                    Int              @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId        Int              @map("denomination_id")
+  /// Sede a la que pertenece la transferencia (FK compuesta a congregations.id).
+  congregationId        Int              @map("congregation_id")
+  /// Periodo contable abierto al momento del traslado (FK compuesta a accounting_periods.id).
+  periodId              Int              @map("period_id")
+  /// Comprobante TR generado automáticamente para respaldar el traslado (FK compuesta a vouchers.id).
+  voucherId             Int?             @map("voucher_id")
+  /// Fecha contable del traslado interno (fecha ISO, sin hora).
+  postedOn              DateTime         @map("posted_on") @db.Date
+  /// Importe trasladado en la moneda de la denominación, siempre mayor que cero (regla CHECK, dos decimales).
+  amount                Decimal          @db.Decimal(14, 2)
+  /// Fondo origen cuando el traslado mueve recursos entre fondos (FK compuesta a funds.id); opcional.
+  fromFundId            Int?             @map("from_fund_id")
+  /// Fondo destino cuando el traslado mueve recursos entre fondos (FK compuesta a funds.id); opcional.
+  toFundId              Int?             @map("to_fund_id")
+  /// Caja o cuenta bancaria origen cuando mueve dinero físico/bancario (FK compuesta a treasury_accounts.id); opcional.
+  fromTreasuryAccountId Int?             @map("from_treasury_account_id")
+  /// Caja o cuenta bancaria destino cuando mueve dinero físico/bancario (FK compuesta a treasury_accounts.id); opcional.
+  toTreasuryAccountId   Int?             @map("to_treasury_account_id")
+  /// Concepto o motivo de la transferencia interna (consignación a banco, traslado a comité...).
+  description           String           @db.VarChar(255)
+  /// Fecha y hora de anulación de la transferencia (UTC); nula si está vigente.
+  voidedAt              DateTime?        @map("voided_at")
+  /// Motivo de la anulación registrado; nulo si la transferencia está vigente.
+  voidReason            String?          @map("void_reason") @db.VarChar(255)
+  /// Usuario que registró la transferencia interna (FK a users.id).
+  createdById           Int              @map("created_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt             DateTime         @default(now()) @map("created_at")
+  congregation          Congregation     @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_congregation")
+  period                AccountingPeriod @relation(fields: [denominationId, congregationId, periodId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_period")
+  voucher               Voucher?         @relation(fields: [denominationId, congregationId, voucherId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_voucher")
+  fromFund              Fund?            @relation("TransferFromFund", fields: [denominationId, fromFundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_from_fund")
+  toFund                Fund?            @relation("TransferToFund", fields: [denominationId, toFundId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_to_fund")
+  fromTreasuryAccount   TreasuryAccount? @relation("TransferFromAccount", fields: [denominationId, congregationId, fromTreasuryAccountId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_from_account")
+  toTreasuryAccount     TreasuryAccount? @relation("TransferToAccount", fields: [denominationId, congregationId, toTreasuryAccountId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_to_account")
+  createdBy             User             @relation("InternalTransferCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_it_created_by")
+
+  @@index([congregationId, postedOn], map: "ix_it_cong_date")
+  @@map("internal_transfers")
+}
+
+/// Acta digital de empalme o recepción de la tesorería de una sede, vinculando el cuadre entre saldos iniciales por fondo/directiva y cajas/bancos.
+/// Ámbito: por sede. Permite formalizar la entrega del cargo de tesorero ante el pastor y fiscal.
+model TreasuryHandover {
+  /// Identificador interno autoincremental.
+  id                    Int            @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId        Int            @map("denomination_id")
+  /// Sede donde se realiza la entrega de tesorería (FK compuesta a congregations.id).
+  congregationId        Int            @map("congregation_id")
+  /// Año contable al que corresponde la recepción o apertura (cuatro dígitos).
+  year                  Int
+  /// Fecha efectiva de entrega y corte del empalme (fecha ISO, sin hora).
+  effectiveOn           DateTime       @map("effective_on") @db.Date
+  /// Número o referencia del acta física de junta o entrega; opcional.
+  actaReference         String?        @map("acta_reference") @db.VarChar(120)
+  /// Nombre del tesorero saliente que realiza la entrega.
+  outgoingTreasurerName String         @map("outgoing_treasurer_name") @db.VarChar(150)
+  /// Nombre del tesorero entrante que recibe la tesorería.
+  incomingTreasurerName String         @map("incoming_treasurer_name") @db.VarChar(150)
+  /// Nombre del pastor presente en el empalme; opcional.
+  pastorName            String?        @map("pastor_name") @db.VarChar(150)
+  /// Nombre del fiscal o auditor local presente en el empalme; opcional.
+  fiscalName            String?        @map("fiscal_name") @db.VarChar(150)
+  /// Total consolidado de saldos iniciales asignados a fondos y directivas en el momento del acta (dos decimales).
+  totalFundsOpening     Decimal        @map("total_funds_opening") @db.Decimal(14, 2)
+  /// Total consolidado de saldos iniciales en cajas, bancos y billeteras en el momento del acta (dos decimales).
+  totalAccountsOpening  Decimal        @map("total_accounts_opening") @db.Decimal(14, 2)
+  /// Novedades, cuentas por pagar heredadas u observaciones de recepción; opcional.
+  notes                 String?        @db.Text
+  /// Estado del acta de tesorería: DRAFT (borrador) o SIGNED (firmada).
+  status                HandoverStatus @default(DRAFT)
+  /// Fecha y hora de firma del acta en sistema (UTC); nula mientras está en borrador.
+  signedAt              DateTime?      @map("signed_at")
+  /// Usuario que creó el acta (FK a users.id).
+  createdById           Int            @map("created_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt             DateTime       @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+  congregation          Congregation   @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_th_congregation")
+  createdBy             User           @relation("TreasuryHandoverCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_th_created_by")
+
+  @@index([congregationId, year], map: "ix_th_cong_year")
+  @@map("treasury_handovers")
 }

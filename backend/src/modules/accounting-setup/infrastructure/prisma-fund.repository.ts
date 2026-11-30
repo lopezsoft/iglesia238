@@ -10,30 +10,85 @@ import type {
   FundRepository,
 } from '../application/fund.repository.js';
 
-const SELECT = { id: true, denominationId: true, name: true, isActive: true };
+const BASE_SELECT = {
+  id: true,
+  denominationId: true,
+  congregationId: true,
+  name: true,
+  isActive: true,
+} as const;
 
-/** Funds belong to the denomination, so no query here filters by congregation except the balances. */
+type FundSelectRow = {
+  id: number;
+  denominationId: number;
+  congregationId: number | null;
+  name: string;
+  isActive: boolean;
+  directives?: Array<{ id: number; name: string }>;
+};
+
+function toFundRecord(row: FundSelectRow): FundRecord {
+  const directive = row.directives?.[0] ?? null;
+  return {
+    id: row.id,
+    denominationId: row.denominationId,
+    congregationId: row.congregationId,
+    directiveId: directive?.id ?? null,
+    directiveName: directive?.name ?? null,
+    name: row.name,
+    isActive: row.isActive,
+  };
+}
+
+/**
+ * Funds may belong to the denomination (shared) or to one congregation (local committees/directives).
+ * Congregation scopes only see shared funds plus their own local funds.
+ */
 @Injectable()
 export class PrismaFundRepository implements FundRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(scope: TenantScope): Promise<FundRecord[]> {
-    return this.prisma.fund.findMany({
-      where: { denominationId: scope.denominationId },
-      select: SELECT,
+  async list(scope: TenantScope): Promise<FundRecord[]> {
+    const rows = await this.prisma.fund.findMany({
+      where: this.visibleWhere(scope),
+      select: this.selectFor(scope),
       orderBy: { id: 'asc' },
     });
+    return rows.map(toFundRecord);
   }
 
-  find(
+  async find(
     scope: TenantScope,
     id: number,
     transaction?: Transaction,
   ): Promise<FundRecord | null> {
-    return clientOf(this.prisma, transaction).fund.findFirst({
-      where: { id, denominationId: scope.denominationId },
-      select: SELECT,
+    const row = await clientOf(this.prisma, transaction).fund.findFirst({
+      where: { id, ...this.visibleWhere(scope) },
+      select: this.selectFor(scope),
     });
+    return row ? toFundRecord(row) : null;
+  }
+
+  private visibleWhere(scope: TenantScope) {
+    return scope.congregationId === null
+      ? { denominationId: scope.denominationId }
+      : {
+          denominationId: scope.denominationId,
+          OR: [{ congregationId: null }, { congregationId: scope.congregationId }],
+        };
+  }
+
+  private selectFor(scope: TenantScope) {
+    return scope.congregationId === null
+      ? BASE_SELECT
+      : {
+          ...BASE_SELECT,
+          directives: {
+            where: { congregationId: scope.congregationId },
+            select: { id: true, name: true },
+            take: 1,
+          },
+        };
   }
 
   async facts(
@@ -55,6 +110,7 @@ export class PrismaFundRepository implements FundRepository {
       inYear,
       anyMovement,
       budget,
+      linkedDirectives,
       suggesting,
       nonZero,
       closedPeriodsInYear,
@@ -91,6 +147,14 @@ export class PrismaFundRepository implements FundRepository {
         where: { denominationId, ...fundFilter },
         _count: { _all: true },
       }),
+      client.directive.groupBy({
+        by: ['fundId'],
+        where: {
+          denominationId,
+          fundId: fundIds ? { in: [...fundIds] } : { not: null },
+        },
+        _count: { _all: true },
+      }),
       client.account.findMany({
         where: {
           denominationId,
@@ -119,6 +183,7 @@ export class PrismaFundRepository implements FundRepository {
         hasClosedPeriodsInYear,
         hasMovements: false,
         hasBudgetLines: false,
+        hasDirectives: false,
         suggestingAccounts: 0,
         suggestingActiveAccounts: 0,
         hasOpeningBalances: false,
@@ -132,7 +197,7 @@ export class PrismaFundRepository implements FundRepository {
         fundIds ??
         (
           await client.fund.findMany({
-            where: { denominationId },
+            where: this.visibleWhere(scope),
             select: { id: true },
           })
         ).map((fund) => fund.id);
@@ -155,6 +220,11 @@ export class PrismaFundRepository implements FundRepository {
     for (const row of budget) {
       patch(row.fundId, { hasBudgetLines: true });
     }
+    for (const row of linkedDirectives) {
+      if (row.fundId !== null) {
+        patch(row.fundId, { hasDirectives: true });
+      }
+    }
     for (const row of nonZero) {
       patch(row.fundId, { hasOpeningBalances: true });
     }
@@ -172,30 +242,39 @@ export class PrismaFundRepository implements FundRepository {
     return facts;
   }
 
-  create(
+  async create(
     scope: TenantScope,
     data: { name: string; isActive: boolean },
     transaction: Transaction,
   ): Promise<FundRecord> {
-    return clientOf(this.prisma, transaction).fund.create({
-      data: { denominationId: scope.denominationId, ...data },
-      select: SELECT,
+    const congregationId = scope.congregationId;
+    const scopeKey = congregationId === null ? 'D' : `C:${congregationId}`;
+    const row = await clientOf(this.prisma, transaction).fund.create({
+      data: {
+        denominationId: scope.denominationId,
+        congregationId,
+        scopeKey,
+        ...data,
+      },
+      select: BASE_SELECT,
     });
+    return toFundRecord(row);
   }
 
-  update(
+  async update(
     scope: TenantScope,
     id: number,
     data: { name: string; isActive: boolean },
     transaction: Transaction,
   ): Promise<FundRecord> {
-    return clientOf(this.prisma, transaction).fund.update({
+    const row = await clientOf(this.prisma, transaction).fund.update({
       where: {
         denominationId_id: { denominationId: scope.denominationId, id },
       },
       data,
-      select: SELECT,
+      select: this.selectFor(scope),
     });
+    return toFundRecord(row);
   }
 
   async delete(

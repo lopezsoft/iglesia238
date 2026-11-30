@@ -167,4 +167,71 @@ describe('HttpAccountingSetupRepository', () => {
     backend.expectOne({ method: 'DELETE', url: '/api/accounting/tithe-rules/2' }).flush(null);
     await removed;
   });
+
+  it('manages treasury accounts, opening matrix, handovers and internal transfers', async () => {
+    const { repository, backend } = setup();
+
+    const accounts = firstValueFrom(repository.listTreasuryAccounts());
+    backend.expectOne({ method: 'GET', url: '/api/accounting/treasury-accounts' }).flush([]);
+    expect(await accounts).toEqual([]);
+
+    const savedAccount = firstValueFrom(
+      repository.saveTreasuryAccount({
+        id: null,
+        kind: 'CASH_BOX',
+        name: 'Caja General',
+        institutionName: null,
+        accountMask: null,
+        currencyCode: 'COP',
+        responsibleName: 'Tesorero',
+        directiveId: null,
+        isActive: true,
+      }),
+    );
+    const postAcc = backend.expectOne({ method: 'POST', url: '/api/accounting/treasury-accounts' });
+    expect(postAcc.request.body.name).toBe('Caja General');
+    postAcc.flush({ id: 3, name: 'Caja General' });
+    await savedAccount;
+
+    const matrix = firstValueFrom(repository.getOpeningMatrix(2026));
+    backend.expectOne({ method: 'GET', url: '/api/accounting/opening-balances?year=2026' }).flush({ year: 2026 });
+    expect((await matrix).year).toBe(2026);
+
+    const savedMatrix = firstValueFrom(
+      repository.saveOpeningMatrix({
+        year: 2026,
+        effectiveOn: '2026-01-01',
+        actaReference: 'Acta 01',
+        notes: null,
+        source: 'INITIAL_ONBOARDING',
+        requireBalanced: true,
+        funds: [{ fundId: 1, amount: 500_000 }],
+        treasuryAccounts: [{ treasuryAccountId: 3, amount: 500_000 }],
+      }),
+    );
+    backend.expectOne({ method: 'PUT', url: '/api/accounting/opening-balances' }).flush({ year: 2026 });
+    await savedMatrix;
+
+    const handovers = firstValueFrom(repository.listTreasuryHandovers(2026));
+    backend.expectOne({ method: 'GET', url: '/api/accounting/treasury-handovers?year=2026' }).flush([]);
+    await handovers;
+
+    const signed = firstValueFrom(repository.signTreasuryHandover(9));
+    backend.expectOne({ method: 'PATCH', url: '/api/accounting/treasury-handovers/9/sign' }).flush({ id: 9, status: 'SIGNED' });
+    expect((await signed).status).toBe('SIGNED');
+
+    const transfer = firstValueFrom(
+      repository.createInternalTransfer({
+        postedOn: '2026-02-01',
+        amount: 100_000,
+        fromFundId: null,
+        toFundId: null,
+        fromTreasuryAccountId: 3,
+        toTreasuryAccountId: 4,
+        description: 'Consignación',
+      }),
+    );
+    backend.expectOne({ method: 'POST', url: '/api/accounting/internal-transfers' }).flush({ id: 1, voucherCode: 'TR-2026-00001' });
+    expect((await transfer).voucherCode).toBe('TR-2026-00001');
+  });
 });

@@ -34,7 +34,13 @@ export class GetFinancialReportUseCase {
   ): Promise<FinancialReport> {
     assertReportRange(query);
     const scope = await this.scopes.resolve(tenant, query.congregationId);
-    const funds = await this.reader.listFunds(scope.denominationId);
+    const fundCongregationId = scope.wide
+      ? null
+      : (scope.congregations[0]?.id ?? null);
+    const funds = await this.reader.listFunds(
+      scope.denominationId,
+      fundCongregationId,
+    );
     const fund =
       query.fundId === null
         ? null

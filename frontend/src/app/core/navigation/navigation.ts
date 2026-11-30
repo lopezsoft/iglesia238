@@ -11,6 +11,7 @@ export const ACCESS = {
   organization: ['congregations.manage'],
   privacyPolicy: ['congregations.manage'],
   users: ['users.manage'],
+  directives: ['directives.read', 'directives.manage'],
   applications: ['applications.review'],
   members: ['members.read'],
   // The treasury only gets the donations certificate: the module narrows what it shows.
@@ -62,6 +63,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Organización',
     items: [
       { label: 'Sedes y razones sociales', shortLabel: 'Sedes', path: '/organization', icon: 'building', permissions: ACCESS.organization },
+      { label: 'Directivas y comités', shortLabel: 'Directivas', path: '/directives', icon: 'users', permissions: ACCESS.directives },
       { label: 'Política de datos', shortLabel: 'Política', path: '/privacy-policy', icon: 'shield-check', permissions: ACCESS.privacyPolicy },
       { label: 'Usuarios y roles', shortLabel: 'Usuarios', path: '/users', icon: 'users', permissions: ACCESS.users },
       { label: 'Plantillas de certificados', shortLabel: 'Plantillas', path: '/certificate-templates', icon: 'certificate', permissions: ACCESS.certificateTemplates },
@@ -116,6 +118,8 @@ export interface QuickAction {
 export const QUICK_ACTIONS: readonly QuickAction[] = [
   { label: 'Registrar aporte', path: '/accounting/contributions', icon: 'coins', permissions: ['contributions.write'] },
   { label: 'Registrar movimiento de caja', path: '/accounting/cash-book', icon: 'wallet', permissions: ['cash-transactions.write'] },
+  { label: 'Saldos iniciales y empalme', path: '/accounting/setup', icon: 'banknote', permissions: ACCESS.accountingSetup },
+  { label: 'Nueva directiva / comité', path: '/directives', icon: 'users', permissions: ['directives.manage'] },
   { label: 'Registrar asistencia', path: '/attendance', icon: 'calendar-check', permissions: ACCESS.attendance },
   { label: 'Emitir certificado', path: '/certificates', icon: 'certificate', permissions: ACCESS.certificates },
   { label: 'Revisar solicitudes', path: '/applications', icon: 'inbox', permissions: ACCESS.applications },

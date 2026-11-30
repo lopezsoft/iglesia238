@@ -8,10 +8,15 @@ import { AccountingSetupPage } from './accounting-setup.page';
 import {
   AccountRow,
   ContributionTypeRow,
+  DirectiveOption,
   FundRow,
+  InternalTransferRow,
+  OpeningBalancesMatrix,
   PeriodRow,
   SetupOverview,
   TitheRuleRow,
+  TreasuryAccountRow,
+  TreasuryHandoverRow,
 } from './data/accounting-setup.models';
 import { AccountingSetupRepository } from './data/accounting-setup.repository';
 
@@ -38,7 +43,23 @@ class FakeRepository extends AccountingSetupRepository {
     return this.overview$;
   }
   listFunds(): Observable<FundRow[]> {
-    return this.funds$ ?? of([{ id: 1, denominationId: 1, name: 'Fondo Local', isActive: true, openingBalance: 1_000_000, openingLocked: false, inUse: false }]);
+    return (
+      this.funds$ ??
+      of([
+        {
+          id: 1,
+          denominationId: 1,
+          congregationId: 10,
+          directiveId: null,
+          directiveName: null,
+          name: 'Fondo Local',
+          isActive: true,
+          openingBalance: 1_000_000,
+          openingLocked: false,
+          inUse: false,
+        },
+      ])
+    );
   }
   saveFund(): Observable<FundRow> {
     throw new Error('not used');
@@ -81,6 +102,114 @@ class FakeRepository extends AccountingSetupRepository {
   }
   deleteTitheRule(): Observable<void> {
     throw new Error('not used');
+  }
+  listTreasuryAccounts(): Observable<TreasuryAccountRow[]> {
+    return of([
+      {
+        id: 11,
+        denominationId: 1,
+        congregationId: 10,
+        kind: 'CASH_BOX',
+        name: 'Caja General',
+        institutionName: null,
+        accountMask: null,
+        currencyCode: 'COP',
+        responsibleName: 'Lewis',
+        directiveId: null,
+        directiveName: null,
+        isActive: true,
+        openingBalance: 1_000_000,
+        inUse: true,
+      },
+    ]);
+  }
+  saveTreasuryAccount(): Observable<TreasuryAccountRow> {
+    throw new Error('not used');
+  }
+  deleteTreasuryAccount(): Observable<void> {
+    throw new Error('not used');
+  }
+  getOpeningMatrix(year: number): Observable<OpeningBalancesMatrix> {
+    return of({
+      year,
+      congregationScoped: true,
+      hasClosedPeriodsInYear: false,
+      effectiveOn: `${year}-01-01`,
+      actaReference: 'Acta 01',
+      funds: [
+        {
+          fundId: 1,
+          fundName: 'Fondo Local',
+          congregationId: 10,
+          directiveName: null,
+          isActive: true,
+          amount: 1_000_000,
+          openingLocked: false,
+          effectiveOn: `${year}-01-01`,
+          source: 'INITIAL_ONBOARDING',
+          actaReference: 'Acta 01',
+          notes: null,
+        },
+      ],
+      treasuryAccounts: [
+        {
+          treasuryAccountId: 11,
+          name: 'Caja General',
+          kind: 'CASH_BOX',
+          currencyCode: 'COP',
+          directiveName: null,
+          isActive: true,
+          amount: 1_000_000,
+          effectiveOn: `${year}-01-01`,
+          actaReference: 'Acta 01',
+          notes: null,
+        },
+      ],
+      reconciliation: { totalFunds: 1_000_000, totalTreasuryAccounts: 1_000_000, difference: 0, isBalanced: true },
+      latestHandover: null,
+    });
+  }
+  saveOpeningMatrix(): Observable<OpeningBalancesMatrix> {
+    throw new Error('not used');
+  }
+  listTreasuryHandovers(): Observable<TreasuryHandoverRow[]> {
+    return of([]);
+  }
+  createTreasuryHandover(): Observable<TreasuryHandoverRow> {
+    throw new Error('not used');
+  }
+  signTreasuryHandover(): Observable<TreasuryHandoverRow> {
+    throw new Error('not used');
+  }
+  listInternalTransfers(): Observable<InternalTransferRow[]> {
+    return of([
+      {
+        id: 50,
+        voucherCode: 'TR-2026-00001',
+        postedOn: '2026-02-01',
+        amount: 200_000,
+        fromFundId: null,
+        fromFundName: null,
+        toFundId: null,
+        toFundName: null,
+        fromTreasuryAccountId: 11,
+        fromTreasuryAccountName: 'Caja General',
+        toTreasuryAccountId: 12,
+        toTreasuryAccountName: 'Bancolombia Ahorros',
+        description: 'Consignación al banco',
+        voidedAt: null,
+        voidReason: null,
+      },
+    ]);
+  }
+  createInternalTransfer(): Observable<InternalTransferRow> {
+    throw new Error('not used');
+  }
+  voidInternalTransfer(): Observable<InternalTransferRow> {
+    throw new Error('not used');
+  }
+  listDirectiveOptions(): Observable<DirectiveOption[]> {
+    return of([]);
   }
 }
 
@@ -131,14 +260,38 @@ describe('AccountingSetupPage', () => {
   it('shows visible lock indicators on funds and sums opening balances across listed funds', async () => {
     const repo = new FakeRepository();
     repo.funds$ = of([
-      { id: 1, denominationId: 1, name: 'Fondo Local', isActive: true, openingBalance: 1_000_000, openingLocked: false, inUse: false },
-      { id: 2, denominationId: 1, name: 'Comité Pro-Templo', isActive: false, openingBalance: 250_000, openingLocked: true, inUse: true },
+      {
+        id: 1,
+        denominationId: 1,
+        congregationId: 10,
+        directiveId: null,
+        directiveName: null,
+        name: 'Fondo Local',
+        isActive: true,
+        openingBalance: 1_000_000,
+        openingLocked: false,
+        inUse: false,
+      },
+      {
+        id: 2,
+        denominationId: 1,
+        congregationId: 10,
+        directiveId: 5,
+        directiveName: 'Comité Pro-Templo',
+        name: 'Comité Pro-Templo',
+        isActive: false,
+        openingBalance: 250_000,
+        openingLocked: true,
+        inUse: true,
+      },
     ]);
     const { element } = await render(repo);
 
     const text = element.textContent ?? '';
     expect(text).toContain('Editable');
     expect(text).toContain('Bloqueado');
+    expect(text).toContain('Sede local');
+    expect(text).toContain('Directiva: Comité Pro-Templo');
     expect(text).toContain('Total saldos iniciales 2026');
   });
 
@@ -213,5 +366,31 @@ describe('AccountingSetupPage', () => {
     expect(element.querySelector('app-error-banner')).not.toBeNull();
     // The other tabs keep working.
     expect(tabButton(element, 'Periodos')).toBeTruthy();
+  });
+
+  it('displays the opening balance matrix reconciliation, treasury accounts and internal transfers tabs', async () => {
+    const { fixture, element } = await render();
+
+    tabButton(element, 'Saldos iniciales').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cuadre exacto');
+    expect(element.textContent).toContain('Total en Cajas y Bancos');
+    expect(element.textContent).toContain('Caja General');
+
+    tabButton(element, 'Cajas y bancos').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cajas, cuentas bancarias y billeteras');
+    expect(element.textContent).toContain('Caja General');
+
+    tabButton(element, 'Transferencias').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('TR-2026-00001');
+    expect(element.textContent).toContain('Consignación al banco');
   });
 });

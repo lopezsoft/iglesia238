@@ -231,6 +231,13 @@ export class SetupOverviewDto {
 export class FundDto {
   @ApiProperty() id!: number;
   @ApiProperty() denominationId!: number;
+  @ApiProperty({ nullable: true, type: Number }) congregationId!:
+    | number
+    | null;
+  @ApiProperty({ nullable: true, type: Number }) directiveId!: number | null;
+  @ApiProperty({ nullable: true, type: String }) directiveName!:
+    | string
+    | null;
   @ApiProperty() name!: string;
   @ApiProperty() isActive!: boolean;
   @ApiProperty() openingBalance!: number;

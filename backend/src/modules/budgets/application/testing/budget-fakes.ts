@@ -198,10 +198,21 @@ export class InMemoryBudgets implements BudgetReader, BudgetWriter {
     );
   }
 
-  listActiveFunds(denominationId: number): Promise<FundData[]> {
+  listActiveFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]> {
     return Promise.resolve(
       this.funds.filter(
-        (f) => f.denominationId === denominationId && f.isActive,
+        (f) =>
+          f.denominationId === denominationId &&
+          f.isActive &&
+          (congregationId === undefined ||
+            congregationId === null ||
+            !('congregationId' in f) ||
+            (f as { congregationId?: number | null }).congregationId === null ||
+            (f as { congregationId?: number | null }).congregationId ===
+              congregationId),
       ),
     );
   }
@@ -214,10 +225,23 @@ export class InMemoryBudgets implements BudgetReader, BudgetWriter {
     );
   }
 
-  findFund(denominationId: number, id: number): Promise<FundData | null> {
+  findFund(
+    denominationId: number,
+    id: number,
+    _transaction?: unknown,
+    congregationId?: number | null,
+  ): Promise<FundData | null> {
     return Promise.resolve(
       this.funds.find(
-        (f) => f.denominationId === denominationId && f.id === id,
+        (f) =>
+          f.denominationId === denominationId &&
+          f.id === id &&
+          (congregationId === undefined ||
+            congregationId === null ||
+            !('congregationId' in f) ||
+            (f as { congregationId?: number | null }).congregationId === null ||
+            (f as { congregationId?: number | null }).congregationId ===
+              congregationId),
       ) ?? null,
     );
   }

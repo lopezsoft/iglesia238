@@ -1,7 +1,7 @@
 <app-page-header
   title="Configuración contable"
   breadcrumb="Inicio / Contabilidad / Configuración contable"
-  [description]="'Fondos, plan de cuentas, tipos de aporte, periodos y porcentajes del diezmo que usa la tesorería de ' + (overviewData()?.scopeLabel ?? 'la sede') + '.'"
+  [description]="'Fondos, saldos iniciales, cajas y bancos, transferencias TR, plan de cuentas, tipos de aporte, periodos y porcentajes del diezmo que usa la tesorería de ' + (overviewData()?.scopeLabel ?? 'la sede') + '.'"
 >
   @if (canCreate()) {
     <button type="button" class="btn btn--primary" (click)="openCreate()">
@@ -99,6 +99,64 @@
         }
       </div>
     }
+    @case ('opening') {
+      <div role="tabpanel" id="setup-panel-opening" aria-labelledby="setup-tab-opening">
+        @if (openingMatrix.error()) {
+          <app-error-banner message="No fue posible cargar la matriz de saldos iniciales." (retry)="openingMatrix.reload()" />
+        } @else if (openingMatrix.isLoading() && !openingMatrixData()) {
+          <app-loading label="Cargando matriz de saldos iniciales…" />
+        } @else {
+          <app-opening-balances-panel
+            [matrix]="openingMatrixData()"
+            [handovers]="treasuryHandoversData()"
+            [year]="openingYear()"
+            [canManage]="canManage()"
+            [signingHandoverId]="signingHandoverId()"
+            (yearChange)="selectedOpeningYear.set($event)"
+            (saved)="onOpeningMatrixSaved($event)"
+            (openHandoverDialog)="handoverDialogOpen.set(true)"
+            (signHandover)="signHandover($event)"
+            (goToTab)="selectTab($event)"
+          />
+        }
+      </div>
+    }
+    @case ('treasury') {
+      <div role="tabpanel" id="setup-panel-treasury" aria-labelledby="setup-tab-treasury">
+        @if (treasuryAccounts.error()) {
+          <app-error-banner message="No fue posible cargar las cajas y cuentas bancarias." (retry)="treasuryAccounts.reload()" />
+        } @else if (treasuryAccounts.isLoading() && !treasuryAccountsData()) {
+          <app-loading label="Cargando cajas y bancos…" />
+        } @else {
+          <app-treasury-accounts-panel
+            [accounts]="treasuryAccountsData() ?? []"
+            [overview]="overviewData()"
+            [canManage]="canManage()"
+            (create)="editTreasuryAccount(null)"
+            (edit)="editTreasuryAccount($event)"
+            (remove)="askDelete('treasuryAccount', $event.id, 'Caja/Cuenta «' + $event.name + '»')"
+          />
+        }
+      </div>
+    }
+    @case ('transfers') {
+      <div role="tabpanel" id="setup-panel-transfers" aria-labelledby="setup-tab-transfers">
+        @if (internalTransfers.error()) {
+          <app-error-banner message="No fue posible cargar las transferencias internas." (retry)="internalTransfers.reload()" />
+        } @else if (internalTransfers.isLoading() && !internalTransfersData()) {
+          <app-loading label="Cargando transferencias TR…" />
+        } @else {
+          <app-internal-transfers-panel
+            [transfers]="internalTransfersData() ?? []"
+            [overview]="overviewData()"
+            [year]="openingYear()"
+            [canWrite]="canOpenPeriod()"
+            (create)="transferDialogOpen.set(true)"
+            (voided)="onTransferVoided($event)"
+          />
+        }
+      </div>
+    }
     @case ('accounts') {
       <div role="tabpanel" id="setup-panel-accounts" aria-labelledby="setup-tab-accounts">
         @if (accounts.error()) {
@@ -177,6 +235,29 @@
   [year]="overviewData()?.year ?? fallbackYear"
   [congregationScoped]="overviewData()?.congregationScoped ?? true"
   (saved)="onFundSaved($event)"
+/>
+
+<app-treasury-account-form-dialog
+  [(open)]="treasuryDialogOpen"
+  [account]="editingTreasuryAccount()"
+  [directives]="directiveOptionsData()"
+  (saved)="onTreasuryAccountSaved($event)"
+/>
+
+<app-treasury-handover-dialog
+  [(open)]="handoverDialogOpen"
+  [year]="openingYear()"
+  [defaultEffectiveOn]="openingMatrixData()?.effectiveOn ?? null"
+  [defaultActaReference]="openingMatrixData()?.actaReference ?? null"
+  (created)="onHandoverCreated($event)"
+/>
+
+<app-internal-transfer-dialog
+  [(open)]="transferDialogOpen"
+  [funds]="fundsData() ?? []"
+  [treasuryAccounts]="treasuryAccountsData() ?? []"
+  [today]="overviewData()?.today ?? ''"
+  (created)="onTransferCreated($event)"
 />
 
 <app-account-form-dialog

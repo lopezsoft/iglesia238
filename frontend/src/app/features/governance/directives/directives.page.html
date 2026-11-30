@@ -1,0 +1,479 @@
+<app-page-header
+  title="Directivas, juntas y comités"
+  breadcrumb="Inicio / Organización / Directivas y comités"
+  description="Juntas locales, comités y ministerios por vigencia, con historial de relevos, integrantes, actas de empalme y fondo contable vinculado."
+>
+  <div class="cluster">
+    <button type="button" class="btn btn--secondary" (click)="rolesDialogOpen.set(true)">
+      <app-icon name="sliders" [size]="16" />
+      Catálogo de cargos
+    </button>
+    @if (canManage() && congregationScoped()) {
+      <button type="button" class="btn btn--primary" (click)="openCreateDirective()">
+        <app-icon name="plus" [size]="16" />
+        Nueva directiva / comité
+      </button>
+    }
+  </div>
+</app-page-header>
+
+<div class="stack">
+  @if (!canManage()) {
+    <app-read-only-notice permission="directives.manage" />
+  }
+
+  @if (!congregationScoped()) {
+    <div class="alert alert--warning" role="status">
+      <app-icon name="alert" />
+      <span>
+        Estás viendo la denominación completa. Selecciona una sede en el selector superior para crear directivas, realizar relevos o firmar actas de empalme.
+      </span>
+    </div>
+  }
+
+  <div role="status" aria-live="polite">
+    @if (flash(); as message) {
+      <div class="alert alert--success">
+        <app-icon name="check" />
+        <span>{{ message }}</span>
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon btn--sm"
+          aria-label="Cerrar mensaje"
+          (click)="flash.set(null)"
+        >
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (actionError()) {
+    <div class="alert alert--danger" role="alert">{{ actionError() }}</div>
+  }
+
+  <app-section-panel
+    title="Resumen de gobierno local"
+    subtitle="Cuerpos directivos, integrantes activos y fondos vinculados"
+    icon="users"
+    tone="indigo"
+  >
+    <app-mini-stat
+      label="Directivas activas"
+      [value]="kpis().activeDirectives + ' de ' + kpis().totalDirectives"
+      icon="users"
+      tone="indigo"
+    />
+    <app-mini-stat
+      label="Integrantes vigentes"
+      [value]="kpis().activeMembers"
+      meta="Cargos activos e interinos"
+      icon="user"
+      tone="cyan"
+    />
+    <app-mini-stat
+      label="Con fondo contable"
+      [value]="kpis().linkedFunds"
+      [meta]="'Saldo combinado: ' + (kpis().combinedBalance | money)"
+      icon="wallet"
+      tone="green"
+    />
+    <app-mini-stat
+      label="Actas registradas"
+      [value]="kpis().totalHandovers"
+      meta="Empalmes entre vigencias"
+      icon="file-text"
+      tone="orange"
+    />
+  </app-section-panel>
+
+  <div class="filter-pills" role="group" aria-label="Filtrar por tipo de directiva">
+    @for (option of kindFilters; track option.id) {
+      <button
+        type="button"
+        class="btn btn--sm"
+        [class.btn--primary]="kindFilter() === option.id"
+        [class.btn--secondary]="kindFilter() !== option.id"
+        (click)="kindFilter.set(option.id)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+
+  @if (directives.error()) {
+    <app-error-banner message="No fue posible cargar las directivas de la sede." (retry)="directives.reload()" />
+  } @else if (directives.isLoading() && !directivesData()) {
+    <app-loading label="Cargando directivas y comités…" />
+  } @else if (filteredDirectives().length === 0) {
+    <section class="card">
+      <app-empty-state
+        icon="users"
+        title="Sin directivas ni comités registrados"
+        description="Crea la junta local o el primer comité de la sede. Su fondo contable local puede crearse y vincularse automáticamente."
+      >
+        @if (canManage() && congregationScoped()) {
+          <button type="button" class="btn btn--primary" (click)="openCreateDirective()">
+            <app-icon name="plus" [size]="16" />
+            Crear primera directiva
+          </button>
+        }
+      </app-empty-state>
+    </section>
+  } @else {
+    <div class="directives-layout">
+      <section class="card stack" aria-label="Listado de directivas">
+        <h2>Cuerpos directivos ({{ filteredDirectives().length }})</h2>
+        <div class="master-list">
+          @for (item of filteredDirectives(); track item.id) {
+            <button
+              type="button"
+              class="directive-card"
+              [class.directive-card--selected]="selectedDirectiveId() === item.id"
+              (click)="selectDirective(item.id)"
+            >
+              <div class="directive-card__top">
+                <span class="directive-card__title">{{ item.name }}</span>
+                <app-status-badge
+                  [label]="kindLabel(item.kind)"
+                  [tone]="item.kind === 'LOCAL_BOARD' ? 'indigo' : item.kind === 'COMMITTEE' ? 'cyan' : 'info'"
+                />
+              </div>
+              <div class="directive-card__meta">
+                <span>{{ item.congregationName }}</span>
+                <span>· {{ item.activeMembersCount }} integrantes</span>
+                @if (item.activeTermLabel) {
+                  <span>· {{ item.activeTermLabel }}</span>
+                }
+              </div>
+              <div class="directive-card__meta">
+                @if (item.fundName) {
+                  <span>Fondo: <strong>{{ item.fundName }}</strong></span>
+                } @else {
+                  <span class="text-muted">Sin fondo vinculado</span>
+                }
+                @if (!item.isActive) {
+                  <app-status-badge label="Inactiva" tone="neutral" />
+                }
+              </div>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="card stack" aria-label="Detalle de la directiva seleccionada">
+        @if (detail.error()) {
+          <app-error-banner message="No se pudo cargar el detalle de la directiva." (retry)="detail.reload()" />
+        } @else if (detail.isLoading() && !selectedDetail()) {
+          <app-loading label="Cargando vigencias e integrantes…" />
+        } @else if (selectedDetail(); as dir) {
+          <div class="detail-header">
+            <div class="stack">
+              <div class="cluster">
+                <h2>{{ dir.name }}</h2>
+                <app-status-badge [label]="kindLabel(dir.kind)" tone="indigo" />
+                <app-status-badge [label]="dir.isActive ? 'Activa' : 'Inactiva'" [tone]="dir.isActive ? 'success' : 'neutral'" />
+              </div>
+              @if (dir.description) {
+                <p class="text-muted text-small">{{ dir.description }}</p>
+              }
+            </div>
+            @if (canManage() && congregationScoped()) {
+              <div class="cluster">
+                <button type="button" class="btn btn--secondary btn--sm" (click)="openEditDirective(dir)">
+                  <app-icon name="edit" [size]="14" />
+                  Editar directiva
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--primary btn--sm"
+                  appCustomTooltip="Cierra la vigencia actual, abre la siguiente y genera acta de empalme."
+                  (click)="renewDialogOpen.set(true)"
+                >
+                  <app-icon name="refresh" [size]="14" />
+                  Relevo de vigencia
+                </button>
+              </div>
+            }
+          </div>
+
+          <div class="fund-strip">
+            <div class="cluster">
+              <app-icon name="wallet" />
+              @if (dir.fundName) {
+                <div>
+                  <div>
+                    <strong>Fondo contable:</strong> {{ dir.fundName }}
+                    @if (dir.fundIsLocal) {
+                      <app-status-badge label="Sede local" tone="success" />
+                    } @else {
+                      <app-status-badge label="Denominación" tone="neutral" />
+                    }
+                  </div>
+                  <div class="text-muted text-small">
+                    Saldo actual del año: <strong>{{ (dir.fundCurrentBalance ?? 0) | money }}</strong>
+                  </div>
+                </div>
+              } @else {
+                <span class="text-muted">Esta directiva aún no tiene un fondo contable vinculado.</span>
+              }
+            </div>
+            <div class="cluster">
+              <a
+                class="btn btn--secondary btn--sm"
+                routerLink="/accounting/setup"
+                [queryParams]="{ tab: 'opening' }"
+              >
+                Saldos iniciales
+              </a>
+              <a class="btn btn--ghost btn--sm" routerLink="/accounting/cash-book">Libro de caja</a>
+            </div>
+          </div>
+
+          @if (activeTerm(); as term) {
+            <div class="stack">
+              <div class="card__header">
+                <div>
+                  <h3>Vigencia actual: {{ term.label }}</h3>
+                  <p class="text-muted text-small">
+                    Desde {{ term.startedOn }}
+                    @if (term.actaReference) {
+                      · Soporte: {{ term.actaReference }}
+                    }
+                  </p>
+                </div>
+                @if (canManage() && congregationScoped()) {
+                  <button type="button" class="btn btn--primary btn--sm" (click)="openAddMember(term.id)">
+                    <app-icon name="user-plus" [size]="14" />
+                    Agregar integrante
+                  </button>
+                }
+              </div>
+
+              @if (activeTermMembers(term).length === 0) {
+                <app-empty-state
+                  icon="user"
+                  title="Sin integrantes asignados en esta vigencia"
+                  description="Asigna presidente, vicepresidente, secretario, tesorero o vocales desde los miembros activos de la sede."
+                />
+              } @else {
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Cargo</th>
+                        <th scope="col">Integrante</th>
+                        <th scope="col">Inicio</th>
+                        <th scope="col">Estado</th>
+                        @if (canManage() && congregationScoped()) {
+                          <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (member of activeTermMembers(term); track member.id) {
+                        <tr>
+                          <td>
+                            <strong>{{ member.roleName }}</strong>
+                            @if (member.isExclusiveRole) {
+                              <span
+                                class="text-muted text-small"
+                                tabindex="0"
+                                appCustomTooltip="Cargo exclusivo: solo admite un titular activo simultáneamente."
+                              >
+                                (Exclusivo)
+                              </span>
+                            }
+                          </td>
+                          <td>
+                            <div>{{ member.memberName }}</div>
+                            @if (member.replacesMemberName) {
+                              <div class="text-muted text-small">Reemplaza a {{ member.replacesMemberName }}</div>
+                            }
+                          </td>
+                          <td>{{ member.startedOn }}</td>
+                          <td>
+                            <app-status-badge
+                              [label]="memberStatusLabel(member.status)"
+                              [tone]="member.status === 'ACTIVE' ? 'success' : 'warning'"
+                            />
+                          </td>
+                          @if (canManage() && congregationScoped()) {
+                            <td>
+                              <div class="row-actions">
+                                <button
+                                  type="button"
+                                  class="btn btn--secondary btn--sm"
+                                  (click)="openReplaceMember(member)"
+                                >
+                                  Reemplazar
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn btn--danger-ghost btn--sm"
+                                  (click)="openCloseMember(member)"
+                                >
+                                  Retirar
+                                </button>
+                              </div>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          }
+
+          @if (historicalMembers().length > 0 || closedTerms().length > 0) {
+            <div class="term-block">
+              <h3>Historial de vigencias y cambios de integrantes</h3>
+              @if (closedTerms().length > 0) {
+                <div class="cluster">
+                  @for (past of closedTerms(); track past.id) {
+                    <app-status-badge
+                      [label]="past.label + ' (' + past.startedOn + ' → ' + (past.endedOn ?? 'cerrada') + ')'"
+                      tone="neutral"
+                    />
+                  }
+                </div>
+              }
+              @if (historicalMembers().length > 0) {
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Cargo</th>
+                        <th scope="col">Integrante</th>
+                        <th scope="col">Periodo</th>
+                        <th scope="col">Motivo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (hist of historicalMembers(); track hist.id) {
+                        <tr>
+                          <td>{{ hist.roleName }}</td>
+                          <td>{{ hist.memberName }}</td>
+                          <td>{{ hist.startedOn }} → {{ hist.endedOn ?? '—' }}</td>
+                          <td>
+                            <app-status-badge [label]="memberStatusLabel(hist.status)" tone="neutral" />
+                            @if (hist.changeReason) {
+                              <span class="text-muted text-small"> · {{ hist.changeReason }}</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="term-block">
+            <div class="card__header">
+              <div>
+                <h3>Actas de empalme ({{ dir.handovers.length }})</h3>
+                <p class="text-muted text-small">Constancia de entrega entre vigencias saliente y entrante.</p>
+              </div>
+            </div>
+            @if (dir.handovers.length === 0) {
+              <p class="text-muted text-small">Aún no hay actas de empalme registradas. Se generan automáticamente al realizar un relevo de vigencia.</p>
+            } @else {
+              <div class="stack">
+                @for (handover of dir.handovers; track handover.id) {
+                  <div class="handover-item">
+                    <div class="stack">
+                      <div class="cluster">
+                        <strong>{{ handover.outgoingTermLabel ?? 'Vigencia anterior' }} → {{ handover.incomingTermLabel }}</strong>
+                        <app-status-badge
+                          [label]="handover.status === 'SIGNED' ? 'Firmada' : 'Borrador'"
+                          [tone]="handover.status === 'SIGNED' ? 'success' : 'warning'"
+                        />
+                      </div>
+                      <div class="text-muted text-small">
+                        Fecha: {{ handover.handoverDate }} · Saldo entregado: <strong>{{ handover.deliveredBalance | money }}</strong>
+                        @if (handover.outgoingLeaderName || handover.incomingLeaderName) {
+                          · Saliente: {{ handover.outgoingLeaderName ?? '—' }} / Entrante: {{ handover.incomingLeaderName ?? '—' }}
+                        }
+                      </div>
+                      @if (handover.observations) {
+                        <div class="text-muted text-small">{{ handover.observations }}</div>
+                      }
+                    </div>
+                    @if (handover.status === 'DRAFT' && canManage() && congregationScoped()) {
+                      <button
+                        type="button"
+                        class="btn btn--primary btn--sm"
+                        [disabled]="signingHandoverId() === handover.id"
+                        (click)="signHandover(dir.id, handover.id)"
+                      >
+                        <app-icon name="check" [size]="14" />
+                        {{ signingHandoverId() === handover.id ? 'Firmando…' : 'Firmar acta' }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <app-empty-state
+            icon="users"
+            title="Selecciona una directiva"
+            description="Elige una junta, comité o ministerio en la columna izquierda para administrar sus integrantes y vigencias."
+          />
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<app-directive-form-dialog
+  [(open)]="directiveDialogOpen"
+  [directive]="editingDirective()"
+  [funds]="fundsData() ?? []"
+  (saved)="onDirectiveSaved($event)"
+/>
+
+@if (selectedDetail(); as dir) {
+  @if (memberTargetTermId(); as targetTermId) {
+    <app-directive-member-dialog
+      [(open)]="memberDialogOpen"
+      [directiveId]="dir.id"
+      [termId]="targetTermId"
+      [roles]="rolesData() ?? []"
+      (assigned)="onLifecycleChanged('Integrante asignado a la directiva.')"
+    />
+  }
+
+  <app-replace-directive-member-dialog
+    [(open)]="replaceDialogOpen"
+    [directiveId]="dir.id"
+    [assignment]="memberTargetAssignment()"
+    (replaced)="onLifecycleChanged('Relevo de integrante registrado correctamente.')"
+  />
+
+  <app-close-directive-member-dialog
+    [(open)]="closeDialogOpen"
+    [directiveId]="dir.id"
+    [assignment]="memberTargetAssignment()"
+    (closed)="onLifecycleChanged('Retiro de integrante registrado.')"
+  />
+
+  <app-renew-directive-term-dialog
+    [(open)]="renewDialogOpen"
+    [directiveId]="dir.id"
+    [activeTermLabel]="activeTerm()?.label ?? null"
+    (renewed)="onLifecycleChanged('Nueva vigencia iniciada correctamente.')"
+  />
+}
+
+<app-directive-roles-dialog
+  [(open)]="rolesDialogOpen"
+  [roles]="rolesData() ?? []"
+  [canManage]="canManage()"
+  (created)="onRoleCreated()"
+/>

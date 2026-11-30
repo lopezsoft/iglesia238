@@ -55,6 +55,9 @@ export interface SetupOverviewView {
 export interface FundRowView {
   readonly id: number;
   readonly denominationId: number;
+  readonly congregationId: number | null;
+  readonly directiveId: number | null;
+  readonly directiveName: string | null;
   readonly name: string;
   readonly isActive: boolean;
   /** Opening balance of the year in the sede, or the sum of every sede when denomination-wide. */

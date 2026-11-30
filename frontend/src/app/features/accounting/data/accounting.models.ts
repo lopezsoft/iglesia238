@@ -50,6 +50,8 @@ export const VOUCHER_TYPES = {
   cashOut: 'CE',
   /** Tithe settlement document. */
   titheSettlement: 'LD',
+  /** Internal transfer between funds or custody accounts. */
+  transfer: 'TR',
 } as const;
 export type VoucherType = (typeof VOUCHER_TYPES)[keyof typeof VOUCHER_TYPES];
 
@@ -341,6 +343,7 @@ export const VOUCHER_TYPE_LABELS: Readonly<Record<VoucherType, string>> = {
   CI: 'Comprobante de ingreso',
   CE: 'Comprobante de egreso',
   LD: 'Liquidación del diezmo',
+  TR: 'Transferencia interna',
 };
 
 export const MONTH_NAMES = [

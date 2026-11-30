@@ -47,7 +47,7 @@ export class GetBudgetOverviewUseCase {
 
     const [accounts, funds] = await Promise.all([
       this.reader.listPostableAccounts(scope.denominationId),
-      this.reader.listActiveFunds(scope.denominationId),
+      this.reader.listActiveFunds(scope.denominationId, scope.congregationId),
     ]);
     const options = {
       accounts: accounts

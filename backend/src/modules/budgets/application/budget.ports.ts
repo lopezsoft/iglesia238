@@ -58,7 +58,10 @@ export interface BudgetReader {
     fundId: number,
   ): Promise<MovementData[]>;
   listPostableAccounts(denominationId: number): Promise<AccountData[]>;
-  listActiveFunds(denominationId: number): Promise<FundData[]>;
+  listActiveFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]>;
   findAccount(
     denominationId: number,
     id: number,
@@ -68,6 +71,7 @@ export interface BudgetReader {
     denominationId: number,
     id: number,
     transaction?: Transaction,
+    congregationId?: number | null,
   ): Promise<FundData | null>;
 }
 

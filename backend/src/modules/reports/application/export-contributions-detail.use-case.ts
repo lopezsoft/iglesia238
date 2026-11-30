@@ -77,8 +77,14 @@ export class ExportContributionsDetailUseCase {
   ): Promise<ContributionExport> {
     assertReportRange(query);
     const scope = await this.scopes.resolve(tenant, query.congregationId);
+    const fundCongregationId = scope.wide
+      ? null
+      : (scope.congregations[0]?.id ?? null);
     if (query.fundId !== null) {
-      const funds = await this.reader.listFunds(scope.denominationId);
+      const funds = await this.reader.listFunds(
+        scope.denominationId,
+        fundCongregationId,
+      );
       if (!funds.some((fund) => fund.id === query.fundId)) {
         throw new NotFoundDomainException(
           'El fondo seleccionado no existe.',

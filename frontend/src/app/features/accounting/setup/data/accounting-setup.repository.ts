@@ -2,15 +2,24 @@ import { Observable } from 'rxjs';
 import {
   AccountRow,
   ContributionTypeRow,
+  CreateInternalTransferCommand,
+  CreateTreasuryHandoverCommand,
+  DirectiveOption,
   FundRow,
+  InternalTransferRow,
   OpenPeriodCommand,
+  OpeningBalancesMatrix,
   PeriodRow,
   SaveAccountCommand,
   SaveContributionTypeCommand,
   SaveFundCommand,
+  SaveOpeningBalancesCommand,
   SaveTitheRuleCommand,
+  SaveTreasuryAccountCommand,
   SetupOverview,
   TitheRuleRow,
+  TreasuryAccountRow,
+  TreasuryHandoverRow,
 } from './accounting-setup.models';
 
 /**
@@ -44,4 +53,26 @@ export abstract class AccountingSetupRepository {
   abstract listTitheRules(): Observable<TitheRuleRow[]>;
   abstract saveTitheRule(command: SaveTitheRuleCommand): Observable<TitheRuleRow>;
   abstract deleteTitheRule(id: number): Observable<void>;
+
+  /** Custody cash boxes, petty cash, bank accounts and digital wallets of the active sede. */
+  abstract listTreasuryAccounts(): Observable<TreasuryAccountRow[]>;
+  abstract saveTreasuryAccount(command: SaveTreasuryAccountCommand): Observable<TreasuryAccountRow>;
+  abstract deleteTreasuryAccount(id: number): Observable<void>;
+
+  /** Year opening matrix (funds & directives vs treasury custody accounts) and live reconciliation. */
+  abstract getOpeningMatrix(year: number): Observable<OpeningBalancesMatrix>;
+  abstract saveOpeningMatrix(command: SaveOpeningBalancesCommand): Observable<OpeningBalancesMatrix>;
+
+  /** Digital treasury handovers. */
+  abstract listTreasuryHandovers(year: number): Observable<TreasuryHandoverRow[]>;
+  abstract createTreasuryHandover(command: CreateTreasuryHandoverCommand): Observable<TreasuryHandoverRow>;
+  abstract signTreasuryHandover(id: number): Observable<TreasuryHandoverRow>;
+
+  /** Internal transfers (TR) between funds and/or custody accounts. */
+  abstract listInternalTransfers(year: number): Observable<InternalTransferRow[]>;
+  abstract createInternalTransfer(command: CreateInternalTransferCommand): Observable<InternalTransferRow>;
+  abstract voidInternalTransfer(id: number, reason: string): Observable<InternalTransferRow>;
+
+  /** Optional list of active directives for linking custody accounts. */
+  abstract listDirectiveOptions(): Observable<DirectiveOption[]>;
 }

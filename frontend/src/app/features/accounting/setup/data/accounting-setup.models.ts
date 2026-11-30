@@ -45,6 +45,10 @@ export interface SetupOverview {
 }
 
 export interface FundRow extends Fund {
+  /** Null when denomination-wide; populated when local to a congregation. */
+  readonly congregationId: number | null;
+  readonly directiveId: number | null;
+  readonly directiveName: string | null;
   /** Opening balance of the year in the sede, or the sum of every sede when denomination-wide. */
   readonly openingBalance: number;
   /** True when the sede already has cash lines of this fund in the year (balance locked). */
@@ -117,4 +121,177 @@ export interface SaveTitheRuleCommand {
   readonly effectiveFrom: string;
   readonly nationalShareRate: number;
   readonly localFundRate: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Custody accounts, opening balances reconciliation, treasury handovers & internal transfers
+
+export type TreasuryAccountKind = 'CASH_BOX' | 'PETTY_CASH' | 'BANK_ACCOUNT' | 'DIGITAL_WALLET';
+
+export type OpeningBalanceSource =
+  | 'INITIAL_ONBOARDING'
+  | 'YEAR_END_CARRYOVER'
+  | 'DIRECTIVE_HANDOVER'
+  | 'MANUAL_ADJUSTMENT';
+
+export const TREASURY_ACCOUNT_KIND_LABELS: Readonly<Record<TreasuryAccountKind, string>> = {
+  CASH_BOX: 'Caja general / física',
+  PETTY_CASH: 'Caja menor',
+  BANK_ACCOUNT: 'Cuenta bancaria',
+  DIGITAL_WALLET: 'Billetera digital',
+};
+
+export const OPENING_BALANCE_SOURCE_LABELS: Readonly<Record<OpeningBalanceSource, string>> = {
+  INITIAL_ONBOARDING: 'Inventario inicial al adoptar la app',
+  YEAR_END_CARRYOVER: 'Cierre de año / arrastre',
+  DIRECTIVE_HANDOVER: 'Entrega / empalme de tesorería',
+  MANUAL_ADJUSTMENT: 'Ajuste inicial',
+};
+
+export interface DirectiveOption {
+  readonly id: number;
+  readonly name: string;
+  readonly kind: string;
+}
+
+export interface TreasuryAccountRow {
+  readonly id: number;
+  readonly denominationId: number;
+  readonly congregationId: number;
+  readonly kind: TreasuryAccountKind;
+  readonly name: string;
+  readonly institutionName: string | null;
+  readonly accountMask: string | null;
+  readonly currencyCode: string;
+  readonly responsibleName: string | null;
+  readonly directiveId: number | null;
+  readonly directiveName: string | null;
+  readonly isActive: boolean;
+  readonly openingBalance: number;
+  readonly inUse: boolean;
+}
+
+export interface SaveTreasuryAccountCommand {
+  readonly id: number | null;
+  readonly kind: TreasuryAccountKind;
+  readonly name: string;
+  readonly institutionName: string | null;
+  readonly accountMask: string | null;
+  readonly currencyCode: string;
+  readonly responsibleName: string | null;
+  readonly directiveId: number | null;
+  readonly isActive: boolean;
+}
+
+export interface OpeningBalanceFundItem {
+  readonly fundId: number;
+  readonly fundName: string;
+  readonly congregationId: number | null;
+  readonly directiveName: string | null;
+  readonly isActive: boolean;
+  readonly amount: number;
+  readonly openingLocked: boolean;
+  readonly effectiveOn: string | null;
+  readonly source: OpeningBalanceSource;
+  readonly actaReference: string | null;
+  readonly notes: string | null;
+}
+
+export interface OpeningBalanceAccountItem {
+  readonly treasuryAccountId: number;
+  readonly name: string;
+  readonly kind: TreasuryAccountKind;
+  readonly currencyCode: string;
+  readonly directiveName: string | null;
+  readonly isActive: boolean;
+  readonly amount: number;
+  readonly effectiveOn: string | null;
+  readonly actaReference: string | null;
+  readonly notes: string | null;
+}
+
+export interface OpeningReconciliation {
+  readonly totalFunds: number;
+  readonly totalTreasuryAccounts: number;
+  readonly difference: number;
+  readonly isBalanced: boolean;
+}
+
+export interface TreasuryHandoverRow {
+  readonly id: number;
+  readonly congregationId: number;
+  readonly year: number;
+  readonly effectiveOn: string;
+  readonly actaReference: string | null;
+  readonly outgoingTreasurerName: string;
+  readonly incomingTreasurerName: string;
+  readonly pastorName: string | null;
+  readonly fiscalName: string | null;
+  readonly totalFundsOpening: number;
+  readonly totalAccountsOpening: number;
+  readonly notes: string | null;
+  readonly status: 'DRAFT' | 'SIGNED';
+  readonly signedAt: string | null;
+}
+
+export interface OpeningBalancesMatrix {
+  readonly year: number;
+  readonly congregationScoped: boolean;
+  readonly hasClosedPeriodsInYear: boolean;
+  readonly effectiveOn: string | null;
+  readonly actaReference: string | null;
+  readonly funds: readonly OpeningBalanceFundItem[];
+  readonly treasuryAccounts: readonly OpeningBalanceAccountItem[];
+  readonly reconciliation: OpeningReconciliation;
+  readonly latestHandover: TreasuryHandoverRow | null;
+}
+
+export interface SaveOpeningBalancesCommand {
+  readonly year: number;
+  readonly effectiveOn: string | null;
+  readonly actaReference: string | null;
+  readonly notes: string | null;
+  readonly source: OpeningBalanceSource;
+  readonly requireBalanced: boolean;
+  readonly funds: ReadonlyArray<{ readonly fundId: number; readonly amount: number }>;
+  readonly treasuryAccounts: ReadonlyArray<{ readonly treasuryAccountId: number; readonly amount: number }>;
+}
+
+export interface CreateTreasuryHandoverCommand {
+  readonly year: number;
+  readonly effectiveOn: string;
+  readonly actaReference: string | null;
+  readonly outgoingTreasurerName: string;
+  readonly incomingTreasurerName: string;
+  readonly pastorName: string | null;
+  readonly fiscalName: string | null;
+  readonly notes: string | null;
+}
+
+export interface InternalTransferRow {
+  readonly id: number;
+  readonly voucherCode: string;
+  readonly postedOn: string;
+  readonly amount: number;
+  readonly fromFundId: number | null;
+  readonly fromFundName: string | null;
+  readonly toFundId: number | null;
+  readonly toFundName: string | null;
+  readonly fromTreasuryAccountId: number | null;
+  readonly fromTreasuryAccountName: string | null;
+  readonly toTreasuryAccountId: number | null;
+  readonly toTreasuryAccountName: string | null;
+  readonly description: string;
+  readonly voidedAt: string | null;
+  readonly voidReason: string | null;
+}
+
+export interface CreateInternalTransferCommand {
+  readonly postedOn: string;
+  readonly amount: number;
+  readonly fromFundId: number | null;
+  readonly toFundId: number | null;
+  readonly fromTreasuryAccountId: number | null;
+  readonly toTreasuryAccountId: number | null;
+  readonly description: string;
 }

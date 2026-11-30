@@ -35,7 +35,10 @@ export interface FinancialDataReader {
   denominationName(denominationId: number): Promise<string | null>;
   /** Every sede of the denomination, active or not: a deactivated sede can still own movements. */
   listCongregations(denominationId: number): Promise<CongregationData[]>;
-  listFunds(denominationId: number): Promise<FundData[]>;
+  listFunds(
+    denominationId: number,
+    congregationId?: number | null,
+  ): Promise<FundData[]>;
   listAccounts(denominationId: number): Promise<AccountData[]>;
   listContributionTypes(
     denominationId: number,

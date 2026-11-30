@@ -33,8 +33,22 @@ export class InMemoryFundRepository implements FundRepository {
   readonly openings = new Map<string, number>();
   private nextId = 1;
 
-  add(denominationId: number, name: string, isActive = true): FundRecord {
-    const fund = { id: this.nextId++, denominationId, name, isActive };
+  add(
+    denominationId: number,
+    name: string,
+    isActive = true,
+    congregationId: number | null = null,
+    directive: { id: number; name: string } | null = null,
+  ): FundRecord {
+    const fund: FundRecord = {
+      id: this.nextId++,
+      denominationId,
+      congregationId,
+      directiveId: directive?.id ?? null,
+      directiveName: directive?.name ?? null,
+      name,
+      isActive,
+    };
     this.funds.push(fund);
     return fund;
   }
@@ -47,17 +61,21 @@ export class InMemoryFundRepository implements FundRepository {
     return this.openings.get(`${congregationId}:${fundId}:${year}`) ?? 0;
   }
 
+  private visibleTo(scope: TenantScope) {
+    return (f: FundRecord) =>
+      f.denominationId === scope.denominationId &&
+      (scope.congregationId === null ||
+        f.congregationId === null ||
+        f.congregationId === scope.congregationId);
+  }
+
   list(scope: TenantScope): Promise<FundRecord[]> {
-    return Promise.resolve(
-      this.funds.filter((f) => f.denominationId === scope.denominationId),
-    );
+    return Promise.resolve(this.funds.filter(this.visibleTo(scope)));
   }
 
   find(scope: TenantScope, id: number): Promise<FundRecord | null> {
     return Promise.resolve(
-      this.funds.find(
-        (f) => f.id === id && f.denominationId === scope.denominationId,
-      ) ?? null,
+      this.funds.find((f) => f.id === id && this.visibleTo(scope)(f)) ?? null,
     );
   }
 
@@ -100,7 +118,12 @@ export class InMemoryFundRepository implements FundRepository {
     data: { name: string; isActive: boolean },
   ): Promise<FundRecord> {
     return Promise.resolve(
-      this.add(scope.denominationId, data.name, data.isActive),
+      this.add(
+        scope.denominationId,
+        data.name,
+        data.isActive,
+        scope.congregationId,
+      ),
     );
   }
 
