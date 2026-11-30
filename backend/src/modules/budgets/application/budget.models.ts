@@ -1,6 +1,31 @@
 export type BudgetTypeValue = 'FIXED' | 'COMMITTEE';
 export type BudgetStatusValue = 'DRAFT' | 'APPROVED' | 'CLOSED';
 export type AccountNatureValue = 'INCOME' | 'EXPENSE';
+export type BudgetFrequencyValue =
+  | 'MONTHLY'
+  | 'BIMONTHLY'
+  | 'QUARTERLY'
+  | 'SEMIANNUAL'
+  | 'ANNUAL';
+export type CopyApplyToNatureValue = 'ALL' | 'INCOME' | 'EXPENSE';
+
+export const BUDGET_FREQUENCIES: readonly BudgetFrequencyValue[] = [
+  'MONTHLY',
+  'BIMONTHLY',
+  'QUARTERLY',
+  'SEMIANNUAL',
+  'ANNUAL',
+];
+
+export const BUDGET_FREQUENCY_MULTIPLIERS: Readonly<
+  Record<BudgetFrequencyValue, number>
+> = {
+  MONTHLY: 12,
+  BIMONTHLY: 6,
+  QUARTERLY: 4,
+  SEMIANNUAL: 2,
+  ANNUAL: 1,
+};
 
 export interface BudgetLineData {
   readonly id: number;
@@ -12,6 +37,7 @@ export interface BudgetLineData {
   /** On a committee budget the fund is the committee. */
   readonly fundId: number;
   readonly fundName: string;
+  readonly frequency?: BudgetFrequencyValue;
   readonly monthlyAmount: number | null;
   readonly annualAmount: number;
 }
@@ -85,6 +111,7 @@ export interface BudgetLineRow {
   readonly nature: AccountNatureValue;
   readonly fundId: number;
   readonly fundName: string;
+  readonly frequency: BudgetFrequencyValue;
   readonly monthlyAmount: number | null;
   readonly annualAmount: number;
   /** Net movements of the year on the account and fund in the sede. */
@@ -130,6 +157,30 @@ export interface BudgetFundOption {
   readonly label: string;
 }
 
+export interface BudgetCommitteeBalanceRow {
+  readonly fundId: number;
+  readonly fundName: string;
+  readonly lineCount: number;
+  readonly budgeted: number;
+  readonly executed: number;
+  readonly executionPct: number;
+  readonly difference: number;
+}
+
+export interface BudgetBalanceView {
+  readonly incomeBudgeted: number;
+  readonly incomeExecuted: number;
+  readonly fixedExpenseBudgeted: number;
+  readonly fixedExpenseExecuted: number;
+  readonly committeeExpenseBudgeted: number;
+  readonly committeeExpenseExecuted: number;
+  readonly totalExpenseBudgeted: number;
+  readonly totalExpenseExecuted: number;
+  readonly projectedBalance: number;
+  readonly realBalance: number;
+  readonly committees: readonly BudgetCommitteeBalanceRow[];
+}
+
 export interface BudgetOverview {
   readonly today: string;
   readonly year: number;
@@ -141,6 +192,7 @@ export interface BudgetOverview {
   readonly expectedPct: number;
   readonly fixed: BudgetView;
   readonly committee: BudgetView;
+  readonly balance: BudgetBalanceView;
   readonly accounts: readonly BudgetAccountOption[];
   readonly funds: readonly BudgetFundOption[];
 }
@@ -167,6 +219,7 @@ export interface SaveBudgetLineCommand {
   readonly type: BudgetTypeValue;
   readonly accountId: number;
   readonly fundId: number;
+  readonly frequency?: BudgetFrequencyValue;
   readonly annualAmount: number;
   readonly monthlyAmount: number | null;
 }
@@ -175,8 +228,9 @@ export interface CopyBudgetCommand {
   readonly type: BudgetTypeValue;
   readonly sourceYear: number;
   readonly targetYear: number;
-  /** Fraction applied to every copied amount (0.05 = +5 %); null copies as they are. */
+  /** Fraction applied to copied lines (0.05 = +5 %); null copies as they are. */
   readonly adjustmentRate: number | null;
+  readonly applyToNature?: CopyApplyToNatureValue;
 }
 
 export interface CopyBudgetResult {

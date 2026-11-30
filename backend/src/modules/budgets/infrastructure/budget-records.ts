@@ -14,6 +14,7 @@ export const LINE_SELECT = {
   budgetId: true,
   accountId: true,
   fundId: true,
+  frequency: true,
   monthlyAmount: true,
   annualAmount: true,
   account: { select: { code: true, name: true, nature: true } },
@@ -51,6 +52,7 @@ export function toLine(row: LineRow): BudgetLineData {
     nature: row.account.nature,
     fundId: row.fundId,
     fundName: row.fund.name,
+    frequency: row.frequency,
     monthlyAmount: decimalToNumberOrNull(row.monthlyAmount),
     annualAmount: decimalToNumber(row.annualAmount),
   };

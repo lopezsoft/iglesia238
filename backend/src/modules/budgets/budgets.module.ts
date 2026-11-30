@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/prisma/prisma.module.js';
+import { BudgetReportService } from './application/budget-report.service.js';
 import { BUDGET_READER, BUDGET_WRITER } from './application/budget.ports.js';
 import { DeleteBudgetLineUseCase } from './application/delete-budget-line.use-case.js';
 import { GetBudgetLineDetailUseCase } from './application/get-budget-line-detail.use-case.js';
@@ -20,6 +21,7 @@ import { BudgetsController } from './presentation/budgets.controller.js';
   controllers: [BudgetsController],
   providers: [
     GetBudgetOverviewUseCase,
+    BudgetReportService,
     SaveBudgetLineUseCase,
     DeleteBudgetLineUseCase,
     GetBudgetLineDetailUseCase,

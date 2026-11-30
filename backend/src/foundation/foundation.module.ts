@@ -16,6 +16,7 @@ import { TRANSACTION_RUNNER } from '../common/persistence/transaction.js';
 import { ReportIssuer } from '../common/reports/report-issuer.js';
 import { REPORT_LETTERHEAD_READER } from '../common/reports/report-letterhead.js';
 import { REPORT_PDF_RENDERER } from '../common/reports/report-pdf.js';
+import { REPORT_SIGNATORIES_READER } from '../common/reports/report-signatories.js';
 import { FILE_STORAGE } from '../common/storage/file-storage.port.js';
 import { RateLimitGuard } from '../common/rate-limit/rate-limit.guard.js';
 import { RateLimitService } from '../common/rate-limit/rate-limit.service.js';
@@ -34,6 +35,7 @@ import { NodemailerMailer } from '../infrastructure/mail/nodemailer.mailer.js';
 import { PrismaAssignmentsReader } from '../infrastructure/prisma/prisma-assignments.reader.js';
 import { PrismaDocumentBrandingReader } from '../infrastructure/prisma/prisma-document-branding.reader.js';
 import { PrismaReportLetterheadReader } from '../infrastructure/prisma/prisma-report-letterhead.reader.js';
+import { PrismaReportSignatoriesReader } from '../infrastructure/prisma/prisma-report-signatories.reader.js';
 import { PrismaAuditRecorder } from '../infrastructure/prisma/prisma-audit-recorder.js';
 import { PrismaDocumentSequenceStore } from '../infrastructure/prisma/prisma-document-sequence.store.js';
 import { PrismaTransactionRunner } from '../infrastructure/prisma/prisma-transaction.js';
@@ -140,6 +142,10 @@ import { ScryptPasswordHasher } from '../infrastructure/security/scrypt-password
       provide: REPORT_LETTERHEAD_READER,
       useClass: PrismaReportLetterheadReader,
     },
+    {
+      provide: REPORT_SIGNATORIES_READER,
+      useClass: PrismaReportSignatoriesReader,
+    },
     { provide: TRANSACTION_RUNNER, useClass: PrismaTransactionRunner },
     { provide: AUDIT_RECORDER, useClass: PrismaAuditRecorder },
     { provide: DOCUMENT_SEQUENCE_STORE, useClass: PrismaDocumentSequenceStore },
@@ -161,6 +167,7 @@ import { ScryptPasswordHasher } from '../infrastructure/security/scrypt-password
     DocumentBrandingService,
     REPORT_PDF_RENDERER,
     REPORT_LETTERHEAD_READER,
+    REPORT_SIGNATORIES_READER,
     ReportIssuer,
     TRANSACTION_RUNNER,
     AUDIT_RECORDER,

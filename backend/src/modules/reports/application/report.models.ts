@@ -33,8 +33,12 @@ export interface FundData {
 export interface AccountData {
   readonly id: number;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: AccountNatureValue;
+  readonly parentId?: number | null;
+  readonly isPostable?: boolean;
+  readonly isActive?: boolean;
 }
 
 export interface ContributionTypeData {
@@ -172,6 +176,20 @@ export interface ReportAccount {
   readonly amount: number;
 }
 
+export interface ReportAccountSummaryRow extends ReportAccount {
+  readonly legacyCode: string | null;
+  readonly parentCode: string | null;
+  readonly parentName: string | null;
+}
+
+export interface ReportAccountGroup {
+  readonly groupCode: string;
+  readonly groupName: string;
+  readonly nature: AccountNatureValue;
+  readonly total: number;
+  readonly rows: readonly ReportAccountSummaryRow[];
+}
+
 export interface FinancialReport {
   readonly query: ReportQuery;
   readonly scopeLabel: string;
@@ -187,6 +205,8 @@ export interface FinancialReport {
   readonly funds: readonly ReportFundBalance[];
   /** Income statement by account, ordered by code. */
   readonly accounts: readonly ReportAccount[];
+  readonly accountGroups: readonly ReportAccountGroup[];
+  readonly zeroAccounts: readonly ReportAccountSummaryRow[];
   readonly contributionTypes: readonly ReportContributionType[];
   readonly contributionsTotal: number;
   readonly contributionsCount: number;

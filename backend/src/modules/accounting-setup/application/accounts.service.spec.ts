@@ -290,4 +290,24 @@ describe('AccountsService', () => {
       ).id,
     act: (scope, id) => sharedService.setActive(contextFor(scope), id, true),
   });
+
+  it('persists and updates normalized optional legacyCode on accounts', async () => {
+    const { accounts, service, treasurer } = setup();
+    const root = accounts.add(1, '4', { isPostable: false });
+
+    const created = await service.create(
+      treasurer,
+      child(root.id, { code: '411001', legacyCode: ' 41 ' }),
+    );
+    expect(created.legacyCode).toBe('41');
+
+    const updated = await service.update(treasurer, created.id, {
+      code: '411001',
+      legacyCode: '   ',
+      name: 'Ofrendas especiales',
+      isPostable: true,
+      defaultFundId: null,
+    });
+    expect(updated.legacyCode).toBeNull();
+  });
 });

@@ -182,6 +182,7 @@ export class SaveBudgetLineUseCase {
       const values = {
         accountId: account.id,
         fundId: fund.id,
+        frequency: command.frequency ?? 'MONTHLY',
         annualAmount: amounts.annualAmount,
         monthlyAmount: amounts.monthlyAmount,
       };

@@ -10,6 +10,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
+import { sendCsv, sendPdf } from '../../../common/http/document-response.js';
 import {
   ClientIp,
   CurrentTenant,
@@ -17,6 +18,7 @@ import {
 import { RequirePermissions } from '../../../common/security/permissions.decorator.js';
 import { ApiTenantScope } from '../../../common/tenancy/api-tenant-scope.decorator.js';
 import type { TenantContext } from '../../../common/tenancy/tenant-context.js';
+import { AccountsSummaryExportService } from '../application/accounts-summary-export.service.js';
 import { ExportContributionsDetailUseCase } from '../application/export-contributions-detail.use-case.js';
 import { GetFinancialReportUseCase } from '../application/get-financial-report.use-case.js';
 import { GetReportOptionsUseCase } from '../application/get-report-options.use-case.js';
@@ -26,6 +28,7 @@ import type {
   ReportQuery,
 } from '../application/report.models.js';
 import {
+  AccountsSummaryQueryDto,
   FinancialReportResponseDto,
   ReportOptionsResponseDto,
   ReportQueryDto,
@@ -53,6 +56,7 @@ export class ReportsController {
     private readonly getOptions: GetReportOptionsUseCase,
     private readonly getReport: GetFinancialReportUseCase,
     private readonly exportDetail: ExportContributionsDetailUseCase,
+    private readonly accountsSummary: AccountsSummaryExportService,
   ) {}
 
   @Get('options')
@@ -80,6 +84,49 @@ export class ReportsController {
     @Query() query: ReportQueryDto,
   ): Promise<FinancialReport> {
     return this.getReport.execute(tenant, toQuery(query));
+  }
+
+  @Get('accounts-summary.pdf')
+  @ApiOperation({
+    summary:
+      'Resumen de cuentas agrupado por categoría contable en PDF (opcionalmente con cuentas en $0)',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async accountsSummaryPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: AccountsSummaryQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return sendPdf(
+      reply,
+      await this.accountsSummary.pdf(
+        tenant,
+        toQuery(query),
+        Boolean(query.includeZero),
+      ),
+    );
+  }
+
+  @Get('accounts-summary.csv')
+  @ApiOperation({
+    summary: 'Resumen de cuentas agrupado por categoría contable en CSV',
+  })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ schema: { type: 'string' } })
+  async accountsSummaryCsv(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: AccountsSummaryQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<string> {
+    return sendCsv(
+      reply,
+      await this.accountsSummary.csv(
+        tenant,
+        toQuery(query),
+        Boolean(query.includeZero),
+      ),
+    );
   }
 
   @Get('contributions-detail.csv')

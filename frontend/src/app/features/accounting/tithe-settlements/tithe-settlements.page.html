@@ -3,10 +3,32 @@
   breadcrumb="Contabilidad / Liquidación del diezmo"
   description="Distribuye los diezmos de un rango de fechas entre la denominación, el fondo local y la asignación pastoral."
 >
-  <a class="btn btn--secondary" routerLink="/accounting/setup">
-    <app-icon name="sliders" />
-    Porcentajes del diezmo
-  </a>
+  <div class="cluster">
+    @if (overview.hasValue() && overview.value().congregationScoped) {
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="exportingAnnual() !== null"
+        (click)="exportAnnual('pdf')"
+      >
+        <app-icon name="file-text" />
+        {{ exportingAnnual() === 'pdf' ? 'Generando PDF…' : 'Resumen anual (PDF)' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="exportingAnnual() !== null"
+        (click)="exportAnnual('csv')"
+      >
+        <app-icon name="table" />
+        {{ exportingAnnual() === 'csv' ? 'Generando CSV…' : 'Resumen anual (CSV)' }}
+      </button>
+    }
+    <a class="btn btn--secondary" routerLink="/accounting/setup">
+      <app-icon name="sliders" />
+      Porcentajes del diezmo
+    </a>
+  </div>
 </app-page-header>
 
 <div class="stack">

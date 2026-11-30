@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/prisma/prisma.module.js';
+import { AccountsSummaryExportService } from './application/accounts-summary-export.service.js';
 import { ExportContributionsDetailUseCase } from './application/export-contributions-detail.use-case.js';
 import { GetFinancialReportUseCase } from './application/get-financial-report.use-case.js';
 import { GetReportOptionsUseCase } from './application/get-report-options.use-case.js';
@@ -22,6 +23,7 @@ import { ReportsController } from './presentation/reports.controller.js';
     GetReportOptionsUseCase,
     GetFinancialReportUseCase,
     ExportContributionsDetailUseCase,
+    AccountsSummaryExportService,
     IncomeWidgets,
     CashBalanceWidgets,
     { provide: FINANCIAL_DATA_READER, useClass: PrismaFinancialDataReader },

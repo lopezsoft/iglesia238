@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { userMessage } from '../../../core/errors/domain-error';
 import { MoneyPipe, formatMoney } from '../../../shared/pipes/money.pipe';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
-import { ExportActionsComponent } from '../../../shared/ui/export-actions.component';
+import { ExportActionsComponent, ExportFormat } from '../../../shared/ui/export-actions.component';
 import {
   EmptyStateComponent,
   ErrorBannerComponent,
@@ -26,9 +26,18 @@ import { BudgetCopyDialogComponent } from './components/budget-copy-dialog.compo
 import { BudgetLineDetailDialogComponent } from './components/budget-line-detail-dialog.component';
 import { BudgetLineDialogComponent } from './components/budget-line-dialog.component';
 import { BudgetLinesTableComponent } from './components/budget-lines-table.component';
-import { BudgetLineRow, BudgetView, CopyBudgetResult, cutoffLabel } from './data/budget.models';
+import {
+  BudgetBalanceView,
+  BudgetLineRow,
+  BudgetOverview,
+  BudgetView,
+  CopyBudgetResult,
+  cutoffLabel,
+} from './data/budget.models';
 import { BudgetRepository } from './data/budget.repository';
-import { budgetCsv, filterLines, hasFilter, linesOfNature, totalsOf } from './data/budget-view';
+import { budgetCsv, executionPct, filterLines, hasFilter, linesOfNature, totalsOf } from './data/budget-view';
+
+type BudgetTab = BudgetType | 'BALANCE';
 
 const STATUS_TONES: Readonly<Record<BudgetStatus, BadgeTone>> = {
   DRAFT: 'warning',
@@ -68,9 +77,10 @@ const STATUS_CHANGES: Readonly<Record<BudgetStatus, StatusChange>> = {
   },
 };
 
-const TAB_ITEMS = (fixed: number, committee: number): readonly TabCardItem<BudgetType>[] => [
+const TAB_ITEMS = (fixed: number, committee: number): readonly TabCardItem<BudgetTab>[] => [
   { id: 'FIXED', title: 'Presupuesto fijo', subtitle: `${fixed} ${fixed === 1 ? 'línea' : 'líneas'}`, icon: 'wallet' },
   { id: 'COMMITTEE', title: 'Por comités', subtitle: `${committee} ${committee === 1 ? 'línea' : 'líneas'}`, icon: 'users' },
+  { id: 'BALANCE', title: 'Balance presupuestal', subtitle: 'Consolidado fijo y comités', icon: 'pie-chart' },
 ];
 
 /** E-06 Presupuesto: fixed and committee budgets per year with the real execution of the cash book. */
@@ -113,7 +123,7 @@ export class BudgetPage {
   protected readonly cutoff = cutoffLabel;
 
   protected readonly year = signal<number | null>(null);
-  protected readonly tab = signal<BudgetType>('FIXED');
+  protected readonly tab = signal<BudgetTab>('FIXED');
   protected readonly search = signal('');
   protected readonly onlyOver = signal(false);
 
@@ -126,9 +136,18 @@ export class BudgetPage {
   protected readonly yearSelectOptions = computed<readonly SearchableSelectOption<number>[]>(() =>
     (this.data()?.years ?? []).map((y) => ({ value: y, label: String(y) })),
   );
+  protected readonly activeBudgetType = computed<BudgetType>(() => (this.tab() === 'COMMITTEE' ? 'COMMITTEE' : 'FIXED'));
   protected readonly active = computed<BudgetView | undefined>(() => {
     const data = this.data();
-    return data ? (this.tab() === 'FIXED' ? data.fixed : data.committee) : undefined;
+    const currentTab = this.tab();
+    if (!data || currentTab === 'BALANCE') {
+      return undefined;
+    }
+    return currentTab === 'FIXED' ? data.fixed : data.committee;
+  });
+  protected readonly hasAnyLines = computed(() => {
+    const data = this.data();
+    return !!data && (data.fixed.lines.length > 0 || data.committee.lines.length > 0);
   });
   protected readonly tabs = computed(() => {
     const data = this.data();
@@ -136,6 +155,93 @@ export class BudgetPage {
   });
   protected readonly isClosed = computed(() => this.active()?.status === 'CLOSED');
   protected readonly canEdit = computed(() => this.canWrite() && !this.isClosed() && (this.data()?.congregationScoped ?? false));
+
+  protected readonly balance = computed<BudgetBalanceView | undefined>(() => {
+    const data = this.data();
+    return data ? (data.balance ?? fallbackBalance(data)) : undefined;
+  });
+
+  protected readonly balanceKpis = computed(() => {
+    const bal = this.balance();
+    const data = this.data();
+    if (!bal || !data) {
+      return [];
+    }
+    const incomePct = executionPct(bal.incomeExecuted, bal.incomeBudgeted);
+    const expensePct = executionPct(bal.totalExpenseExecuted, bal.totalExpenseBudgeted);
+    return [
+      {
+        label: 'Ingresos proyectados',
+        value: formatMoney(bal.incomeBudgeted),
+        hint: `Recaudado ${formatMoney(bal.incomeExecuted)} · ${percent(incomePct)}`,
+        icon: 'trending-up' as const,
+        tone: 'green' as const,
+      },
+      {
+        label: 'Egresos totales (Fijo + Comités)',
+        value: formatMoney(bal.totalExpenseBudgeted),
+        hint: `Ejecutado ${formatMoney(bal.totalExpenseExecuted)} · ${percent(expensePct)}`,
+        icon: 'trending-down' as const,
+        tone: 'orange' as const,
+      },
+      {
+        label: 'Balance proyectado',
+        value: formatMoney(bal.projectedBalance),
+        hint: 'Ingresos proyectados − egresos proyectados',
+        icon: 'activity' as const,
+        tone: bal.projectedBalance >= 0 ? ('cyan' as const) : ('red' as const),
+      },
+      {
+        label: 'Balance real ejecutado',
+        value: formatMoney(bal.realBalance),
+        hint: `Esperada a la fecha: ${percent(data.expectedPct)}`,
+        icon: 'activity' as const,
+        tone: bal.realBalance >= 0 ? ('green' as const) : ('red' as const),
+      },
+    ];
+  });
+
+  protected readonly balanceSummaryRows = computed(() => {
+    const bal = this.balance();
+    if (!bal) {
+      return [];
+    }
+    const round2 = (v: number) => Math.round(v * 100) / 100;
+    return [
+      {
+        concept: 'Ingresos presupuestados y recaudados',
+        budgeted: bal.incomeBudgeted,
+        executed: bal.incomeExecuted,
+        pct: executionPct(bal.incomeExecuted, bal.incomeBudgeted),
+        difference: round2(bal.incomeExecuted - bal.incomeBudgeted),
+        strong: true,
+      },
+      {
+        concept: 'Egresos presupuesto fijo',
+        budgeted: bal.fixedExpenseBudgeted,
+        executed: bal.fixedExpenseExecuted,
+        pct: executionPct(bal.fixedExpenseExecuted, bal.fixedExpenseBudgeted),
+        difference: round2(bal.fixedExpenseBudgeted - bal.fixedExpenseExecuted),
+        strong: false,
+      },
+      {
+        concept: 'Egresos por comités',
+        budgeted: bal.committeeExpenseBudgeted,
+        executed: bal.committeeExpenseExecuted,
+        pct: executionPct(bal.committeeExpenseExecuted, bal.committeeExpenseBudgeted),
+        difference: round2(bal.committeeExpenseBudgeted - bal.committeeExpenseExecuted),
+        strong: false,
+      },
+      {
+        concept: 'Total egresos (Fijo + Comités)',
+        budgeted: bal.totalExpenseBudgeted,
+        executed: bal.totalExpenseExecuted,
+        pct: executionPct(bal.totalExpenseExecuted, bal.totalExpenseBudgeted),
+        difference: round2(bal.totalExpenseBudgeted - bal.totalExpenseExecuted),
+        strong: true,
+      },
+    ];
+  });
 
   private readonly filter = computed(() => ({ search: this.search(), onlyOverExecuted: this.onlyOver() }));
   protected readonly filtering = computed(() => hasFilter(this.filter()));
@@ -210,6 +316,14 @@ export class BudgetPage {
   protected readonly ratePending = signal(false);
   protected readonly rateError = signal<string | null>(null);
   protected readonly rateDraft = signal<string | null>(null);
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
+  protected readonly exportDisabled = computed(() => {
+    if (this.exporting()) {
+      return true;
+    }
+    return this.tab() === 'BALANCE' ? !this.hasAnyLines() : (this.active()?.lines.length ?? 0) === 0;
+  });
 
   protected readonly percent = percent;
 
@@ -219,8 +333,9 @@ export class BudgetPage {
   }
 
   protected selectTab(tab: string): void {
-    this.tab.set(tab === 'COMMITTEE' ? 'COMMITTEE' : 'FIXED');
+    this.tab.set(tab === 'COMMITTEE' || tab === 'BALANCE' ? tab : 'FIXED');
     this.rateDraft.set(null);
+    this.exportError.set(null);
   }
 
   protected onSearch(event: Event): void {
@@ -333,6 +448,31 @@ export class BudgetPage {
     return this.rateDraft() ?? (view.incomeIncreaseRate === null ? '' : String(Math.round(view.incomeIncreaseRate * 10_000) / 100).replace('.', ','));
   }
 
+  protected async onExport(format: ExportFormat): Promise<void> {
+    if (format === 'csv') {
+      this.exportCsv();
+      return;
+    }
+    const data = this.data();
+    if (!data || this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.exportError.set(null);
+    try {
+      const request =
+        this.tab() === 'COMMITTEE'
+          ? this.repository.committeesPdf(data.year)
+          : this.repository.balancePdf(data.year);
+      const file = await firstValueFrom(request);
+      this.downloads.save(file.blob, file.filename);
+    } catch (error) {
+      this.exportError.set(userMessage(error));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
   protected exportCsv(): void {
     const view = this.active();
     const data = this.data();
@@ -367,4 +507,37 @@ export class BudgetPage {
 /** 83.3 → "83,3 %". */
 function percent(value: number): string {
   return `${value.toFixed(1).replace('.', ',')} %`;
+}
+
+function fallbackBalance(data: BudgetOverview): BudgetBalanceView {
+  const round2 = (value: number) => Math.round(value * 100) / 100;
+  const incomeBudgeted = data.fixed.incomeTotals.annual;
+  const incomeExecuted = data.fixed.incomeTotals.executed;
+  const fixedExpenseBudgeted = data.fixed.expenseTotals.annual;
+  const fixedExpenseExecuted = data.fixed.expenseTotals.executed;
+  const committeeExpenseBudgeted = data.committee.expenseTotals.annual;
+  const committeeExpenseExecuted = data.committee.expenseTotals.executed;
+  const totalExpenseBudgeted = round2(fixedExpenseBudgeted + committeeExpenseBudgeted);
+  const totalExpenseExecuted = round2(fixedExpenseExecuted + committeeExpenseExecuted);
+  return {
+    incomeBudgeted,
+    incomeExecuted,
+    fixedExpenseBudgeted,
+    fixedExpenseExecuted,
+    committeeExpenseBudgeted,
+    committeeExpenseExecuted,
+    totalExpenseBudgeted,
+    totalExpenseExecuted,
+    projectedBalance: round2(incomeBudgeted - totalExpenseBudgeted),
+    realBalance: round2(incomeExecuted - totalExpenseExecuted),
+    committees: data.committee.groups.map((group) => ({
+      fundId: group.fundId,
+      fundName: group.fundName,
+      lineCount: group.lines.length,
+      budgeted: group.totals.annual,
+      executed: group.totals.executed,
+      executionPct: group.totals.executionPct,
+      difference: group.totals.difference,
+    })),
+  };
 }

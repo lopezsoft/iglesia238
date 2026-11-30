@@ -26,4 +26,13 @@ export abstract class TitheSettlementsRepository {
   abstract detail(settlementId: number): Observable<TitheSettlementDetail>;
   /** The act of a settlement to sign and file (PDF), with the name the API proposes. A voided one prints too, marked. */
   abstract reportPdf(settlementId: number): Observable<ExportedFile>;
+
+  /** Compact dual-copy half-letter settlement voucher (Original Pastor / Copia Tesorería). */
+  abstract voucherPdf(settlementId: number): Observable<ExportedFile>;
+
+  /** Chronological annual summary of issued tithe settlements (PDF). */
+  abstract annualPdf(year: number): Observable<ExportedFile>;
+
+  /** Chronological annual summary of issued tithe settlements (CSV). */
+  abstract annualCsv(year: number): Observable<ExportedFile>;
 }

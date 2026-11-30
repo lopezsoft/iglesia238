@@ -82,6 +82,92 @@ export class CashBookReportQueryDto {
   periodId!: number;
 }
 
+export class UnifiedCashBookQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({ example: 2026 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  year?: number;
+
+  @ApiPropertyOptional({ example: 11, description: 'Mes (1-12); omitido lista todo el año.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  month?: number;
+
+  @ApiPropertyOptional({ description: 'Fondo; omitido unifica todos los fondos.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  fundId?: number;
+
+  @ApiPropertyOptional({ enum: DIRECTIONS })
+  @IsOptional()
+  @IsIn(DIRECTIONS, { message: 'El sentido del movimiento no es válido.' })
+  direction?: 'IN' | 'OUT';
+
+  @ApiPropertyOptional({ description: 'Filtrar por cuenta contable.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  accountId?: number;
+
+  @ApiPropertyOptional({ maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
+}
+
+export class UnifiedCashBookReportQueryDto {
+  @ApiPropertyOptional({ example: 2026 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  year?: number;
+
+  @ApiPropertyOptional({ example: 11 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  month?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  fundId?: number;
+
+  @ApiPropertyOptional({ enum: DIRECTIONS })
+  @IsOptional()
+  @IsIn(DIRECTIONS, { message: 'El sentido del movimiento no es válido.' })
+  direction?: 'IN' | 'OUT';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  accountId?: number;
+
+  @ApiPropertyOptional({ maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
+}
+
 export class RecordMovementDto {
   @ApiProperty() @IsInt({ message: 'Elige el fondo.' }) @Min(1) fundId!: number;
 
@@ -207,8 +293,10 @@ export class CashFundOptionDto {
 export class CashAccountOptionDto {
   @ApiProperty() id!: number;
   @ApiProperty() code!: string;
+  @ApiProperty({ nullable: true, type: String }) legacyCode!: string | null;
   @ApiProperty() name!: string;
   @ApiProperty({ enum: ['INCOME', 'EXPENSE'] }) nature!: 'INCOME' | 'EXPENSE';
+  @ApiProperty({ nullable: true, type: Number }) defaultFundId!: number | null;
 }
 
 export class CashPeriodDto {
@@ -368,4 +456,46 @@ export class VoucherDetailDto extends VoucherListItemDto {
   @ApiProperty({ type: [VoucherLineDto] }) lines!: readonly VoucherLineDto[];
   @ApiProperty({ type: [VoucherContributionDto] })
   contributionRows!: readonly VoucherContributionDto[];
+}
+
+export class UnifiedCashBookRowDto {
+  @ApiProperty() id!: number;
+  @ApiProperty() postedOn!: string;
+  @ApiProperty() voucherCode!: string;
+  @ApiProperty() fundId!: number;
+  @ApiProperty() fundName!: string;
+  @ApiProperty() accountCode!: string;
+  @ApiProperty({ nullable: true, type: String }) accountLegacyCode!:
+    | string
+    | null;
+  @ApiProperty() accountName!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ enum: DIRECTIONS }) direction!: 'IN' | 'OUT';
+  @ApiProperty() amount!: number;
+  @ApiProperty() balance!: number;
+  @ApiProperty({ enum: ['POSTED', 'REVERSED', 'REVERSAL'] })
+  status!: CashRowStatus;
+  @ApiProperty({ nullable: true, type: String }) relatedVoucherCode!:
+    | string
+    | null;
+}
+
+export class UnifiedCashBookViewDto {
+  @ApiProperty() year!: number;
+  @ApiProperty({ nullable: true, type: Number }) month!: number | null;
+  @ApiProperty() from!: string;
+  @ApiProperty() to!: string;
+  @ApiProperty({ nullable: true, type: Number }) fundId!: number | null;
+  @ApiProperty() fundName!: string;
+  @ApiProperty() opening!: number;
+  @ApiProperty() income!: number;
+  @ApiProperty() expense!: number;
+  @ApiProperty() closing!: number;
+  @ApiProperty() inCount!: number;
+  @ApiProperty() outCount!: number;
+  @ApiProperty({ type: [UnifiedCashBookRowDto] })
+  rows!: readonly UnifiedCashBookRowDto[];
+  @ApiProperty() totalRows!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() pageSize!: number;
 }

@@ -1,4 +1,7 @@
+import { roundMoney } from '../../../common/accounting/accounting-rules.js';
 import type {
+  BudgetBalanceView,
+  BudgetCommitteeBalanceRow,
   BudgetData,
   BudgetTypeValue,
   BudgetView,
@@ -7,6 +10,7 @@ import type {
 import {
   budgetTotals,
   executedAmount,
+  executionPct,
   groupByCommittee,
   toLineRow,
 } from './budget-execution.js';
@@ -66,5 +70,52 @@ export function buildView(
     incomeTotals: budgetTotals(rows.filter((row) => row.nature === 'INCOME')),
     expenseTotals: budgetTotals(rows.filter((row) => row.nature === 'EXPENSE')),
     groups: type === 'COMMITTEE' ? groupByCommittee(rows) : [],
+  };
+}
+
+/** Balance consolidado de presupuesto fijo + comités (proyectado vs ejecutado real). */
+export function buildBalanceView(
+  fixed: BudgetView,
+  committee: BudgetView,
+): BudgetBalanceView {
+  const incomeBudgeted = roundMoney(
+    fixed.incomeTotals.annual + committee.incomeTotals.annual,
+  );
+  const incomeExecuted = roundMoney(
+    fixed.incomeTotals.executed + committee.incomeTotals.executed,
+  );
+  const fixedExpenseBudgeted = fixed.expenseTotals.annual;
+  const fixedExpenseExecuted = fixed.expenseTotals.executed;
+  const committeeExpenseBudgeted = committee.expenseTotals.annual;
+  const committeeExpenseExecuted = committee.expenseTotals.executed;
+  const totalExpenseBudgeted = roundMoney(
+    fixedExpenseBudgeted + committeeExpenseBudgeted,
+  );
+  const totalExpenseExecuted = roundMoney(
+    fixedExpenseExecuted + committeeExpenseExecuted,
+  );
+
+  const committees: BudgetCommitteeBalanceRow[] = committee.groups.map((g) => ({
+    fundId: g.fundId,
+    fundName: g.fundName,
+    lineCount: g.lines.length,
+    budgeted: g.totals.annual,
+    executed: g.totals.executed,
+    executionPct: executionPct(g.totals.executed, g.totals.annual),
+    difference: g.totals.difference,
+  }));
+
+  return {
+    incomeBudgeted,
+    incomeExecuted,
+    fixedExpenseBudgeted,
+    fixedExpenseExecuted,
+    committeeExpenseBudgeted,
+    committeeExpenseExecuted,
+    totalExpenseBudgeted,
+    totalExpenseExecuted,
+    projectedBalance: roundMoney(incomeBudgeted - totalExpenseBudgeted),
+    realBalance: roundMoney(incomeExecuted - totalExpenseExecuted),
+    committees,
   };
 }

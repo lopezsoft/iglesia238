@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Matches, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsInt, IsOptional, Matches, Min } from 'class-validator';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_MESSAGE = 'Indica una fecha válida (aaaa-mm-dd).';
@@ -40,6 +40,17 @@ export class ReportQueryDto {
   @IsInt({ message: 'La sede no es válida.' })
   @Min(1)
   congregationId?: number;
+}
+
+export class AccountsSummaryQueryDto extends ReportQueryDto {
+  @ApiPropertyOptional({
+    description: 'Incluir cuentas imputables activas sin movimientos ($0).',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  includeZero?: boolean;
 }
 
 // ---------- Responses ----------
@@ -118,6 +129,21 @@ export class ReportAccountDto {
   @ApiProperty() amount!: number;
 }
 
+export class ReportAccountSummaryRowDto extends ReportAccountDto {
+  @ApiProperty({ nullable: true, type: String }) legacyCode!: string | null;
+  @ApiProperty({ nullable: true, type: String }) parentCode!: string | null;
+  @ApiProperty({ nullable: true, type: String }) parentName!: string | null;
+}
+
+export class ReportAccountGroupDto {
+  @ApiProperty() groupCode!: string;
+  @ApiProperty() groupName!: string;
+  @ApiProperty({ enum: ['INCOME', 'EXPENSE'] }) nature!: 'INCOME' | 'EXPENSE';
+  @ApiProperty() total!: number;
+  @ApiProperty({ type: [ReportAccountSummaryRowDto] })
+  rows!: ReportAccountSummaryRowDto[];
+}
+
 export class ReportContributionTypeDto {
   @ApiProperty() contributionTypeId!: number;
   @ApiProperty() name!: string;
@@ -151,6 +177,10 @@ export class FinancialReportResponseDto {
     description: 'Estado de resultados por cuenta, por código.',
   })
   accounts!: ReportAccountDto[];
+  @ApiProperty({ type: [ReportAccountGroupDto] })
+  accountGroups!: ReportAccountGroupDto[];
+  @ApiProperty({ type: [ReportAccountSummaryRowDto] })
+  zeroAccounts!: ReportAccountSummaryRowDto[];
   @ApiProperty({ type: [ReportContributionTypeDto] })
   contributionTypes!: ReportContributionTypeDto[];
   @ApiProperty() contributionsTotal!: number;

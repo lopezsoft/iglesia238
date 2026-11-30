@@ -10,6 +10,9 @@ export interface ReportLetterhead {
   readonly legalName: string | null;
   readonly taxId: string | null;
   readonly congregationName: string;
+  readonly municipalityName?: string | null;
+  readonly districtLabel?: string | null;
+  readonly address?: string | null;
 }
 
 export interface ReportColumn {

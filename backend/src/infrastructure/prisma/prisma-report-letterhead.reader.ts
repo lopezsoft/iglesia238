@@ -22,18 +22,30 @@ export class PrismaReportLetterheadReader implements ReportLetterheadReader {
       },
       select: {
         name: true,
+        address: true,
         denomination: { select: { name: true } },
         legalEntity: { select: { legalName: true, taxId: true } },
+        municipality: { select: { name: true } },
+        district: { select: { number: true, name: true } },
       },
     });
-    return congregation
-      ? {
-          denominationName: congregation.denomination.name,
-          legalName: congregation.legalEntity.legalName,
-          taxId: congregation.legalEntity.taxId,
-          congregationName: congregation.name,
-        }
+    if (!congregation) {
+      return null;
+    }
+    const districtLabel = congregation.district
+      ? congregation.district.name
+        ? `Distrito ${congregation.district.number} · ${congregation.district.name}`
+        : `Distrito ${congregation.district.number}`
       : null;
+    return {
+      denominationName: congregation.denomination.name,
+      legalName: congregation.legalEntity.legalName,
+      taxId: congregation.legalEntity.taxId,
+      congregationName: congregation.name,
+      municipalityName: congregation.municipality?.name ?? null,
+      districtLabel,
+      address: congregation.address ?? null,
+    };
   }
 
   /** A denomination has several legal entities, so its letterhead carries only its own name. */

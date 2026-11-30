@@ -13,16 +13,18 @@
         (valueChange)="selectYear($event)"
       />
     </div>
-    @if (active()?.status; as status) {
-      <app-status-badge [label]="statusLabels[status]" [tone]="statusTones[status]" />
-    } @else {
-      <app-status-badge label="Sin presupuesto" />
-    }
-    @if (canWrite() && current.congregationScoped) {
-      <button type="button" class="btn btn--primary" [disabled]="!canEdit()" [attr.aria-describedby]="isClosed() ? 'closed-note' : null" (click)="addLine()">
-        <app-icon name="plus" />
-        Agregar línea
-      </button>
+    @if (tab() !== 'BALANCE') {
+      @if (active()?.status; as status) {
+        <app-status-badge [label]="statusLabels[status]" [tone]="statusTones[status]" />
+      } @else {
+        <app-status-badge label="Sin presupuesto" />
+      }
+      @if (canWrite() && current.congregationScoped) {
+        <button type="button" class="btn btn--primary" [disabled]="!canEdit()" [attr.aria-describedby]="isClosed() ? 'closed-note' : null" (click)="addLine()">
+          <app-icon name="plus" />
+          Agregar línea
+        </button>
+      }
     }
   }
 </app-page-header>
@@ -62,7 +64,7 @@
     />
   } @else {
     @let current = data()!;
-    @let view = active()!;
+    @let view = active();
 
     <div class="bar">
       <app-tab-cards
@@ -73,19 +75,116 @@
         [selected]="tab()"
         (selectedChange)="selectTab($event)"
       />
-      <app-export-actions [formats]="['csv']" [disabled]="view.lines.length === 0" (export)="exportCsv()" />
+      <app-export-actions [formats]="tab() === 'BALANCE' ? ['pdf'] : ['pdf', 'csv']" [disabled]="exportDisabled()" (export)="onExport($event)" />
     </div>
 
-    <section aria-labelledby="kpi-title">
-      <h2 id="kpi-title" class="visually-hidden">Resumen de ejecución</h2>
-      <div class="kpi-grid">
-        @for (kpi of kpis(); track kpi.label) {
-          <app-stat-card [icon]="kpi.icon" [tone]="kpi.tone" [label]="kpi.label" [value]="kpi.value" [hint]="kpi.hint" />
-        }
-      </div>
-    </section>
+    @if (exportError(); as error) {
+      <div class="alert alert--danger" role="alert">{{ error }}</div>
+    }
 
-    <section class="card controls" aria-label="Estado y filtros del presupuesto">
+    @if (tab() === 'BALANCE' && balance(); as bal) {
+      <section aria-labelledby="balance-kpi-title">
+        <h2 id="balance-kpi-title" class="visually-hidden">Resumen consolidado del presupuesto</h2>
+        <div class="kpi-grid">
+          @for (kpi of balanceKpis(); track kpi.label) {
+            <app-stat-card [icon]="kpi.icon" [tone]="kpi.tone" [label]="kpi.label" [value]="kpi.value" [hint]="kpi.hint" />
+          }
+        </div>
+      </section>
+
+      <app-section-panel
+        icon="pie-chart"
+        tone="indigo"
+        layout="stack"
+        [title]="'Balance presupuestal consolidado · ' + current.year"
+        [subtitle]="'Consolida ingresos y egresos fijos junto con los ' + bal.committees.length + (bal.committees.length === 1 ? ' comité' : ' comités')"
+      >
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="visually-hidden">Balance presupuestal consolidado {{ current.year }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Concepto</th>
+                <th scope="col" class="text-right">Presupuestado</th>
+                <th scope="col" class="text-right">Ejecutado real</th>
+                <th scope="col" class="text-right">% ejecución</th>
+                <th scope="col" class="text-right">Diferencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of balanceSummaryRows(); track row.concept) {
+                <tr [class.row-strong]="row.strong">
+                  <td>{{ row.concept }}</td>
+                  <td class="num">{{ row.budgeted | money }}</td>
+                  <td class="num">{{ row.executed | money }}</td>
+                  <td class="num mono">{{ percent(row.pct) }}</td>
+                  <td class="num" [class.over]="row.difference < 0">{{ row.difference | money }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Superávit / Déficit neto</td>
+                <td class="num" [class.over]="bal.projectedBalance < 0">{{ bal.projectedBalance | money }}</td>
+                <td class="num" [class.over]="bal.realBalance < 0">{{ bal.realBalance | money }}</td>
+                <td class="num mono">—</td>
+                <td class="num" [class.over]="bal.realBalance - bal.projectedBalance < 0">
+                  {{ bal.realBalance - bal.projectedBalance | money }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </app-section-panel>
+
+      @if (bal.committees.length > 0) {
+        <app-section-panel
+          icon="users"
+          tone="indigo"
+          layout="stack"
+          title="Ejecución por comités"
+          [subtitle]="bal.committees.length + (bal.committees.length === 1 ? ' comité con presupuesto en ' : ' comités con presupuesto en ') + current.year"
+        >
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">Ejecución consolidada por comité {{ current.year }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Comité</th>
+                  <th scope="col" class="text-right">Rubros</th>
+                  <th scope="col" class="text-right">Presupuestado</th>
+                  <th scope="col" class="text-right">Ejecutado real</th>
+                  <th scope="col" class="text-right">% ejecución</th>
+                  <th scope="col" class="text-right">Disponible / Diferencia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (committee of bal.committees; track committee.fundId) {
+                  <tr>
+                    <td>{{ committee.fundName }}</td>
+                    <td class="num mono">{{ committee.lineCount }}</td>
+                    <td class="num">{{ committee.budgeted | money }}</td>
+                    <td class="num">{{ committee.executed | money }}</td>
+                    <td class="num mono" [class.over]="committee.executionPct > 100">{{ percent(committee.executionPct) }}</td>
+                    <td class="num" [class.over]="committee.difference < 0">{{ committee.difference | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </app-section-panel>
+      }
+    } @else if (view) {
+      <section aria-labelledby="kpi-title">
+        <h2 id="kpi-title" class="visually-hidden">Resumen de ejecución</h2>
+        <div class="kpi-grid">
+          @for (kpi of kpis(); track kpi.label) {
+            <app-stat-card [icon]="kpi.icon" [tone]="kpi.tone" [label]="kpi.label" [value]="kpi.value" [hint]="kpi.hint" />
+          }
+        </div>
+      </section>
+
+      <section class="card controls" aria-label="Estado y filtros del presupuesto">
       <div class="controls__row">
         <div class="controls__status">
           <span class="text-small text-muted">Estado</span>
@@ -283,6 +382,7 @@
           </div>
         </dl>
       </div>
+      }
     }
 
     <div class="notes text-muted text-small">
@@ -296,7 +396,7 @@
     <app-budget-line-dialog
       [(open)]="lineOpen"
       [line]="editing()"
-      [type]="tab()"
+      [type]="activeBudgetType()"
       [year]="current.year"
       [accounts]="current.accounts"
       [funds]="current.funds"
@@ -305,7 +405,7 @@
 
     <app-budget-line-detail-dialog [(open)]="detailOpen" [line]="detailTarget()" />
 
-    <app-budget-copy-dialog [(open)]="copyOpen" [type]="tab()" [targetYear]="current.year" [years]="current.years" (copied)="onCopied($event)" />
+    <app-budget-copy-dialog [(open)]="copyOpen" [type]="activeBudgetType()" [targetYear]="current.year" [years]="current.years" (copied)="onCopied($event)" />
 
     <app-dialog [(open)]="deleteOpen" title="Eliminar línea del presupuesto">
       @if (deleteTarget(); as line) {

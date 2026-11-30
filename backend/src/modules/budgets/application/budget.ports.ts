@@ -3,6 +3,7 @@ import type { TenantScope } from '../../../common/tenancy/tenant-scope.js';
 import type {
   AccountData,
   BudgetData,
+  BudgetFrequencyValue,
   BudgetHead,
   BudgetLineData,
   BudgetStatusValue,
@@ -19,6 +20,7 @@ export const BUDGET_WRITER = Symbol('BUDGET_WRITER');
 export interface LineValues {
   readonly accountId: number;
   readonly fundId: number;
+  readonly frequency?: BudgetFrequencyValue;
   readonly annualAmount: number;
   readonly monthlyAmount: number | null;
 }

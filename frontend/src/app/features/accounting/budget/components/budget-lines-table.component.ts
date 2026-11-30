@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../../shared/ui/icon.component';
-import { BudgetLineRow, BudgetTotals } from '../data/budget.models';
+import { BUDGET_FREQUENCY_LABELS, BudgetFrequency, BudgetLineRow, BudgetTotals } from '../data/budget.models';
 
 /** Lines of a budget with the execution bar (danger above 100 %) and the totals row. */
 @Component({
@@ -34,6 +34,9 @@ import { BudgetLineRow, BudgetTotals } from '../data/budget.models';
                 <span class="account">
                   <span class="mono text-small">{{ line.accountCode }}</span>
                   <span>{{ line.accountName }}</span>
+                  @if (line.frequency && line.frequency !== 'MONTHLY') {
+                    <span class="chip freq">{{ frequencyLabel(line.frequency) }}</span>
+                  }
                   @if (line.sharedWith.length > 0) {
                     <span class="chip shared">También en {{ line.sharedWith.join(' y ') }}</span>
                   }
@@ -46,16 +49,16 @@ import { BudgetLineRow, BudgetTotals } from '../data/budget.models';
               <td>
                 <div class="meter">
                   <div class="meter__track">
-                  <div
-                    class="progress"
-                    role="progressbar"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    [attr.aria-valuenow]="clamp(line.executionPct)"
-                    [attr.aria-label]="'Ejecución de ' + line.accountCode + ' · ' + line.fundName"
-                  >
-                    <div class="progress__bar" [class.progress__bar--danger]="line.overExecuted" [style.width.%]="clamp(line.executionPct)"></div>
-                  </div>
+                    <div
+                      class="progress"
+                      role="progressbar"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="clamp(line.executionPct)"
+                      [attr.aria-label]="'Ejecución de ' + line.accountCode + ' · ' + line.fundName"
+                    >
+                      <div class="progress__bar" [class.progress__bar--danger]="line.overExecuted" [style.width.%]="clamp(line.executionPct)"></div>
+                    </div>
                     <span class="meter__expected" aria-hidden="true" [style.left.%]="expectedPct()"></span>
                   </div>
                   <span class="mono text-small" [class.over]="line.overExecuted">{{ percent(line.executionPct) }}</span>
@@ -116,5 +119,9 @@ export class BudgetLinesTableComponent {
   /** 83.3 → "83,3 %". */
   protected percent(value: number): string {
     return `${value.toFixed(1).replace('.', ',')} %`;
+  }
+
+  protected frequencyLabel(frequency: BudgetFrequency): string {
+    return BUDGET_FREQUENCY_LABELS[frequency];
   }
 }

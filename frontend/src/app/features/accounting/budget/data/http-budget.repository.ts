@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { apiUrl } from '../../../../core/http/api-url';
+import { ExportedFile, toExportedFile } from '../../data/accounting-http';
 import { BudgetStatus } from '../../data/accounting.models';
 import {
   BudgetHead,
@@ -51,5 +52,27 @@ export class HttpBudgetRepository extends BudgetRepository {
 
   override copy(command: CopyBudgetCommand): Observable<CopyBudgetResult> {
     return this.http.post<CopyBudgetResult>(apiUrl(`${BASE}/copy`), command);
+  }
+
+  override balancePdf(year: number): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`${BASE}/balance.pdf`), {
+        params: new HttpParams().set('year', year),
+        headers: { Accept: 'application/pdf' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `balance-presupuestal-${year}.pdf`)));
+  }
+
+  override committeesPdf(year: number): Observable<ExportedFile> {
+    return this.http
+      .get(apiUrl(`${BASE}/committees.pdf`), {
+        params: new HttpParams().set('year', year),
+        headers: { Accept: 'application/pdf' },
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(map((response) => toExportedFile(response, `presupuesto-comites-${year}.pdf`)));
   }
 }

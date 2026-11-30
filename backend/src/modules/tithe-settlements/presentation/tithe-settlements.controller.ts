@@ -22,7 +22,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
-import { sendPdf } from '../../../common/http/document-response.js';
+import { sendCsv, sendPdf } from '../../../common/http/document-response.js';
 import { PositiveIntPipe } from '../../../common/http/positive-int.pipe.js';
 import type { Page } from '../../../common/pagination/page.js';
 import {
@@ -32,6 +32,7 @@ import {
 import { RequirePermissions } from '../../../common/security/permissions.decorator.js';
 import { ApiTenantScope } from '../../../common/tenancy/api-tenant-scope.decorator.js';
 import type { TenantContext } from '../../../common/tenancy/tenant-context.js';
+import { bogotaDateOf } from '../../../common/time/bogota-time.js';
 import { ConfirmTitheSettlementUseCase } from '../application/confirm-tithe-settlement.use-case.js';
 import { TitheSettlementReportService } from '../application/tithe-settlement-report.service.js';
 import { GetTitheOverviewUseCase } from '../application/get-tithe-overview.use-case.js';
@@ -49,6 +50,7 @@ import type {
 import { VoidTitheSettlementUseCase } from '../application/void-tithe-settlement.use-case.js';
 import {
   ListTitheSettlementsQueryDto,
+  TitheAnnualQueryDto,
   TitheOverviewResponseDto,
   TitheRangeDto,
   TithePreviewResponseDto,
@@ -126,6 +128,36 @@ export class TitheSettlementsController {
     });
   }
 
+  @Get('annual.pdf')
+  @ApiOperation({
+    summary: 'Relación cronológica anual de liquidaciones de diezmo (PDF)',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async annualPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: TitheAnnualQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StreamableFile> {
+    const year = query.year ?? Number(bogotaDateOf(new Date()).slice(0, 4));
+    return sendPdf(reply, await this.report.annualPdf(tenant, year));
+  }
+
+  @Get('annual.csv')
+  @ApiOperation({
+    summary: 'Relación cronológica anual de liquidaciones de diezmo (CSV)',
+  })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ schema: { type: 'string' } })
+  async annualCsv(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: TitheAnnualQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<string> {
+    const year = query.year ?? Number(bogotaDateOf(new Date()).slice(0, 4));
+    return sendCsv(reply, await this.report.annualCsv(tenant, year));
+  }
+
   @Get(':id')
   @ApiOperation({
     summary:
@@ -159,6 +191,24 @@ export class TitheSettlementsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<StreamableFile> {
     return sendPdf(reply, await this.report.pdf(tenant, id));
+  }
+
+  @Get(':id/voucher.pdf')
+  @ApiOperation({
+    summary:
+      'Comprobante compacto de liquidación en doble copia (Original Pastor / Copia Tesorería)',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  @ApiNotFoundResponse({
+    description: 'La liquidación no existe o es de otra sede.',
+  })
+  async voucherPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', PositiveIntPipe) id: number,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StreamableFile> {
+    return sendPdf(reply, await this.report.voucherPdf(tenant, id));
   }
 
   @Post()

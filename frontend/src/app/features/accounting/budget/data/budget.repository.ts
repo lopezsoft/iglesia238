@@ -1,4 +1,5 @@
 import { Observable } from 'rxjs';
+import { ExportedFile } from '../../data/accounting-http';
 import { BudgetStatus } from '../../data/accounting.models';
 import {
   BudgetHead,
@@ -27,4 +28,6 @@ export abstract class BudgetRepository {
   abstract setIncomeIncreaseRate(budgetId: number, rate: number | null): Observable<BudgetHead>;
   /** Starts the budget of a year from another one, as a draft. */
   abstract copy(command: CopyBudgetCommand): Observable<CopyBudgetResult>;
+  abstract balancePdf(year: number): Observable<ExportedFile>;
+  abstract committeesPdf(year: number): Observable<ExportedFile>;
 }

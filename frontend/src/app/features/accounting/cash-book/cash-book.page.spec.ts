@@ -128,6 +128,29 @@ class FakeRepository extends CashBookRepository {
     this.reports.push({ format, fundId, periodId });
     return this.report$;
   }
+  override unified() {
+    return of({
+      year: 2026,
+      month: null,
+      from: '2026-01-01',
+      to: '2026-12-31',
+      fundId: null,
+      fundName: 'Todos los fondos',
+      opening: 1000,
+      income: 300,
+      expense: 200,
+      closing: 1100,
+      inCount: 1,
+      outCount: 1,
+      rows: [],
+      totalRows: 0,
+      page: 1,
+      pageSize: 20,
+    });
+  }
+  override unifiedReport() {
+    return of({ blob: new Blob(['%PDF-']), filename: 'contabilidad-unificada-2026.pdf' });
+  }
 }
 
 async function render(repository = new FakeRepository()) {
@@ -284,5 +307,17 @@ describe('CashBookPage', () => {
 
     expect(element.querySelector('app-error-banner')).not.toBeNull();
     expect(element.querySelector('table')).toBeNull();
+  });
+
+  it('switches to the unified general ledger tab', async () => {
+    const { fixture, element } = await render();
+
+    const unifiedTab = element.querySelector<HTMLButtonElement>('#cash-tab-unified')!;
+    unifiedTab.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Contabilidad general unificada');
   });
 });

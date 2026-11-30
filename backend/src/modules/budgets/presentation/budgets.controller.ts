@@ -10,6 +10,8 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiConflictResponse,
@@ -19,9 +21,12 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { FastifyReply } from 'fastify';
+import { sendPdf } from '../../../common/http/document-response.js';
 import { PositiveIntPipe } from '../../../common/http/positive-int.pipe.js';
 import {
   ClientIp,
@@ -30,6 +35,8 @@ import {
 import { RequirePermissions } from '../../../common/security/permissions.decorator.js';
 import { ApiTenantScope } from '../../../common/tenancy/api-tenant-scope.decorator.js';
 import type { TenantContext } from '../../../common/tenancy/tenant-context.js';
+import { bogotaDateOf } from '../../../common/time/bogota-time.js';
+import { BudgetReportService } from '../application/budget-report.service.js';
 import type {
   BudgetHead,
   BudgetLineDetail,
@@ -76,6 +83,7 @@ export class BudgetsController {
     private readonly changeStatus: ChangeBudgetStatusUseCase,
     private readonly updateRate: UpdateBudgetIncomeRateUseCase,
     private readonly copyBudget: CopyBudgetUseCase,
+    private readonly report: BudgetReportService,
   ) {}
 
   @Get('overview')
@@ -89,6 +97,36 @@ export class BudgetsController {
     @Query() query: BudgetOverviewQueryDto,
   ): Promise<BudgetOverview> {
     return this.getOverview.execute(tenant, query.year ?? null);
+  }
+
+  @Get('balance.pdf')
+  @ApiOperation({
+    summary: 'Balance presupuestal consolidado (fijo y por comités) en PDF',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async balancePdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: BudgetOverviewQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StreamableFile> {
+    const year = query.year ?? Number(bogotaDateOf(new Date()).slice(0, 4));
+    return sendPdf(reply, await this.report.balancePdf(tenant, year));
+  }
+
+  @Get('committees.pdf')
+  @ApiOperation({
+    summary: 'Presupuesto por comités agrupado por fondo en PDF',
+  })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  async committeesPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: BudgetOverviewQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StreamableFile> {
+    const year = query.year ?? Number(bogotaDateOf(new Date()).slice(0, 4));
+    return sendPdf(reply, await this.report.committeesPdf(tenant, year));
   }
 
   @Get('lines/:id')
@@ -187,6 +225,7 @@ export class BudgetsController {
         sourceYear: body.sourceYear,
         targetYear: body.targetYear,
         adjustmentRate: body.adjustmentRate ?? null,
+        applyToNature: body.applyToNature ?? 'ALL',
       },
       ip,
     );
@@ -246,6 +285,7 @@ function toCommand(body: SaveBudgetLineDto) {
     type: body.type,
     accountId: body.accountId,
     fundId: body.fundId,
+    frequency: body.frequency ?? 'MONTHLY',
     annualAmount: body.annualAmount,
     monthlyAmount: body.monthlyAmount ?? null,
   };

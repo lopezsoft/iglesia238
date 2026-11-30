@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { DomainError } from '../../../../core/errors/domain-error';
-import { CopyBudgetCommand, CopyBudgetResult } from '../data/budget.models';
+import { CopyApplyToNature, CopyBudgetCommand, CopyBudgetResult } from '../data/budget.models';
 import { BudgetRepository } from '../data/budget.repository';
 import { BudgetCopyDialogComponent } from './budget-copy-dialog.component';
 
@@ -31,6 +31,12 @@ class FakeRepository extends BudgetRepository {
   override setIncomeIncreaseRate(): never {
     throw new Error('not used');
   }
+  override balancePdf(): never {
+    throw new Error('not used');
+  }
+  override committeesPdf(): never {
+    throw new Error('not used');
+  }
 }
 
 async function render() {
@@ -43,7 +49,20 @@ async function render() {
   fixture.componentInstance.open.set(true);
   fixture.detectChanges();
   await fixture.whenStable();
-  return { fixture, repository, component: fixture.componentInstance as unknown as { submit(): Promise<void>; form: { controls: { adjustment: { setValue(value: number | null): void } } }; error(): string | null } };
+  return {
+    fixture,
+    repository,
+    component: fixture.componentInstance as unknown as {
+      submit(): Promise<void>;
+      form: {
+        controls: {
+          adjustment: { setValue(value: number | null): void };
+          applyToNature: { setValue(value: CopyApplyToNature): void };
+        };
+      };
+      error(): string | null;
+    },
+  };
 }
 
 describe('BudgetCopyDialogComponent', () => {
@@ -65,7 +84,9 @@ describe('BudgetCopyDialogComponent', () => {
 
     await component.submit();
 
-    expect(repository.commands).toEqual([{ type: 'FIXED', sourceYear: 2027, targetYear: 2026, adjustmentRate: 0.05 }]);
+    expect(repository.commands).toEqual([
+      { type: 'FIXED', sourceYear: 2027, targetYear: 2026, adjustmentRate: 0.05, applyToNature: 'ALL' },
+    ]);
     expect(copied).toHaveBeenCalledWith({ budgetId: 1, copied: 3, skipped: 0 });
     expect(fixture.componentInstance.open()).toBe(false);
   });
@@ -75,9 +96,11 @@ describe('BudgetCopyDialogComponent', () => {
 
     await component.submit();
     component.form.controls.adjustment.setValue(-3);
+    component.form.controls.applyToNature.setValue('INCOME');
     await component.submit();
 
     expect(repository.commands.map((command) => command.adjustmentRate)).toEqual([null, -0.03]);
+    expect(repository.commands[1].applyToNature).toBe('INCOME');
   });
 
   it('shows the message of the API and stays open when the copy fails', async () => {

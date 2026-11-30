@@ -126,7 +126,16 @@ export class PrismaFinancialDataReader implements FinancialDataReader {
     return await this.prisma.account.findMany({
       where: { denominationId },
       orderBy: { code: 'asc' },
-      select: { id: true, code: true, name: true, nature: true },
+      select: {
+        id: true,
+        code: true,
+        legacyCode: true,
+        name: true,
+        nature: true,
+        parentId: true,
+        isPostable: true,
+        isActive: true,
+      },
     });
   }
 

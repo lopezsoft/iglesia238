@@ -125,11 +125,40 @@ describe('HttpBudgetRepository', () => {
     rateRequest.flush({ id: 2, year: 2026, type: 'FIXED', status: 'APPROVED', incomeIncreaseRate: 0.05 });
     expect((await rate).incomeIncreaseRate).toBe(0.05);
 
-    const copy = firstValueFrom(repo.copy({ type: 'FIXED', sourceYear: 2025, targetYear: 2026, adjustmentRate: 0.1 }));
+    const copy = firstValueFrom(
+      repo.copy({ type: 'FIXED', sourceYear: 2025, targetYear: 2026, adjustmentRate: 0.1, applyToNature: 'INCOME' }),
+    );
     const copyRequest = backend.expectOne('/api/accounting/budgets/copy');
     expect(copyRequest.request.method).toBe('POST');
-    expect(copyRequest.request.body).toEqual({ type: 'FIXED', sourceYear: 2025, targetYear: 2026, adjustmentRate: 0.1 });
+    expect(copyRequest.request.body).toEqual({
+      type: 'FIXED',
+      sourceYear: 2025,
+      targetYear: 2026,
+      adjustmentRate: 0.1,
+      applyToNature: 'INCOME',
+    });
     copyRequest.flush({ budgetId: 9, copied: 4, skipped: 1 });
     expect(await copy).toEqual({ budgetId: 9, copied: 4, skipped: 1 });
+  });
+
+  it('downloads consolidated balance and committees PDF reports', async () => {
+    const { repo, backend } = setup();
+
+    const balance = firstValueFrom(repo.balancePdf(2026));
+    const balReq = backend.expectOne((req) => req.url === '/api/accounting/budgets/balance.pdf');
+    expect(balReq.request.method).toBe('GET');
+    expect(balReq.request.params.get('year')).toBe('2026');
+    expect(balReq.request.responseType).toBe('blob');
+    balReq.flush(new Blob(['%PDF-bal']), {
+      headers: { 'Content-Disposition': 'attachment; filename="balance-presupuestal-sede-central-2026.pdf"' },
+    });
+    expect((await balance).filename).toBe('balance-presupuestal-sede-central-2026.pdf');
+
+    const committees = firstValueFrom(repo.committeesPdf(2026));
+    const comReq = backend.expectOne((req) => req.url === '/api/accounting/budgets/committees.pdf');
+    expect(comReq.request.method).toBe('GET');
+    expect(comReq.request.params.get('year')).toBe('2026');
+    comReq.flush(new Blob(['%PDF-com']));
+    expect((await committees).filename).toBe('presupuesto-comites-2026.pdf');
   });
 });

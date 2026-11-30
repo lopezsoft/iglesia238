@@ -29,11 +29,12 @@ import { ClosePeriodDialogComponent } from './components/close-period-dialog.com
 import { ConsolidateDialogComponent } from './components/consolidate-dialog.component';
 import { NewMovementDialogComponent } from './components/new-movement-dialog.component';
 import { ReverseMovementDialogComponent } from './components/reverse-movement-dialog.component';
+import { UnifiedLedgerPanelComponent } from './components/unified-ledger-panel.component';
 import { VouchersPanelComponent } from './components/vouchers-panel.component';
 import { CashBookRow, CashMovementReceipt, CashPeriodOption, ConsolidationResult } from './data/cash-book.models';
 import { CashBookRepository } from './data/cash-book.repository';
 
-type BookTab = 'book' | 'vouchers';
+type BookTab = 'book' | 'unified' | 'vouchers';
 
 const PAGE_SIZE = 15;
 
@@ -45,6 +46,7 @@ const DIRECTION_OPTIONS: readonly SegmentOption[] = [
 
 const TABS: readonly TabCardItem[] = [
   { id: 'book', title: 'Libro de caja', subtitle: 'Movimientos por fondo y periodo', icon: 'book' },
+  { id: 'unified', title: 'Contabilidad general', subtitle: 'Vista unificada de todos los fondos', icon: 'table' },
   { id: 'vouchers', title: 'Comprobantes', subtitle: 'Recibos, ingresos y egresos', icon: 'receipt' },
 ];
 
@@ -74,6 +76,7 @@ const TABS: readonly TabCardItem[] = [
     StatCardComponent,
     StatusBadgeComponent,
     TabCardsComponent,
+    UnifiedLedgerPanelComponent,
     VouchersPanelComponent,
   ],
   templateUrl: './cash-book.page.html',
@@ -182,7 +185,10 @@ export class CashBookPage {
   );
   protected readonly accountFilterOptions = computed<readonly SearchableSelectOption<number | null>[]>(() => [
     { value: null, label: 'Todas las cuentas' },
-    ...this.accountChoices().map((account) => ({ value: account.id, label: `${account.code} · ${account.name}` })),
+    ...this.accountChoices().map((account) => ({
+      value: account.id,
+      label: account.legacyCode ? `${account.code} (${account.legacyCode}) · ${account.name}` : `${account.code} · ${account.name}`,
+    })),
   ]);
 
   protected readonly cards = computed(() => {
@@ -245,7 +251,7 @@ export class CashBookPage {
   }
 
   protected selectTab(id: string): void {
-    this.tab.set(id === 'vouchers' ? 'vouchers' : 'book');
+    this.tab.set(id === 'vouchers' ? 'vouchers' : id === 'unified' ? 'unified' : 'book');
   }
 
   protected selectFund(fundId: number | null): void {

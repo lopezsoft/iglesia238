@@ -90,7 +90,11 @@
       @case ('funds') {
         <div class="stack" role="tabpanel" id="rep-panel-funds" aria-labelledby="rep-tab-funds">
           <app-fund-balances [report]="data" [canOpenCashBook]="auth.can('cash-transactions.write')" (exportCsv)="exportTable(data, 'funds')" />
-          <app-account-statement [report]="data" (exportCsv)="exportTable(data, 'accounts')" />
+          <app-account-statement
+            [report]="data"
+            [exporting]="exportingSummary()"
+            (exportSummary)="exportAccountsSummary(data, $event)"
+          />
         </div>
       }
       @case ('contributions') {

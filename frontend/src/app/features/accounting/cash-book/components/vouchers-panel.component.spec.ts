@@ -47,6 +47,8 @@ class FakeRepository extends CashBookRepository {
   consolidationPreview = () => throwError(() => new Error('not used'));
   consolidate = () => throwError(() => new Error('not used'));
   report = () => throwError(() => new Error('not used'));
+  unified = () => throwError(() => new Error('not used'));
+  unifiedReport = () => throwError(() => new Error('not used'));
 }
 
 async function render() {

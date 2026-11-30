@@ -27,6 +27,7 @@ export interface AccountFacts {
 export interface AccountData {
   readonly parentId: number | null;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: AccountNatureValue;
   readonly isPostable: boolean;
@@ -54,7 +55,7 @@ export interface AccountRepository {
     data: Partial<
       Pick<
         AccountRecord,
-        'code' | 'name' | 'isPostable' | 'defaultFundId' | 'isActive'
+        'code' | 'legacyCode' | 'name' | 'isPostable' | 'defaultFundId' | 'isActive'
       >
     >,
     transaction: Transaction,

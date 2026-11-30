@@ -245,6 +245,23 @@ export class InMemoryTitheLedger
     );
   }
 
+  listByYear(scope: TenantScope, year: number): Promise<SettlementRecord[]> {
+    const start = `${year}-01-01`;
+    const end = `${year}-12-31`;
+    return Promise.resolve(
+      this.settlements
+        .filter(
+          (s) =>
+            this.owns(scope, s) &&
+            s.status === 'ISSUED' &&
+            s.settledOn >= start &&
+            s.settledOn <= end,
+        )
+        .sort((a, b) => a.settledOn.localeCompare(b.settledOn) || a.id - b.id)
+        .map((s) => this.record(s)),
+    );
+  }
+
   findById(scope: TenantScope, id: number): Promise<SettlementRecord | null> {
     const found = this.settlements.find(
       (s) => s.id === id && this.owns(scope, s),

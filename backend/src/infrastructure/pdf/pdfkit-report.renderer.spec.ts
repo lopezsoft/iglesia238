@@ -293,4 +293,27 @@ describe('PdfkitReportRenderer', () => {
 
     expect(pageCount(pdf)).toBe(1);
   });
+
+  it('draws multi-line signatory names and congregation location metadata cleanly', async () => {
+    const { pdf, texts } = await drawnTexts(() =>
+      renderer.render({
+        ...BASE,
+        letterhead: {
+          ...BASE.letterhead,
+          municipalityName: 'Cartagena',
+          districtLabel: 'Distrito 19',
+        },
+        signatures: [
+          'Maribel Cañate\nTesorero(a)',
+          'Richard Guerra\nPastor(a)\nC.C. 73429631 · El Carmen de Bolívar',
+        ],
+      }),
+    );
+
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(texts).toContain('Cartagena  ·  Distrito 19');
+    expect(texts).toContain('Maribel Cañate');
+    expect(texts).toContain('Richard Guerra');
+    expect(texts).toContain('C.C. 73429631 · El Carmen de Bolívar');
+  });
 });

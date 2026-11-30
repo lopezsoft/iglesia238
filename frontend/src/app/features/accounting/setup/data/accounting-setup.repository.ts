@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import {
   AccountRow,
+  ApplyStandardCatalogResult,
   ContributionTypeRow,
   CreateInternalTransferCommand,
   CreateTreasuryHandoverCommand,
@@ -16,10 +17,12 @@ import {
   SaveOpeningBalancesCommand,
   SaveTitheRuleCommand,
   SaveTreasuryAccountCommand,
+  SaveTreasuryProfileCommand,
   SetupOverview,
   TitheRuleRow,
   TreasuryAccountRow,
   TreasuryHandoverRow,
+  TreasuryProfileView,
 } from './accounting-setup.models';
 
 /**
@@ -75,4 +78,11 @@ export abstract class AccountingSetupRepository {
 
   /** Optional list of active directives for linking custody accounts. */
   abstract listDirectiveOptions(): Observable<DirectiveOption[]>;
+
+  /** Congregation treasury signatories & institutional motto overrides + live resolved fallback. */
+  abstract getTreasuryProfile(): Observable<TreasuryProfileView>;
+  abstract saveTreasuryProfile(command: SaveTreasuryProfileCommand): Observable<TreasuryProfileView>;
+
+  /** Idempotently installs the standard church funds, hierarchical accounts and contribution types. */
+  abstract applyStandardTemplate(): Observable<ApplyStandardCatalogResult>;
 }

@@ -3,12 +3,30 @@
   breadcrumb="Inicio / Contabilidad / Configuración contable"
   [description]="'Fondos, saldos iniciales, cajas y bancos, transferencias TR, plan de cuentas, tipos de aporte, periodos y porcentajes del diezmo que usa la tesorería de ' + (overviewData()?.scopeLabel ?? 'la sede') + '.'"
 >
-  @if (canCreate()) {
-    <button type="button" class="btn btn--primary" (click)="openCreate()">
-      <app-icon name="plus" />
-      {{ createLabel() }}
+  <div class="cluster">
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [disabled]="!(overviewData()?.congregationScoped ?? false)"
+      [appCustomTooltip]="overviewData()?.congregationScoped ? null : 'Selecciona una sede para configurar los firmantes y el membrete'"
+      (click)="profileDialogOpen.set(true)"
+    >
+      <app-icon name="id-card" />
+      Firmantes y membrete
     </button>
-  }
+    @if (canManage()) {
+      <button type="button" class="btn btn--secondary" (click)="catalogDialogOpen.set(true)">
+        <app-icon name="sparkles" />
+        Catálogo eclesiástico
+      </button>
+    }
+    @if (canCreate()) {
+      <button type="button" class="btn btn--primary" (click)="openCreate()">
+        <app-icon name="plus" />
+        {{ createLabel() }}
+      </button>
+    }
+  </div>
 </app-page-header>
 
 <div class="stack">
@@ -291,6 +309,30 @@
   [today]="overviewData()?.today ?? ''"
   (saved)="onRuleSaved($event)"
 />
+
+<app-treasury-profile-dialog
+  [(open)]="profileDialogOpen"
+  (saved)="onProfileSaved()"
+/>
+
+<app-dialog [(open)]="catalogDialogOpen" title="Cargar catálogo eclesiástico estándar">
+  <div class="stack">
+    <p>
+      Crea de forma idempotente los fondos y comités estándar (Fondo Local, Damas Dorcas, Jóvenes, Escuela Dominical,
+      Evangelismo, Obra Social, Construcción, Caballeros y Misiones), el plan de cuentas ampliado con códigos cortos
+      Excel y los tipos de aporte por culto y ministerio.
+    </p>
+    <p class="text-muted text-small">
+      Las cuentas, fondos y tipos de aporte existentes se conservan intactos; no se duplican registros.
+    </p>
+  </div>
+  <div dialog-footer>
+    <button type="button" class="btn btn--secondary" (click)="catalogDialogOpen.set(false)">Cancelar</button>
+    <button type="button" class="btn btn--primary" [disabled]="applyingCatalog()" (click)="applyStandardCatalog()">
+      {{ applyingCatalog() ? 'Cargando catálogo…' : 'Cargar catálogo' }}
+    </button>
+  </div>
+</app-dialog>
 
 <app-dialog [(open)]="deleteOpen" title="Confirmar eliminación">
   <p>

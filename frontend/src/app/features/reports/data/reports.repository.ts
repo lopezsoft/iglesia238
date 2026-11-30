@@ -1,4 +1,5 @@
 import { Observable } from 'rxjs';
+import { ExportedFile } from '../../accounting/data/accounting-http';
 import { FinancialReport, ReportOptions, ReportQuery } from './reports.models';
 
 /**
@@ -10,6 +11,10 @@ export abstract class ReportsRepository {
 
   /** Fails with INVALID_RANGE or RANGE_CROSSES_YEAR for a wrong range, FUND_NOT_FOUND for a foreign fund. */
   abstract financialReport(query: ReportQuery): Observable<FinancialReport>;
+
+  /** Grouped account summary exported from the server with real signatories (PDF) or tabular CSV. */
+  abstract accountsSummaryPdf(query: ReportQuery, includeZero: boolean): Observable<ExportedFile>;
+  abstract accountsSummaryCsv(query: ReportQuery, includeZero: boolean): Observable<ExportedFile>;
 
   /**
    * CSV with every contribution of the range, built and audited by the server because it carries

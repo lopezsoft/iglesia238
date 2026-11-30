@@ -37,9 +37,14 @@ import { AccountsService } from '../application/accounts.service.js';
 import { ContributionTypesService } from '../application/contribution-types.service.js';
 import { FundsService } from '../application/funds.service.js';
 import { SetupOverviewService } from '../application/setup-overview.service.js';
+import {
+  StandardCatalogService,
+  type ApplyStandardCatalogResult,
+} from '../application/standard-catalog.service.js';
 import { TitheRulesService } from '../application/tithe-rules.service.js';
 import {
   AccountDto,
+  ApplyStandardCatalogDto,
   ContributionTypeDto,
   CreateAccountDto,
   FundDto,
@@ -60,7 +65,10 @@ const MANAGE = AccountingPermissions.budgetsManage;
 @ApiTenantScope()
 @Controller('accounting/setup')
 export class SetupOverviewController {
-  constructor(private readonly overview: SetupOverviewService) {}
+  constructor(
+    private readonly overview: SetupOverviewService,
+    private readonly catalog: StandardCatalogService,
+  ) {}
 
   @Get('overview')
   @RequireAnyPermission(...CATALOG_READ_PERMISSIONS)
@@ -71,6 +79,20 @@ export class SetupOverviewController {
   @ApiOkResponse({ type: SetupOverviewDto })
   get(@CurrentTenant() tenant: TenantContext): Promise<SetupOverviewDto> {
     return this.overview.get(tenant);
+  }
+
+  @Post('apply-standard-template')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(MANAGE)
+  @ApiOperation({
+    summary:
+      'Carga de manera idempotente el catálogo eclesiástico estándar (fondos, cuentas con código corto y tipos de aporte)',
+  })
+  @ApiOkResponse({ type: ApplyStandardCatalogDto })
+  applyStandardTemplate(
+    @CurrentTenant() tenant: TenantContext,
+  ): Promise<ApplyStandardCatalogResult> {
+    return this.catalog.apply(tenant);
   }
 }
 

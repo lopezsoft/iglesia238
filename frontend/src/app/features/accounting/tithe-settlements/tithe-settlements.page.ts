@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { userMessage } from '../../../core/errors/domain-error';
 import { formatMoney } from '../../../shared/pipes/money.pipe';
+import { FileDownloadService } from '../../../shared/utils/file-download.service';
 import {
   EmptyStateComponent,
   ErrorBannerComponent,
@@ -58,11 +59,13 @@ const STEPS = ['Definir rango', 'Revisar distribución', 'Confirmar'] as const;
 export class TitheSettlementsPage {
   private readonly repository = inject(TitheSettlementsRepository);
   private readonly auth = inject(AuthService);
+  private readonly downloads = inject(FileDownloadService);
 
   protected readonly canWrite = computed(() => this.auth.can('tithe-settlements.write'));
   protected readonly loadErrorMessage = userMessage;
   protected readonly steps = STEPS;
   protected readonly percent = percentLabel;
+  protected readonly exportingAnnual = signal<'pdf' | 'csv' | null>(null);
 
   protected readonly overview = rxResource({
     params: () => this.auth.tenant(),
@@ -216,6 +219,29 @@ export class TitheSettlementsPage {
   protected showDetail(row: TitheSettlementRow): void {
     this.detailTarget.set(row);
     this.detailOpen.set(true);
+  }
+
+  protected async exportAnnual(format: 'pdf' | 'csv'): Promise<void> {
+    if (!this.overview.hasValue() || this.exportingAnnual() !== null) {
+      return;
+    }
+    const data = this.overview.value();
+    const year = data.yearSummary?.year ?? Number(data.today.slice(0, 4));
+    this.exportingAnnual.set(format);
+    try {
+      const file = await firstValueFrom(
+        format === 'pdf' ? this.repository.annualPdf(year) : this.repository.annualCsv(year),
+      );
+      this.downloads.save(file.blob, file.filename);
+    } catch (error) {
+      this.notice.set({
+        tone: 'info',
+        title: 'No se pudo generar el resumen anual',
+        text: userMessage(error),
+      });
+    } finally {
+      this.exportingAnnual.set(null);
+    }
   }
 
   protected onVoided(row: TitheSettlementRow): void {

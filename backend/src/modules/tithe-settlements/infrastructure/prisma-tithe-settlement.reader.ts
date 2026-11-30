@@ -232,6 +232,23 @@ export class PrismaTitheSettlementReader
     return buildPage(rows.map(toSettlementRecord), total, query);
   }
 
+  async listByYear(
+    scope: TenantScope,
+    year: number,
+  ): Promise<SettlementRecord[]> {
+    const start = parseIsoDate(`${year}-01-01`);
+    const end = parseIsoDate(`${year}-12-31`);
+    const rows = await this.prisma.titheSettlement.findMany({
+      where: this.scoped(scope, {
+        status: 'ISSUED' as const,
+        settledOn: { gte: start, lte: end },
+      }),
+      orderBy: [{ settledOn: 'asc' }, { id: 'asc' }],
+      select: SETTLEMENT_SELECT,
+    });
+    return rows.map(toSettlementRecord);
+  }
+
   async findById(
     scope: TenantScope,
     id: number,

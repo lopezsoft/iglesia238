@@ -4,6 +4,7 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { apiUrl } from '../../../../core/http/api-url';
 import {
   AccountRow,
+  ApplyStandardCatalogResult,
   ContributionTypeRow,
   CreateInternalTransferCommand,
   CreateTreasuryHandoverCommand,
@@ -19,10 +20,12 @@ import {
   SaveOpeningBalancesCommand,
   SaveTitheRuleCommand,
   SaveTreasuryAccountCommand,
+  SaveTreasuryProfileCommand,
   SetupOverview,
   TitheRuleRow,
   TreasuryAccountRow,
   TreasuryHandoverRow,
+  TreasuryProfileView,
 } from './accounting-setup.models';
 import { AccountingSetupRepository } from './accounting-setup.repository';
 
@@ -64,9 +67,10 @@ export class HttpAccountingSetupRepository extends AccountingSetupRepository {
       return this.http.post<AccountRow>(apiUrl('/accounting/accounts'), body);
     }
     // The parent and the nature are fixed once the account exists.
-    const { code, name, isPostable, defaultFundId } = command;
+    const { code, legacyCode, name, isPostable, defaultFundId } = command;
     return this.http.put<AccountRow>(apiUrl(`/accounting/accounts/${command.id}`), {
       code,
+      ...(legacyCode !== undefined ? { legacyCode } : {}),
       name,
       isPostable,
       defaultFundId,
@@ -190,5 +194,17 @@ export class HttpAccountingSetupRepository extends AccountingSetupRepository {
         map((rows) => rows.map((row) => ({ id: row.id, name: row.name, kind: row.kind }))),
         catchError(() => of([])),
       );
+  }
+
+  override getTreasuryProfile(): Observable<TreasuryProfileView> {
+    return this.http.get<TreasuryProfileView>(apiUrl('/accounting/treasury-profile'));
+  }
+
+  override saveTreasuryProfile(command: SaveTreasuryProfileCommand): Observable<TreasuryProfileView> {
+    return this.http.put<TreasuryProfileView>(apiUrl('/accounting/treasury-profile'), command);
+  }
+
+  override applyStandardTemplate(): Observable<ApplyStandardCatalogResult> {
+    return this.http.post<ApplyStandardCatalogResult>(apiUrl('/accounting/setup/apply-standard-template'), {});
   }
 }

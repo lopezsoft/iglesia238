@@ -5,8 +5,14 @@ import { userMessage } from '../../../../core/errors/domain-error';
 import { DialogComponent } from '../../../../shared/ui/dialog.component';
 import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/ui/searchable-select.component';
 import { BUDGET_TYPE_LABELS, BudgetType } from '../../data/accounting.models';
-import { CopyBudgetResult } from '../data/budget.models';
+import { CopyApplyToNature, CopyBudgetResult } from '../data/budget.models';
 import { BudgetRepository } from '../data/budget.repository';
+
+const APPLY_OPTIONS: readonly SearchableSelectOption<CopyApplyToNature>[] = [
+  { value: 'ALL', label: 'Todas las líneas' },
+  { value: 'INCOME', label: 'Solo ingresos' },
+  { value: 'EXPENSE', label: 'Solo egresos' },
+];
 
 /** Starts the budget of the selected year from another one, optionally adjusting every amount. */
 @Component({
@@ -28,6 +34,19 @@ import { BudgetRepository } from '../data/budget.repository';
             [options]="sourceYearOptions()"
             formControlName="sourceYear"
           />
+        </div>
+        <div class="field">
+          <label for="budget-copy-apply">Aplicar ajuste a *</label>
+          <app-searchable-select
+            selectId="budget-copy-apply"
+            placeholder="Selecciona qué líneas ajustar"
+            [options]="applyOptions"
+            ariaDescribedBy="budget-copy-apply-help"
+            formControlName="applyToNature"
+          />
+          <span id="budget-copy-apply-help" class="field__hint">
+            «Solo ingresos» aplica el ajuste únicamente a cuentas de ingreso y guarda la meta de incremento en el año destino.
+          </span>
         </div>
         <div class="field">
           <label for="budget-copy-rate">Ajuste porcentual (opcional)</label>
@@ -75,8 +94,10 @@ export class BudgetCopyDialogComponent {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly applyOptions = APPLY_OPTIONS;
   protected readonly form = this.fb.group({
     sourceYear: this.fb.control<number | null>(null, Validators.required),
+    applyToNature: this.fb.control<CopyApplyToNature>('ALL', Validators.required),
     adjustment: this.fb.control<number | null>(null, [Validators.min(-99), Validators.max(1000)]),
   });
 
@@ -94,7 +115,7 @@ export class BudgetCopyDialogComponent {
       if (this.open()) {
         untracked(() => {
           this.error.set(null);
-          this.form.reset({ sourceYear: this.sourceYears()[0] ?? null, adjustment: null });
+          this.form.reset({ sourceYear: this.sourceYears()[0] ?? null, applyToNature: 'ALL', adjustment: null });
         });
       }
     });
@@ -102,7 +123,7 @@ export class BudgetCopyDialogComponent {
 
   protected async submit(): Promise<void> {
     this.form.markAllAsTouched();
-    const { sourceYear, adjustment } = this.form.getRawValue();
+    const { sourceYear, applyToNature, adjustment } = this.form.getRawValue();
     if (this.form.invalid || sourceYear === null || this.pending()) {
       return;
     }
@@ -116,6 +137,7 @@ export class BudgetCopyDialogComponent {
           sourceYear,
           targetYear: this.targetYear(),
           adjustmentRate: percent === null ? null : Math.round(percent * 100) / 10_000,
+          applyToNature,
         }),
       );
       this.copied.emit(result);

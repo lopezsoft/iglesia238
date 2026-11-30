@@ -15,6 +15,7 @@ export interface CashFundRecord {
 export interface CashAccountRecord {
   readonly id: number;
   readonly code: string;
+  readonly legacyCode?: string | null;
   readonly name: string;
   readonly nature: 'INCOME' | 'EXPENSE';
   readonly isPostable: boolean;
@@ -42,8 +43,10 @@ export interface CashLineRecord {
   readonly postedOn: string;
   readonly accountId: number;
   readonly accountCode: string;
+  readonly accountLegacyCode?: string | null;
   readonly accountName: string;
   readonly fundId: number;
+  readonly fundName?: string;
   readonly description: string;
   readonly direction: Direction;
   readonly amount: number;
@@ -66,7 +69,18 @@ export interface LineFilter {
   readonly periodId: number;
   readonly direction?: Direction;
   readonly accountId?: number;
-  /** Matches the description, the account code or the account name. */
+  /** Matches the description, the account code, legacyCode or the account name. */
+  readonly search?: string;
+  readonly skip: number;
+  readonly take: number;
+}
+
+export interface UnifiedLineFilter {
+  readonly from: string;
+  readonly to: string;
+  readonly fundId?: number;
+  readonly direction?: Direction;
+  readonly accountId?: number;
   readonly search?: string;
   readonly skip: number;
   readonly take: number;
@@ -159,6 +173,22 @@ export interface CashBookRepository {
   findLines(
     scope: TenantScope,
     filter: LineFilter,
+  ): Promise<{ rows: CashLineRecord[]; total: number }>;
+  unifiedLineIndex(
+    scope: TenantScope,
+    from: string,
+    to: string,
+    fundId?: number,
+  ): Promise<LineIndexEntry[]>;
+  unifiedOpeningBase(
+    scope: TenantScope,
+    year: number,
+    beforeDate: string,
+    fundId?: number,
+  ): Promise<{ yearOpening: number; movedBefore: number }>;
+  findUnifiedLines(
+    scope: TenantScope,
+    filter: UnifiedLineFilter,
   ): Promise<{ rows: CashLineRecord[]; total: number }>;
   findLine(
     scope: TenantScope,

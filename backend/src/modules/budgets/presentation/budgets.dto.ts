@@ -4,6 +4,14 @@ import { IsIn, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 import { MAX_MONEY_AMOUNT } from '../../../common/accounting/accounting-rules.js';
 
 const BUDGET_TYPES = ['FIXED', 'COMMITTEE'] as const;
+const BUDGET_FREQUENCIES = [
+  'MONTHLY',
+  'BIMONTHLY',
+  'QUARTERLY',
+  'SEMIANNUAL',
+  'ANNUAL',
+] as const;
+const COPY_NATURES = ['ALL', 'INCOME', 'EXPENSE'] as const;
 const MONEY = {
   maxDecimalPlaces: 2,
   allowNaN: false,
@@ -71,6 +79,15 @@ export class SaveBudgetLineDto {
   @Min(0.01, { message: 'El valor mensual debe ser mayor que cero.' })
   @Max(MAX_MONEY_AMOUNT)
   monthlyAmount?: number | null;
+
+  @ApiPropertyOptional({
+    enum: BUDGET_FREQUENCIES,
+    default: 'MONTHLY',
+    description: 'Periodicidad para proyección del periodo.',
+  })
+  @IsOptional()
+  @IsIn(BUDGET_FREQUENCIES, { message: 'La periodicidad no es válida.' })
+  frequency?: (typeof BUDGET_FREQUENCIES)[number];
 }
 
 export class ChangeBudgetStatusDto {
@@ -126,6 +143,15 @@ export class CopyBudgetDto {
   @Min(-0.99)
   @Max(10)
   adjustmentRate?: number | null;
+
+  @ApiPropertyOptional({
+    enum: COPY_NATURES,
+    default: 'ALL',
+    description: 'Naturaleza a la que aplica el ajuste porcentual (ALL, INCOME o EXPENSE).',
+  })
+  @IsOptional()
+  @IsIn(COPY_NATURES, { message: 'El alcance del ajuste no es válido.' })
+  applyToNature?: (typeof COPY_NATURES)[number];
 }
 
 // ---------- Responses ----------
@@ -148,6 +174,8 @@ export class BudgetLineResponseDto {
   @ApiProperty({ enum: ['INCOME', 'EXPENSE'] }) nature!: 'INCOME' | 'EXPENSE';
   @ApiProperty() fundId!: number;
   @ApiProperty() fundName!: string;
+  @ApiProperty({ enum: BUDGET_FREQUENCIES })
+  frequency!: (typeof BUDGET_FREQUENCIES)[number];
   @ApiProperty({ nullable: true }) monthlyAmount!: number | null;
   @ApiProperty() annualAmount!: number;
   @ApiProperty({
@@ -209,6 +237,31 @@ export class BudgetFundOptionResponseDto {
   @ApiProperty() label!: string;
 }
 
+export class BudgetCommitteeBalanceRowDto {
+  @ApiProperty() fundId!: number;
+  @ApiProperty() fundName!: string;
+  @ApiProperty() lineCount!: number;
+  @ApiProperty() budgeted!: number;
+  @ApiProperty() executed!: number;
+  @ApiProperty() executionPct!: number;
+  @ApiProperty() difference!: number;
+}
+
+export class BudgetBalanceViewResponseDto {
+  @ApiProperty() incomeBudgeted!: number;
+  @ApiProperty() incomeExecuted!: number;
+  @ApiProperty() fixedExpenseBudgeted!: number;
+  @ApiProperty() fixedExpenseExecuted!: number;
+  @ApiProperty() committeeExpenseBudgeted!: number;
+  @ApiProperty() committeeExpenseExecuted!: number;
+  @ApiProperty() totalExpenseBudgeted!: number;
+  @ApiProperty() totalExpenseExecuted!: number;
+  @ApiProperty() projectedBalance!: number;
+  @ApiProperty() realBalance!: number;
+  @ApiProperty({ type: [BudgetCommitteeBalanceRowDto] })
+  committees!: BudgetCommitteeBalanceRowDto[];
+}
+
 export class BudgetOverviewResponseDto {
   @ApiProperty({ example: '2026-11-02' }) today!: string;
   @ApiProperty() year!: number;
@@ -227,6 +280,8 @@ export class BudgetOverviewResponseDto {
   @ApiProperty({ type: BudgetViewResponseDto }) fixed!: BudgetViewResponseDto;
   @ApiProperty({ type: BudgetViewResponseDto })
   committee!: BudgetViewResponseDto;
+  @ApiProperty({ type: BudgetBalanceViewResponseDto })
+  balance!: BudgetBalanceViewResponseDto;
   @ApiProperty({ type: [BudgetAccountOptionResponseDto] })
   accounts!: BudgetAccountOptionResponseDto[];
   @ApiProperty({ type: [BudgetFundOptionResponseDto] })
