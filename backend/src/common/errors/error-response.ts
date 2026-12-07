@@ -10,6 +10,8 @@ export interface ErrorResponseBody {
   message: string | string[];
   path: string;
   timestamp: string;
+  /** Optional structured domain details (e.g. simultaneous event warnings awaiting confirmation). */
+  details?: Readonly<Record<string, unknown>>;
 }
 
 /** Code used when the error was not raised as a DomainException. */
@@ -30,6 +32,7 @@ export function sendErrorResponse(
   statusCode: HttpStatus,
   message: string | string[],
   code: string = defaultErrorCode(statusCode, message),
+  details?: Readonly<Record<string, unknown>>,
 ): void {
   const { httpAdapter } = adapterHost;
   const http = host.switchToHttp();
@@ -43,6 +46,7 @@ export function sendErrorResponse(
     message,
     path: url.split('?')[0],
     timestamp: new Date().toISOString(),
+    ...(details !== undefined ? { details } : {}),
   };
 
   httpAdapter.reply(http.getResponse(), body, statusCode);

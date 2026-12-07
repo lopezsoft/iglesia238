@@ -61,4 +61,17 @@ describe('toDomainError', () => {
     expect(error.code).toBe('RATE_LIMITED');
     expect(error.retryAfterSeconds).toBe(120);
   });
+
+  it('preserves structured details returned with 409 warning confirmation responses', () => {
+    const error = toDomainError(
+      failure(409, {
+        code: 'WARNING_CONFIRMATION_REQUIRED',
+        message: 'Existen advertencias.',
+        details: { warnings: [{ code: 'CROSS_DIRECTIVE_CONCURRENCY' }] },
+      }),
+    );
+
+    expect(error.code).toBe('WARNING_CONFIRMATION_REQUIRED');
+    expect(error.details?.['warnings']).toHaveLength(1);
+  });
 });

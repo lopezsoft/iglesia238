@@ -47,6 +47,24 @@ describe('AllExceptionsFilter', () => {
     });
   });
 
+  it('forwards structured details when a DomainException attaches them', () => {
+    const { filter, host, sentBody, sentStatus } = createFilter();
+
+    filter.catch(
+      new ConflictDomainException(
+        'Existen advertencias.',
+        'WARNING_CONFIRMATION_REQUIRED',
+        { warnings: [{ code: 'CROSS_DIRECTIVE_CONCURRENCY' }] },
+      ),
+      host,
+    );
+
+    expect(sentStatus()).toBe(HttpStatus.CONFLICT);
+    expect(sentBody().details).toEqual({
+      warnings: [{ code: 'CROSS_DIRECTIVE_CONCURRENCY' }],
+    });
+  });
+
   it('answers 404 with the default code', () => {
     const { filter, host, sentBody } = createFilter();
 

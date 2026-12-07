@@ -27,6 +27,7 @@ export class DomainException extends HttpException {
     readonly code: string,
     message: string,
     status: HttpStatus,
+    readonly details?: Readonly<Record<string, unknown>>,
   ) {
     super({ code, message }, status);
   }
@@ -73,8 +74,12 @@ export class NotFoundDomainException extends DomainException {
 
 /** 409: the operation collides with the current state (duplicate, closed period, record in use). */
 export class ConflictDomainException extends DomainException {
-  constructor(message: string, code: string = ErrorCode.CONFLICT) {
-    super(code, message, HttpStatus.CONFLICT);
+  constructor(
+    message: string,
+    code: string = ErrorCode.CONFLICT,
+    details?: Readonly<Record<string, unknown>>,
+  ) {
+    super(code, message, HttpStatus.CONFLICT, details);
   }
 }
 

@@ -1,0 +1,399 @@
+// ==========================================
+// Planeación anual de directivas y cronograma congregacional (estilo calendario)
+// Ámbito: 100 % por sede (congregation_id) con FKs compuestas a denominations y congregations.
+// Nota: ministries.prisma permanece congelado e intacto sin modificaciones.
+// ==========================================
+
+enum AnnualScheduleStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  CLOSED
+}
+
+enum WorkPlanDeliveryChannel {
+  PHYSICAL
+  DOCUMENT
+  SPREADSHEET
+  WHATSAPP
+  EMAIL
+  IN_MEETING
+}
+
+enum WorkPlanStatus {
+  DRAFT
+  PENDING_REVIEW
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  REVIEWED
+  CLOSED
+}
+
+enum WorkPlanItemStatus {
+  PROPOSED
+  ADJUSTMENT_REQUESTED
+  APPROVED
+  REJECTED
+  SCHEDULED
+  CANCELLED
+}
+
+enum ScheduleEventStatus {
+  TENTATIVE
+  CONFIRMED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum ScheduleEventScope {
+  CONGREGATION_WIDE
+  DIRECTIVE_ONLY
+  EXTERNAL
+}
+
+enum ScheduleEventCategory {
+  SPECIAL_SERVICE
+  CAMPAIGN
+  WORKSHOP
+  RETREAT
+  EVANGELISM
+  SOCIAL_WORK
+  FUNDRAISING
+  VBS
+  MEETING
+  ANNIVERSARY
+  OTHER
+}
+
+/// Espacio físico o modalidad de la sede (Templo principal, Salón juvenil, Parque, Virtual) para detectar cruces de reserva en el cronograma anual.
+model CongregationSpace {
+  /// Identificador interno autoincremental.
+  id             Int             @id @default(autoincrement())
+  /// Denominación dueña del registro; aísla los datos entre iglesias (FK a denominations.id).
+  denominationId Int             @map("denomination_id")
+  /// Sede propietaria del espacio físico (FK compuesta a congregations.id).
+  congregationId Int             @map("congregation_id")
+  /// Nombre del espacio (Templo Principal, Salón Dorcas, Auditorio Infantil, Virtual).
+  name           String          @db.VarChar(100)
+  /// Capacidad estimada de asistentes; nula si no aplica.
+  capacity       Int?
+  /// Código de color visual para el calendario (token lógico de paleta, sin hex libre).
+  colorToken     String          @default("slate") @map("color_token") @db.VarChar(24)
+  /// Indica si el espacio está previsto para un solo evento principal; si otro evento coincide en fecha y horario, el motor emite advertencia WARNING no bloqueante.
+  isExclusive    Boolean         @default(true) @map("is_exclusive")
+  /// Indica si el espacio sigue disponible para nuevas reservas.
+  isActive       Boolean         @default(true) @map("is_active")
+  congregation   Congregation    @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_cs_congregation")
+  workPlanItems  WorkPlanItem[]
+  scheduleEvents ScheduleEvent[]
+
+  @@unique([congregationId, name], map: "uq_cs_cong_name")
+  @@unique([denominationId, congregationId, id], map: "uq_cs_den_cong_id")
+  @@map("congregation_spaces")
+}
+
+/// Cronograma maestro anual de una sede; consolida todos los planes cargados por Secretaría y aprobados por Junta Local para los 12 meses del año.
+model AnnualSchedule {
+  /// Identificador interno autoincremental.
+  id              Int                  @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId  Int                  @map("denomination_id")
+  /// Sede dueña del cronograma anual (FK compuesta a congregations.id).
+  congregationId  Int                  @map("congregation_id")
+  /// Año calendario del cronograma (cuatro dígitos).
+  year            Int
+  /// Estado del cronograma anual: DRAFT, IN_REVIEW, APPROVED, PUBLISHED o CLOSED.
+  status          AnnualScheduleStatus @default(DRAFT)
+  /// Número o referencia del acta de Junta Local que aprobó el cronograma del año; opcional.
+  approvalActaRef String?              @map("approval_acta_ref") @db.VarChar(120)
+  /// Fecha y hora de aprobación por la Junta Local (UTC); nula si aún no se aprueba.
+  approvedAt      DateTime?            @map("approved_at")
+  /// Usuario que registró la aprobación de la Junta (FK a users.id).
+  approvedById    Int?                 @map("approved_by_id")
+  /// Fecha y hora de publicación oficial del cronograma vigente (UTC); nula mientras no se publica.
+  publishedAt     DateTime?            @map("published_at")
+  /// Fecha y hora de cierre anual definitivo (UTC); nula mientras sigue vigente.
+  closedAt        DateTime?            @map("closed_at")
+  /// Notas generales o lema anual del cronograma congregacional; opcional.
+  notes           String?              @db.VarChar(500)
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt       DateTime             @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  congregation    Congregation         @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_as_congregation")
+  approvedBy      User?                @relation("AnnualScheduleApprover", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_as_approved_by")
+  workPlans       DirectiveWorkPlan[]
+  events          ScheduleEvent[]
+
+  @@unique([congregationId, year], map: "uq_as_cong_year")
+  @@unique([denominationId, congregationId, id], map: "uq_as_den_cong_id")
+  @@map("annual_schedules")
+}
+
+/// Plan de trabajo anual entregado externamente por una directiva o comité y cargado por Secretaría para revisión de la Junta Local.
+model DirectiveWorkPlan {
+  /// Identificador interno autoincremental.
+  id                   Int                      @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId       Int                      @map("denomination_id")
+  /// Sede a la que pertenece el plan (FK compuesta a congregations.id).
+  congregationId       Int                      @map("congregation_id")
+  /// Cronograma anual maestro al que se somete este plan (FK compuesta a annual_schedules.id).
+  annualScheduleId     Int                      @map("annual_schedule_id")
+  /// Directiva o comité autor del plan (FK compuesta a directives.id).
+  directiveId          Int                      @map("directive_id")
+  /// Vigencia de la directiva asociada, cuando existe vigencia formal (FK compuesta a directive_terms.id).
+  directiveTermId      Int?                     @map("directive_term_id")
+  /// Objetivo general o enfoque espiritual del plan de trabajo anual; opcional.
+  objective            String?                  @db.VarChar(600)
+  /// Estado del plan ante la Junta Local: DRAFT, PENDING_REVIEW, UNDER_REVIEW, CHANGES_REQUESTED, REVIEWED o CLOSED.
+  status               WorkPlanStatus           @default(DRAFT)
+  /// Fecha en que la directiva entregó físicamente o por medio digital su plan de trabajo a Secretaría (ISO, sin hora).
+  receivedOn           DateTime?                @map("received_on") @db.Date
+  /// Canal de recepción externa del plan (PHYSICAL, DOCUMENT, SPREADSHEET, WHATSAPP, EMAIL o IN_MEETING).
+  receivedChannel      WorkPlanDeliveryChannel? @map("received_channel")
+  /// Nombre o cargo de referencia de quien entregó el plan por la directiva; informativo y excluido de auditoría PII.
+  presenterLabel       String?                  @map("presenter_label") @db.VarChar(120)
+  /// Usuario de Secretaría o Pastor que cargó el plan en el sistema (FK a users.id).
+  loadedById           Int?                     @map("loaded_by_id")
+  /// Fecha y hora en que Secretaría radicó el plan para revisión de Junta Local (UTC).
+  submittedForReviewAt DateTime?                @map("submitted_for_review_at")
+  /// Referencia del acta de revisión de Junta Local; opcional.
+  reviewActaRef        String?                  @map("review_acta_ref") @db.VarChar(120)
+  /// Observaciones globales de la Junta Local sobre el plan; opcional.
+  reviewSummary        String?                  @map("review_summary") @db.VarChar(500)
+  /// Fecha y hora de última revisión de Junta Local (UTC).
+  reviewedAt           DateTime?                @map("reviewed_at")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+  congregation         Congregation             @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dwp_congregation")
+  annualSchedule       AnnualSchedule           @relation(fields: [denominationId, congregationId, annualScheduleId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dwp_schedule")
+  directive            Directive                @relation(fields: [denominationId, congregationId, directiveId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dwp_directive")
+  directiveTerm        DirectiveTerm?           @relation(fields: [denominationId, congregationId, directiveTermId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dwp_term")
+  loadedBy             User?                    @relation("WorkPlanLoader", fields: [loadedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dwp_loaded_by")
+  items                WorkPlanItem[]
+  decisions            ScheduleDecisionLog[]
+
+  @@unique([annualScheduleId, directiveId], map: "uq_dwp_schedule_directive")
+  @@unique([denominationId, congregationId, id], map: "uq_dwp_den_cong_id")
+  @@index([congregationId, status], map: "ix_dwp_cong_status")
+  @@map("directive_work_plans")
+}
+
+/// Actividad individual cargada dentro del plan de trabajo de una directiva, sujeta a aprobación, ajuste o desaprobación de la Junta Local.
+model WorkPlanItem {
+  /// Identificador interno autoincremental.
+  id               Int                   @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId   Int                   @map("denomination_id")
+  /// Sede a la que pertenece el ítem (FK compuesta a congregations.id).
+  congregationId   Int                   @map("congregation_id")
+  /// Plan de trabajo al que pertenece esta propuesta (FK compuesta a directive_work_plans.id).
+  workPlanId       Int                   @map("work_plan_id")
+  /// Título completo de la actividad propuesta (máx. 150 caracteres).
+  title            String                @db.VarChar(150)
+  /// Descripción detallada, propósito y público objetivo; opcional.
+  description      String?               @db.VarChar(1000)
+  /// Categoría pastoral u operativa de la actividad.
+  category         ScheduleEventCategory @default(OTHER)
+  /// Alcance previsto: CONGREGATION_WIDE (toda la iglesia), DIRECTIVE_ONLY (interno) o EXTERNAL.
+  scope            ScheduleEventScope    @default(CONGREGATION_WIDE)
+  /// Fecha tentativa de inicio propuesta por la directiva (ISO, sin hora).
+  proposedStartsOn DateTime              @map("proposed_starts_on") @db.Date
+  /// Fecha tentativa de fin propuesta por la directiva (ISO, sin hora).
+  proposedEndsOn   DateTime              @map("proposed_ends_on") @db.Date
+  /// Indica si ocupa todo el día calendario en la propuesta.
+  isAllDay         Boolean               @default(false) @map("is_all_day")
+  /// Minuto inicial del día (0..1439) cuando no es todo el día.
+  startMinute      Int?                  @map("start_minute")
+  /// Minuto final del día (1..1440) cuando no es todo el día.
+  endMinute        Int?                  @map("end_minute")
+  /// Espacio físico sugerido (FK compuesta a congregation_spaces.id).
+  preferredSpaceId Int?                  @map("preferred_space_id")
+  /// Costo estimado en la moneda de la denominación; informativo para evaluación de la Junta y Tesorería.
+  estimatedBudget  Decimal?              @map("estimated_budget") @db.Decimal(14, 2)
+  /// Línea presupuestal sugerida (ID lógico hacia budget_lines para bajo acoplamiento).
+  budgetLineId     Int?                  @map("budget_line_id")
+  /// Estado de revisión por la Junta Local: PROPOSED, ADJUSTMENT_REQUESTED, APPROVED, REJECTED, SCHEDULED o CANCELLED.
+  status           WorkPlanItemStatus    @default(PROPOSED)
+  /// Motivo o instrucción de la Junta Local al aprobar con notas, pedir ajuste o desaprobar.
+  decisionComment  String?               @map("decision_comment") @db.VarChar(500)
+  /// Usuario miembro de la Junta o Pastor que emitió la decisión (FK a users.id).
+  decidedById      Int?                  @map("decided_by_id")
+  /// Fecha y hora de la última decisión de Junta Local (UTC).
+  decidedAt        DateTime?             @map("decided_at")
+  /// Orden de presentación dentro del plan de trabajo.
+  displayOrder     Int                   @default(10) @map("display_order")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt        DateTime              @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  workPlan         DirectiveWorkPlan     @relation(fields: [denominationId, congregationId, workPlanId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_wpi_work_plan")
+  preferredSpace   CongregationSpace?    @relation(fields: [denominationId, congregationId, preferredSpaceId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_wpi_space")
+  decidedBy        User?                 @relation("WorkPlanItemDecider", fields: [decidedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_wpi_decided_by")
+  scheduledEvents  ScheduleEvent[]
+
+  @@unique([denominationId, congregationId, id], map: "uq_wpi_den_cong_id")
+  @@index([workPlanId, status], map: "ix_wpi_plan_status")
+  @@map("work_plan_items")
+}
+
+/// Evento definitivo programado por Secretaría en el Cronograma Anual de 12 meses tras la aprobación de la Junta Local o por programación directa.
+model ScheduleEvent {
+  /// Identificador interno autoincremental.
+  id                   Int                     @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId       Int                     @map("denomination_id")
+  /// Sede propietaria del evento (FK compuesta a congregations.id).
+  congregationId       Int                     @map("congregation_id")
+  /// Cronograma anual al que pertenece el evento (FK compuesta a annual_schedules.id).
+  annualScheduleId     Int                     @map("annual_schedule_id")
+  /// Directiva o comité responsable del evento (FK compuesta a directives.id).
+  directiveId          Int                     @map("directive_id")
+  /// Ítem de plan de trabajo del que proviene; nulo si fue creado directamente por Secretaría de Junta Local.
+  workPlanItemId       Int?                    @map("work_plan_item_id")
+  /// Identificador de serie cuando el evento pertenece a una recurrencia (mensual, bimensual o trimestral).
+  seriesGroupId        String?                 @map("series_group_id") @db.VarChar(36)
+  /// Título completo visible en calendario y reportes oficiales (sin truncar en BD).
+  title                String                  @db.VarChar(150)
+  /// Título normalizado (comparableText) para detección rápida anti-duplicidad sin depender de colación.
+  normalizedTitle      String                  @map("normalized_title") @db.VarChar(150)
+  /// Descripción o agenda operativa del evento; opcional.
+  description          String?                 @db.VarChar(1000)
+  /// Categoría del evento (culto especial, campaña, taller, retiro, etc.).
+  category             ScheduleEventCategory   @default(OTHER)
+  /// Alcance operativo del evento: CONGREGATION_WIDE emite advertencia WARNING no bloqueante si se cruza con otra actividad en el mismo horario.
+  scope                ScheduleEventScope      @default(CONGREGATION_WIDE)
+  /// Fecha calendario inicial (ISO YYYY-MM-DD, hora Colombia).
+  startsOn             DateTime                @map("starts_on") @db.Date
+  /// Fecha calendario final inclusiva (ISO YYYY-MM-DD); igual a startsOn en eventos de un solo día.
+  endsOn               DateTime                @map("ends_on") @db.Date
+  /// Indica si ocupa todo el día calendario.
+  isAllDay             Boolean                 @default(false) @map("is_all_day")
+  /// Minuto de inicio dentro del día (0..1439); nulo cuando isAllDay = true.
+  startMinute          Int?                    @map("start_minute")
+  /// Minuto de finalización dentro del día (1..1440); nulo cuando isAllDay = true.
+  endMinute            Int?                    @map("end_minute")
+  /// Espacio físico reservado (FK compuesta a congregation_spaces.id).
+  spaceId              Int?                    @map("space_id")
+  /// Lugar libre alternativo cuando el evento es externo o no usa catálogo de espacios; opcional.
+  externalLocation     String?                 @map("external_location") @db.VarChar(150)
+  /// Miembro responsable o coordinador asignado en la sede (FK compuesta a members.id).
+  responsibleMemberId  Int?                    @map("responsible_member_id")
+  /// Referencia opcional a línea presupuestal aprobada (ID lógico hacia budget_lines).
+  budgetLineId         Int?                    @map("budget_line_id")
+  /// Referencia opcional a sesión de asistencia creada tras el evento (ID lógico hacia attendance_sessions).
+  attendanceSessionId  Int?                    @map("attendance_session_id")
+  /// Estado del evento: TENTATIVE, CONFIRMED, RESCHEDULED, COMPLETED o CANCELLED.
+  status               ScheduleEventStatus     @default(CONFIRMED)
+  /// Indica si al guardar o reprogramar existían advertencias activas de eventos simultáneos.
+  hasWarnings          Boolean                 @default(false) @map("has_warnings")
+  /// Confirma que Secretaría revisó y aceptó expresamente las advertencias de simultaneidad.
+  warningsAcknowledged Boolean                 @default(false) @map("warnings_acknowledged")
+  /// Nota operativa breve opcional cuando coexisten actividades a la misma hora (p. ej. salones distintos o coordinación entre comités).
+  conflictNote         String?                 @map("conflict_note") @db.VarChar(255)
+  /// Clave de unicidad para eventos activos (1 mientras status <> CANCELLED, NULL al cancelar para permitir re-creación).
+  activeKey            Boolean?                @default(true) @map("active_key")
+  /// Huella determinista anti-duplicidad (hash corto de directiva + normalizedTitle + fecha + horario) para prevenir doble envío.
+  dedupFingerprint     String                  @map("dedup_fingerprint") @db.VarChar(64)
+  /// Usuario de Secretaría que creó o reprogramó el evento (FK a users.id).
+  createdById          Int?                    @map("created_by_id")
+  /// Fecha y hora de creación del registro (UTC).
+  createdAt            DateTime                @default(now()) @map("created_at")
+  /// Fecha y hora de la última modificación (UTC).
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+  congregation         Congregation            @relation(fields: [denominationId, congregationId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_congregation")
+  annualSchedule       AnnualSchedule          @relation(fields: [denominationId, congregationId, annualScheduleId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_schedule")
+  directive            Directive               @relation(fields: [denominationId, congregationId, directiveId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_directive")
+  workPlanItem         WorkPlanItem?           @relation(fields: [denominationId, congregationId, workPlanItemId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_plan_item")
+  space                CongregationSpace?      @relation(fields: [denominationId, congregationId, spaceId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_space")
+  responsibleMember    Member?                 @relation(fields: [denominationId, responsibleMemberId], references: [denominationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_responsible")
+  createdBy            User?                   @relation("ScheduleEventCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_se_created_by")
+  revisions            ScheduleEventRevision[]
+
+  @@unique([annualScheduleId, dedupFingerprint, activeKey], map: "uq_se_schedule_dedup_active")
+  @@unique([denominationId, congregationId, id], map: "uq_se_den_cong_id")
+  @@index([congregationId, annualScheduleId, startsOn, endsOn], map: "ix_se_cong_sched_dates")
+  @@index([congregationId, directiveId, startsOn], map: "ix_se_cong_dir_date")
+  @@index([congregationId, spaceId, startsOn, endsOn], map: "ix_se_cong_space_dates")
+  @@index([congregationId, responsibleMemberId, startsOn, endsOn], map: "ix_se_cong_resp_dates")
+  @@map("schedule_events")
+}
+
+/// Historial inmutable de movimientos y reprogramaciones de un evento en el calendario anual (drag-and-drop o ajuste de Junta).
+model ScheduleEventRevision {
+  /// Identificador interno autoincremental.
+  id                  Int           @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId      Int           @map("denomination_id")
+  /// Sede propietaria del evento (FK compuesta a congregations.id).
+  congregationId      Int           @map("congregation_id")
+  /// Evento del cronograma que fue reprogramado (FK compuesta a schedule_events.id).
+  scheduleEventId     Int           @map("schedule_event_id")
+  /// Número consecutivo de revisión dentro del mismo evento (1, 2, 3...).
+  revisionNumber      Int           @map("revision_number")
+  /// Fecha inicial anterior antes del cambio (ISO, sin hora).
+  previousStartsOn    DateTime      @map("previous_starts_on") @db.Date
+  /// Fecha final anterior antes del cambio (ISO, sin hora).
+  previousEndsOn      DateTime      @map("previous_ends_on") @db.Date
+  /// Minuto inicial anterior dentro del día; nulo si era todo el día.
+  previousStartMinute Int?          @map("previous_start_minute")
+  /// Minuto final anterior dentro del día; nulo si era todo el día.
+  previousEndMinute   Int?          @map("previous_end_minute")
+  /// Espacio físico anterior antes del cambio; nulo si no tenía espacio asignado.
+  previousSpaceId     Int?          @map("previous_space_id")
+  /// Nueva fecha inicial aplicada al evento (ISO, sin hora).
+  newStartsOn         DateTime      @map("new_starts_on") @db.Date
+  /// Nueva fecha final aplicada al evento (ISO, sin hora).
+  newEndsOn           DateTime      @map("new_ends_on") @db.Date
+  /// Nuevo minuto inicial dentro del día; nulo si es todo el día.
+  newStartMinute      Int?          @map("new_start_minute")
+  /// Nuevo minuto final dentro del día; nulo si es todo el día.
+  newEndMinute        Int?          @map("new_end_minute")
+  /// Nuevo espacio físico asignado; nulo si no aplica.
+  newSpaceId          Int?          @map("new_space_id")
+  /// Motivo breve de la reprogramación registrado por Secretaría o Junta.
+  reason              String        @db.VarChar(255)
+  /// Usuario que ejecutó la reprogramación (FK a users.id).
+  changedById         Int?          @map("changed_by_id")
+  /// Fecha y hora exacta en que se registró la reprogramación (UTC).
+  changedAt           DateTime      @default(now()) @map("changed_at")
+  event               ScheduleEvent @relation(fields: [denominationId, congregationId, scheduleEventId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ser_event")
+  changedBy           User?         @relation("ScheduleRevisionAuthor", fields: [changedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ser_changed_by")
+
+  @@unique([scheduleEventId, revisionNumber], map: "uq_ser_event_rev")
+  @@map("schedule_event_revisions")
+}
+
+/// Bitácora formal de decisiones emitidas por la Junta Local o Pastor sobre planes de trabajo e ítems propuestos.
+model ScheduleDecisionLog {
+  /// Identificador interno autoincremental.
+  id             Int               @id @default(autoincrement())
+  /// Denominación dueña del registro (FK a denominations.id).
+  denominationId Int               @map("denomination_id")
+  /// Sede a la que pertenece el plan revisado (FK compuesta a congregations.id).
+  congregationId Int               @map("congregation_id")
+  /// Plan de trabajo al que corresponde la decisión (FK compuesta a directive_work_plans.id).
+  workPlanId     Int               @map("work_plan_id")
+  /// Ítem específico decidido cuando aplica a una actividad puntual; nulo si es decisión general sobre el plan.
+  workPlanItemId Int?              @map("work_plan_item_id")
+  /// Decisión registrada (SUBMITTED_FOR_REVIEW, APPROVED, ADJUSTMENT_REQUESTED, REJECTED o SCHEDULED).
+  decision       String            @db.VarChar(40)
+  /// Número o referencia del acta de Junta Local asociada; opcional.
+  actaReference  String?           @map("acta_reference") @db.VarChar(120)
+  /// Observación o comentario formal emitido por la Junta Local; opcional.
+  comment        String?           @db.VarChar(500)
+  /// Usuario miembro de Junta o Pastor que emitió o registró la decisión (FK a users.id).
+  decidedById    Int?              @map("decided_by_id")
+  /// Fecha y hora exacta en que se emitió la decisión (UTC).
+  decidedAt      DateTime          @default(now()) @map("decided_at")
+  workPlan       DirectiveWorkPlan @relation(fields: [denominationId, congregationId, workPlanId], references: [denominationId, congregationId, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sdl_work_plan")
+  decidedBy      User?             @relation("ScheduleDecisionAuthor", fields: [decidedById], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sdl_decided_by")
+
+  @@index([workPlanId, decidedAt], map: "ix_sdl_plan_date")
+  @@map("schedule_decision_logs")
+}

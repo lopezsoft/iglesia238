@@ -72,6 +72,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode,
       this.extractMessage(exception),
       exception instanceof DomainException ? exception.code : undefined,
+      exception instanceof DomainException ? exception.details : undefined,
     );
   }
 

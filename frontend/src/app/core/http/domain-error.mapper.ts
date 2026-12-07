@@ -4,6 +4,7 @@ import { DomainError, EMAIL_NOT_VERIFIED_CODE } from '../errors/domain-error';
 interface ApiErrorBody {
   readonly code?: unknown;
   readonly message?: unknown;
+  readonly details?: unknown;
 }
 
 interface StatusDefault {
@@ -55,7 +56,11 @@ export function toDomainError(error: HttpErrorResponse): DomainError {
   const code = typeof body?.code === 'string' && body.code !== '' ? body.code : fallback.code;
   const message =
     error.status >= 500 ? fallback.message : readMessage(body, CODE_MESSAGES[code] ?? fallback.message);
-  return new DomainError(code, message, error.status, readRetryAfter(error));
+  const details =
+    isBody(body?.details) && !Array.isArray(body.details)
+      ? (body.details as Readonly<Record<string, unknown>>)
+      : undefined;
+  return new DomainError(code, message, error.status, readRetryAfter(error), details);
 }
 
 function fallbackFor(status: number): StatusDefault {

@@ -51,6 +51,13 @@ describe('visibleNavGroups', () => {
     expect(menu).not.toContain('Asistencia');
   });
 
+  it('shows Cronograma anual to secretary, pastor, denomination admin and treasurer, but not platform admin', () => {
+    for (const role of ['SECRETARY', 'PASTOR', 'DENOMINATION_ADMIN', 'TREASURER'] as const) {
+      expect(menuFor(role)).toContain('Cronograma anual');
+    }
+    expect(menuFor('PLATFORM_ADMIN')).not.toContain('Cronograma anual');
+  });
+
   it('drops groups that end up empty', () => {
     const groups = visibleNavGroups((permissions) => permissions.length === 0);
     expect(groups.map((group) => group.label)).toEqual(['General']);

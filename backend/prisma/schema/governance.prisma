@@ -84,6 +84,8 @@ model Directive {
   terms            DirectiveTerm[]
   handovers        DirectiveHandover[]
   treasuryAccounts TreasuryAccount[]
+  workPlans        DirectiveWorkPlan[]
+  scheduleEvents   ScheduleEvent[]
 
   @@unique([congregationId, name], map: "uq_dir_cong_name")
   @@unique([congregationId, fundId], map: "uq_dir_cong_fund")
@@ -131,6 +133,7 @@ model DirectiveTerm {
   members           DirectiveMember[]
   outgoingHandovers DirectiveHandover[] @relation("HandoverOutgoingTerm")
   incomingHandovers DirectiveHandover[] @relation("HandoverIncomingTerm")
+  workPlans         DirectiveWorkPlan[]
 
   @@unique([directiveId, activeKey], map: "uq_dt_dir_active")
   @@unique([denominationId, congregationId, id], map: "uq_dt_den_cong_id")

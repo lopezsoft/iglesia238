@@ -34,3 +34,17 @@ export function sendCsv(
     .header('Cache-Control', 'private, no-store');
   return file.content;
 }
+
+export function sendIcs(
+  reply: FastifyReply,
+  file: { filename: string; content: string },
+): string {
+  void reply
+    .header('Content-Type', 'text/calendar; charset=utf-8')
+    .header(
+      'Content-Disposition',
+      `attachment; filename="${safeFilename(file.filename)}"`,
+    )
+    .header('Cache-Control', 'private, no-store');
+  return file.content;
+}

@@ -1,0 +1,396 @@
+<div class="stack">
+  <app-page-header
+    breadcrumb="Planeación · Cronograma"
+    title="Cronograma Anual y Planes de Directivas"
+    description="Calendario anual de 12 meses, carga de planes entregados por las directivas y aprobación en Junta Local."
+  >
+    @if (congregationScoped() && overview()) {
+      <app-export-actions
+        [formats]="exportFormats"
+        [disabled]="exporting()"
+        (export)="exportSchedule($event)"
+      />
+
+      @if (canManage()) {
+        <button type="button" class="btn btn--secondary" (click)="spacesModalOpen.set(true)">
+          <app-icon name="building" [size]="16" />
+          Espacios
+        </button>
+
+        @if (!isScheduleClosed()) {
+          <button type="button" class="btn btn--secondary" (click)="copyModalOpen.set(true)">
+            <app-icon name="refresh" [size]="16" />
+            Copiar año
+          </button>
+
+          <button type="button" class="btn btn--primary" (click)="openCreateEvent()">
+            <app-icon name="plus" [size]="16" />
+            Nueva actividad
+          </button>
+        }
+      }
+    }
+  </app-page-header>
+
+  @if (!congregationScoped()) {
+    <section class="card">
+      <app-empty-state
+        icon="calendar"
+        title="Selecciona una iglesia local"
+        description="El cronograma anual pertenece a cada congregación. Elige una sede en el selector superior para consultarlo o cargarlo."
+      />
+    </section>
+  } @else if (loading() && !overview()) {
+    <app-loading label="Cargando cronograma anual y planes de directivas…" />
+  } @else {
+    @if (error()) {
+      <div class="alert alert--danger" role="alert">{{ error() }}</div>
+    }
+
+    @if (bannerMessage()) {
+      <div class="alert alert--success" role="status">{{ bannerMessage() }}</div>
+    }
+
+    @if (overview(); as data) {
+      <section class="kpi-grid" aria-label="Resumen del cronograma anual">
+        <div class="card">
+          <span class="text-small text-muted">Actividades activas ({{ year() }})</span>
+          <div class="card__title">{{ data.kpis.activeEvents }}</div>
+          <span class="text-small text-muted">{{ data.kpis.confirmedEvents }} confirmadas</span>
+        </div>
+
+        <div class="card">
+          <span class="text-small text-muted">Eventos simultáneos</span>
+          <div class="card__title">{{ data.kpis.simultaneousWarningEvents }}</div>
+          <span class="text-small text-muted">Permitidos con advertencia</span>
+        </div>
+
+        <div class="card">
+          <span class="text-small text-muted">Planes cargados</span>
+          <div class="card__title">{{ data.kpis.workPlansTotal }}</div>
+          <span class="text-small text-muted">{{ data.kpis.workPlansPendingReview }} en cola de Junta</span>
+        </div>
+
+        <div class="card">
+          <span class="text-small text-muted">Ítems aprobados por programar</span>
+          <div class="card__title">{{ data.kpis.approvedUnscheduledItems }}</div>
+          <span class="text-small text-muted">{{ data.directives.length }} directivas activas</span>
+        </div>
+      </section>
+
+      <section class="card gov-bar" aria-label="Estado del cronograma oficial">
+        <div class="gov-bar__meta">
+          <span class="text-small text-muted">Estado del cronograma {{ data.year }}:</span>
+          <app-status-badge
+            [label]="scheduleStatusMeta(data.schedule.status).label"
+            [tone]="scheduleStatusMeta(data.schedule.status).tone"
+          />
+          @if (data.schedule.approvalActaRef) {
+            <span class="badge badge--info">Acta: {{ data.schedule.approvalActaRef }}</span>
+          }
+          @if (data.schedule.approvedByName) {
+            <span class="text-small text-muted">Aprobado por {{ data.schedule.approvedByName }}</span>
+          }
+        </div>
+
+        <div class="cluster">
+          @if (data.schedule.status === 'DRAFT' && canManage()) {
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="transitionScheduleStatus('IN_REVIEW')"
+            >
+              Enviar a consolidación de Junta
+            </button>
+          }
+
+          @if ((data.schedule.status === 'DRAFT' || data.schedule.status === 'IN_REVIEW') && canApprove()) {
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="showApproveBar.set(!showApproveBar())"
+            >
+              Aprobar cronograma anual
+            </button>
+          }
+
+          @if (data.schedule.status === 'APPROVED' && canApprove()) {
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="transitionScheduleStatus('PUBLISHED')"
+            >
+              Publicar cronograma oficial
+            </button>
+          }
+
+          @if ((data.schedule.status === 'APPROVED' || data.schedule.status === 'PUBLISHED') && canApprove()) {
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="transitionScheduleStatus('CLOSED')"
+            >
+              Cerrar vigencia
+            </button>
+          }
+
+          @if (data.schedule.status === 'CLOSED' && canApprove()) {
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="transitionScheduleStatus('PUBLISHED')"
+            >
+              Reabrir vigencia
+            </button>
+          }
+        </div>
+
+        @if (showApproveBar()) {
+          <div class="gov-bar__acta">
+            <label for="schedule-approval-acta" class="text-small text-muted">Acta de aprobación (opcional):</label>
+            <input
+              id="schedule-approval-acta"
+              class="input"
+              type="text"
+              maxlength="120"
+              [(ngModel)]="approvalActaDraft"
+              placeholder="Ej. Acta Junta Local N° 04-2026"
+            />
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              [disabled]="changingStatus()"
+              (click)="confirmApproveSchedule()"
+            >
+              Confirmar aprobación
+            </button>
+          </div>
+        }
+      </section>
+
+      <app-tab-cards
+        idPrefix="planning-tab"
+        ariaLabel="Secciones de planeación anual"
+        [items]="tabItems()"
+        [selected]="activeTab()"
+        (selectedChange)="onTabChange($event)"
+      />
+
+      @if (activeTab() === 'calendar') {
+        <div class="planning-workspace">
+          <app-calendar-sidebar
+            [year]="year()"
+            [overview]="data"
+            [orderedDirectiveIds]="orderedDirectiveIds()"
+            [(selectedDirectiveIds)]="selectedDirectiveIds"
+            [(showProposed)]="showProposed"
+            [canManage]="canManage()"
+            [congregationScoped]="congregationScoped()"
+            (yearChange)="changeYear($event)"
+            (newEvent)="openCreateEvent()"
+            (loadPlan)="openLoadPlanTab()"
+          />
+
+          <div class="calendar-stage">
+            <section class="card cal-toolbar" aria-label="Controles del calendario">
+              <div class="cal-toolbar__nav">
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  (click)="goToToday()"
+                >
+                  Hoy
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--icon btn--sm"
+                  appCustomTooltip="Periodo anterior"
+                  aria-label="Periodo anterior"
+                  (click)="stepPeriod(-1)"
+                >
+                  <app-icon name="chevron-left" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--icon btn--sm"
+                  appCustomTooltip="Periodo siguiente"
+                  aria-label="Periodo siguiente"
+                  (click)="stepPeriod(1)"
+                >
+                  <app-icon name="chevron-right" [size]="16" />
+                </button>
+                <span class="cal-toolbar__period">{{ periodHeading() }}</span>
+              </div>
+
+              <app-segmented-control
+                ariaLabel="Vista del calendario"
+                [options]="viewModeOptions"
+                [value]="viewMode()"
+                (valueChange)="onViewModeChange($event)"
+              />
+
+              <div class="cal-toolbar__filters">
+                <div class="cal-toolbar__space">
+                  <app-searchable-select
+                    selectId="cal-filter-space"
+                    [options]="spaceFilterOptions()"
+                    [value]="selectedSpaceId()"
+                    [clearable]="true"
+                    placeholder="Todos los espacios"
+                    (valueChange)="selectedSpaceId.set($event)"
+                  />
+                </div>
+                <input
+                  class="input cal-toolbar__search"
+                  type="search"
+                  [ngModel]="searchQuery()"
+                  (ngModelChange)="searchQuery.set($event)"
+                  placeholder="Buscar actividad o directiva…"
+                  aria-label="Buscar actividad o directiva"
+                />
+              </div>
+            </section>
+
+            @switch (viewMode()) {
+              @case ('year') {
+                <app-year-grid-view
+                  [year]="year()"
+                  [today]="todayIso"
+                  [selectedDate]="selectedDate()"
+                  [entries]="filteredEntries()"
+                  (monthSelected)="openMonth($event)"
+                  (daySelected)="openDayDrawer($event)"
+                  (quickCreate)="openCreateOnDate($event)"
+                />
+              }
+              @case ('month') {
+                <app-month-grid-view
+                  [year]="year()"
+                  [monthIndex]="focusedMonth()"
+                  [today]="todayIso"
+                  [selectedDate]="selectedDate()"
+                  [entries]="filteredEntries()"
+                  [canManage]="canManage() && !isScheduleClosed()"
+                  (daySelected)="openDayDrawer($event)"
+                  (quickCreate)="openCreateOnDate($event)"
+                  (entryClicked)="onEntryClicked($event)"
+                  (entryMoved)="onDragMoveRequested($event)"
+                />
+              }
+              @case ('week') {
+                <app-week-day-grid-view
+                  mode="week"
+                  [anchorDate]="anchorDate()"
+                  [today]="todayIso"
+                  [entries]="filteredEntries()"
+                  [canManage]="canManage() && !isScheduleClosed()"
+                  (daySelected)="openDayDrawer($event)"
+                  (quickSlot)="openCreateOnSlot($event)"
+                  (entryClicked)="onEntryClicked($event)"
+                />
+              }
+              @case ('day') {
+                <app-week-day-grid-view
+                  mode="day"
+                  [anchorDate]="anchorDate()"
+                  [today]="todayIso"
+                  [entries]="filteredEntries()"
+                  [canManage]="canManage() && !isScheduleClosed()"
+                  (daySelected)="openDayDrawer($event)"
+                  (quickSlot)="openCreateOnSlot($event)"
+                  (entryClicked)="onEntryClicked($event)"
+                />
+              }
+              @case ('agenda') {
+                <app-agenda-list-view
+                  [year]="year()"
+                  [entries]="filteredEntries()"
+                  (entryClicked)="onEntryClicked($event)"
+                />
+              }
+            }
+          </div>
+        </div>
+      } @else if (activeTab() === 'plans') {
+        <app-work-plans-panel
+          [year]="year()"
+          [directives]="data.directives"
+          [spaces]="data.spaces"
+          [workPlans]="data.workPlans"
+          [canManage]="canManage()"
+          [scheduleClosed]="isScheduleClosed()"
+          [focusDirectiveId]="focusedPlanDirectiveId()"
+          (changed)="reloadOverview()"
+        />
+      } @else {
+        <app-board-review-queue
+          [year]="year()"
+          [canApprove]="canApprove()"
+          [canManage]="canManage()"
+          [scheduleClosed]="isScheduleClosed()"
+          [approvedUnscheduled]="approvedUnscheduledItems()"
+          [refreshToken]="reviewRefreshToken()"
+          (decided)="reloadOverview()"
+        />
+      }
+    }
+  }
+</div>
+
+@if (overview(); as data) {
+  <app-day-events-drawer
+    [(open)]="drawerOpen"
+    [selectedDate]="selectedDate()"
+    [entries]="filteredEntries()"
+    [canManage]="canManage()"
+    [isClosed]="isScheduleClosed()"
+    (entrySelected)="onDrawerEntrySelected($event)"
+    (quickCreate)="onDrawerQuickCreate($event)"
+  />
+
+  <app-event-detail-dialog
+    [(open)]="detailModalOpen"
+    [eventId]="detailEventId()"
+    [fallbackEvent]="detailFallbackEvent()"
+    [budgetLines]="data.budgetLines"
+    [canManage]="canManage()"
+    [scheduleClosed]="isScheduleClosed()"
+    (editRequested)="openEditEvent($event)"
+    (moveRequested)="openMoveEvent($event)"
+    (cancelled)="onEventCancelled()"
+  />
+
+  <app-schedule-event-dialog
+    [(open)]="eventModalOpen"
+    [mode]="eventModalMode()"
+    [year]="year()"
+    [event]="editingEvent()"
+    [initialDirectiveId]="modalDirectiveId()"
+    [initialDateIso]="modalDateIso()"
+    [initialStartMinute]="modalStartMinute()"
+    [initialEndMinute]="modalEndMinute()"
+    [directives]="data.directives"
+    [spaces]="data.spaces"
+    [members]="data.members"
+    [budgetLines]="data.budgetLines"
+    (saved)="onEventsSaved()"
+  />
+
+  <app-spaces-dialog
+    [(open)]="spacesModalOpen"
+    [spaces]="data.spaces"
+    (saved)="reloadOverview()"
+  />
+
+  <app-copy-schedule-dialog
+    [(open)]="copyModalOpen"
+    [targetYear]="year()"
+    [availableYears]="data.availableYears"
+    (copied)="reloadOverview()"
+  />
+}
