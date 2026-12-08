@@ -1,0 +1,254 @@
+<div class="ch-page">
+  <section class="ch-hero" aria-label="Cabecera del historial de cambios">
+    <div class="ch-hero__lead">
+      <span class="ch-hero__badge" aria-hidden="true">
+        <app-icon name="badge-check" [size]="22" variant="duotone" />
+      </span>
+      <div>
+        <h1 class="ch-hero__title">Historial de cambios</h1>
+        <p class="ch-hero__subtitle">
+          Lo nuevo de Iglesia 238 en cada versión: funciones nuevas, mejoras y correcciones.
+        </p>
+      </div>
+    </div>
+
+    <div class="ch-current-card">
+      <span class="ch-current-card__eyebrow">Versión actual</span>
+      <span class="ch-current-card__version">{{ currentVersion }}</span>
+      <span class="ch-current-card__date">{{ latestDateLabel }}</span>
+    </div>
+  </section>
+
+  <section class="ch-toolbar" aria-label="Filtros del historial de cambios">
+    <div class="ch-search">
+      <span class="ch-search__icon" aria-hidden="true">
+        <app-icon name="search" [size]="16" />
+      </span>
+      <input
+        class="input ch-search__input"
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchChange($event)"
+        placeholder="Buscar un cambio o una versión"
+        aria-label="Buscar un cambio o una versión"
+      />
+      @if (searchQuery().trim().length > 0) {
+        <button
+          type="button"
+          class="ch-search__clear"
+          appCustomTooltip="Limpiar búsqueda"
+          aria-label="Limpiar búsqueda"
+          (click)="onSearchChange('')"
+        >
+          <app-icon name="x" [size]="15" />
+        </button>
+      }
+    </div>
+
+    <div class="ch-filters" role="group" aria-label="Filtrar por categoría de cambio">
+      <button
+        type="button"
+        class="ch-filter-btn"
+        [attr.aria-pressed]="selectedCategory() === 'all'"
+        (click)="onCategoryChange('all')"
+      >
+        <app-icon name="layout-grid" [size]="14" />
+        Todos
+        <span class="ch-filter-btn__count">{{ totals.all }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="ch-filter-btn ch-filter-btn--feature"
+        [attr.aria-pressed]="selectedCategory() === 'feature'"
+        (click)="onCategoryChange('feature')"
+      >
+        <app-icon name="sparkles" [size]="14" />
+        Nuevas funciones
+        <span class="ch-filter-btn__count">{{ totals.feature }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="ch-filter-btn ch-filter-btn--improvement"
+        [attr.aria-pressed]="selectedCategory() === 'improvement'"
+        (click)="onCategoryChange('improvement')"
+      >
+        <app-icon name="trending-up" [size]="14" />
+        Mejoras
+        <span class="ch-filter-btn__count">{{ totals.improvement }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="ch-filter-btn ch-filter-btn--fix"
+        [attr.aria-pressed]="selectedCategory() === 'fix'"
+        (click)="onCategoryChange('fix')"
+      >
+        <app-icon name="wrench" [size]="14" />
+        Correcciones
+        <span class="ch-filter-btn__count">{{ totals.fix }}</span>
+      </button>
+    </div>
+
+    <button type="button" class="btn btn--secondary btn--sm" (click)="toggleExpandAll()">
+      <app-icon name="chevrons-up-down" [size]="15" />
+      {{ allExpanded() ? 'Colapsar todo' : 'Expandir todo' }}
+    </button>
+  </section>
+
+  @if (visibleReleases().length === 0) {
+    <section class="card">
+      <app-empty-state
+        icon="history"
+        title="Sin cambios para el filtro actual"
+        description="Prueba con otra palabra clave, número de versión o categoría."
+      >
+        <button type="button" class="btn btn--secondary btn--sm" (click)="resetFilters()">
+          Limpiar filtros
+        </button>
+      </app-empty-state>
+    </section>
+  } @else {
+    <div class="ch-timeline" role="region" aria-label="Línea de tiempo de versiones">
+      @for (release of visibleReleases(); track release.version) {
+        @let isLatest = release.version === latestVersion;
+        @let expanded = isExpanded(release.version);
+
+        <div class="ch-node">
+          <span class="ch-node__dot" [class.ch-node__dot--latest]="isLatest" aria-hidden="true"></span>
+
+          <article class="ch-release-card" [class.ch-release-card--latest]="isLatest">
+            <button
+              type="button"
+              class="ch-release-head"
+              [attr.aria-expanded]="expanded"
+              (click)="toggleVersion(release.version)"
+            >
+              <div class="ch-release-head__left">
+                <span class="ch-version-pill" [class.ch-version-pill--latest]="isLatest">
+                  v{{ release.version }}
+                </span>
+
+                @if (isLatest) {
+                  <span class="ch-actual-pill">Actual</span>
+                }
+
+                <div class="ch-date-block">
+                  <span class="ch-date-block__long">{{ formatDate(release.date) }}</span>
+                  <span class="ch-date-block__rel">{{ formatRelative(release.date) }}</span>
+                </div>
+              </div>
+
+              <div class="ch-release-head__right">
+                @if (release.features.length > 0) {
+                  <span class="ch-count-chip ch-count-chip--feature" appCustomTooltip="Nuevas funciones">
+                    <app-icon name="sparkles" [size]="12" />
+                    {{ release.features.length }}
+                  </span>
+                }
+                @if (release.improvements.length > 0) {
+                  <span class="ch-count-chip ch-count-chip--improvement" appCustomTooltip="Mejoras">
+                    <app-icon name="trending-up" [size]="12" />
+                    {{ release.improvements.length }}
+                  </span>
+                }
+                @if (release.fixes.length > 0) {
+                  <span class="ch-count-chip ch-count-chip--fix" appCustomTooltip="Correcciones">
+                    <app-icon name="wrench" [size]="12" />
+                    {{ release.fixes.length }}
+                  </span>
+                }
+                <span class="ch-chevron" aria-hidden="true">
+                  <app-icon [name]="expanded ? 'chevron-up' : 'chevron-down'" [size]="16" />
+                </span>
+              </div>
+            </button>
+
+            @if (expanded) {
+              <div class="ch-release-body">
+                @if (release.features.length > 0) {
+                  <section class="ch-section" aria-label="Nuevas funciones">
+                    <div class="ch-section__heading ch-section__heading--feature">
+                      <app-icon name="sparkles" [size]="13" />
+                      <span>Nuevas funciones</span>
+                      <span>{{ release.features.length }}</span>
+                    </div>
+                    <ul class="ch-items">
+                      @for (item of release.features; track $index) {
+                        <li class="ch-item ch-item--feature">
+                          @for (seg of item.segments; track $index) {
+                            @if (seg.bold) {
+                              <strong>{{ seg.text }}</strong>
+                            } @else {
+                              {{ seg.text }}
+                            }
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                @if (release.improvements.length > 0) {
+                  <section class="ch-section" aria-label="Mejoras">
+                    <div class="ch-section__heading ch-section__heading--improvement">
+                      <app-icon name="trending-up" [size]="13" />
+                      <span>Mejoras</span>
+                      <span>{{ release.improvements.length }}</span>
+                    </div>
+                    <ul class="ch-items">
+                      @for (item of release.improvements; track $index) {
+                        <li class="ch-item ch-item--improvement">
+                          @for (seg of item.segments; track $index) {
+                            @if (seg.bold) {
+                              <strong>{{ seg.text }}</strong>
+                            } @else {
+                              {{ seg.text }}
+                            }
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                @if (release.fixes.length > 0) {
+                  <section class="ch-section" aria-label="Correcciones">
+                    <div class="ch-section__heading ch-section__heading--fix">
+                      <app-icon name="wrench" [size]="13" />
+                      <span>Correcciones</span>
+                      <span>{{ release.fixes.length }}</span>
+                    </div>
+                    <ul class="ch-items">
+                      @for (item of release.fixes; track $index) {
+                        <li class="ch-item ch-item--fix">
+                          @for (seg of item.segments; track $index) {
+                            @if (seg.bold) {
+                              <strong>{{ seg.text }}</strong>
+                            } @else {
+                              {{ seg.text }}
+                            }
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+              </div>
+            }
+          </article>
+        </div>
+      }
+    </div>
+
+    @if (hiddenCount() > 0) {
+      <div class="ch-more-wrap">
+        <button type="button" class="btn btn--secondary btn--sm" (click)="showAllVersions.set(true)">
+          <app-icon name="history" [size]="15" />
+          Ver versiones anteriores ({{ hiddenCount() }} más)
+        </button>
+      </div>
+    }
+  }
+</div>

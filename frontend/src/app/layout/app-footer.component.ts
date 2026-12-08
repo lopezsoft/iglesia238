@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { ReleaseNotesStateService } from '../features/changes-history/data/release-notes-state.service';
 import { CustomTooltipDirective } from '../shared/ui/custom-tooltip.directive';
 import { IconComponent } from '../shared/ui/icon.component';
 
-/** Copyright line and version pill fixed/sticky at the bottom of the authenticated layout, mirroring `.topbar`. */
+/** Copyright line and interactive version pill fixed/sticky at the bottom of the authenticated layout, mirroring `.topbar`. */
 @Component({
   selector: 'app-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CustomTooltipDirective, IconComponent],
+  imports: [CustomTooltipDirective, IconComponent, RouterLink],
   styles: `
     @use 'tokens' as *;
     @use 'mixins' as *;
@@ -54,6 +56,19 @@ import { IconComponent } from '../shared/ui/icon.component';
       background: $color-surface-2;
       color: $color-primary;
       font-weight: $font-weight-bold;
+      text-decoration: none;
+
+      &--link:hover {
+        background: $color-primary-soft;
+        color: $color-primary-strong;
+      }
+    }
+
+    .footer__unread-dot {
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: $radius-pill;
+      background: $color-success;
     }
   `,
   template: `
@@ -64,13 +79,31 @@ import { IconComponent } from '../shared/ui/icon.component';
       >
       · Todos los derechos reservados
     </p>
-    <span class="footer__version" [appCustomTooltip]="'Versión ' + version">
-      <app-icon name="shield-check" [size]="12" />
-      Versión {{ version }}
-    </span>
+    @if (locked()) {
+      <span class="footer__version" [appCustomTooltip]="'Versión ' + version">
+        <app-icon name="shield-check" [size]="12" />
+        Versión {{ version }}
+      </span>
+    } @else {
+      <a
+        class="footer__version footer__version--link"
+        routerLink="/changes-history"
+        [appCustomTooltip]="hasUnread() ? 'Hay novedades sin leer · Ver historial de cambios' : 'Ver historial de cambios · Versión ' + version"
+      >
+        <app-icon name="shield-check" [size]="12" />
+        Versión {{ version }}
+        @if (hasUnread()) {
+          <span class="footer__unread-dot" aria-hidden="true"></span>
+        }
+      </a>
+    }
   `,
 })
 export class AppFooterComponent {
+  private readonly releaseNotesState = inject(ReleaseNotesStateService);
+
+  readonly locked = input(false);
   protected readonly year = new Date().getFullYear();
   protected readonly version = environment.appVersion;
+  protected readonly hasUnread = this.releaseNotesState.hasUnread;
 }
