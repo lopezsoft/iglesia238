@@ -216,6 +216,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/profile/profile.routes'),
       },
       {
+        path: 'changes-history',
+        title: 'Historial de cambios',
+        loadChildren: () => import('./features/changes-history/changes-history.routes'),
+      },
+      {
         path: 'forbidden',
         title: 'Sin acceso',
         loadComponent: () => import('./features/errors/forbidden.page'),

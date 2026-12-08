@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { DebugService } from '../core/debug/debug.service';
+import { ReleaseNotesStateService } from '../features/changes-history/data/release-notes-state.service';
 import { DropdownComponent } from '../shared/ui/dropdown.component';
 import { IconComponent } from '../shared/ui/icon.component';
 
@@ -41,6 +42,13 @@ import { IconComponent } from '../shared/ui/icon.component';
           <app-icon name="key" [size]="18" />
           Cambiar contraseña
         </a>
+        <a class="menu-item" role="menuitem" routerLink="/changes-history">
+          <app-icon name="sparkles" [size]="18" />
+          Historial de cambios
+          @if (hasUnread()) {
+            <span class="badge badge--success">Nuevo</span>
+          }
+        </a>
         <div class="menu-divider"></div>
       }
       <button type="button" role="menuitem" class="menu-item menu-item--danger" (click)="logout()">
@@ -54,6 +62,9 @@ export class UserMenuComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly debug = inject(DebugService);
+  private readonly releaseNotesState = inject(ReleaseNotesStateService);
+
+  protected readonly hasUnread = this.releaseNotesState.hasUnread;
 
   protected readonly user = this.auth.user;
   /** Profile pages are part of the app: they stay closed until the e-mail is confirmed. */

@@ -1,14 +1,14 @@
 {
   "name": "frontend",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve --port 4700 --open",
-    "prebuild": "node scripts/write-version-manifest.mjs",
+    "prebuild": "node scripts/write-version-manifest.mjs && node scripts/sync-release-notes.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "version": "node scripts/write-version-manifest.mjs"
+    "version": "node scripts/write-version-manifest.mjs && node scripts/sync-release-notes.mjs"
   },
   "prettier": {
     "printWidth": 100,

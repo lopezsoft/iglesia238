@@ -8,6 +8,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.30.0 - 2026-12-07
+
+### Added
+
+- **Historial de cambios integrado en la aplicación (`/changes-history` y redirección `/#/changes-history`):**
+  - Separación estricta entre bitácora técnica para desarrolladores (`CHANGELOG.md`) y notas de versión para usuarios finales (`RELEASE_NOTES.md`), sincronizadas hacia `frontend/src/app/features/changes-history/data/release-notes.generated.ts` mediante `frontend/scripts/sync-release-notes.mjs` (`prebuild` / `version`) con verificación automática contra terminología técnica.
+  - Nueva pantalla `ChangesHistoryPage` (`frontend/src/app/features/changes-history/`) con tarjeta hero de versión actual, buscador insensible a tildes por texto o versión, filtros por categoría (`Todos`, `Nuevas funciones`, `Mejoras`, `Correcciones`) con contadores, línea de tiempo en acordeón, expansión/colapso masivo y botón progresivo «Ver versiones anteriores».
+  - Acceso directo desde la píldora de versión en `AppFooterComponent` y el menú de usuario (`UserMenuComponent`), indicador de novedades sin leer (`ReleaseNotesStateService`) sobre la última versión documentada y redirección transparente de rutas heredadas `/#/changes-history` en `App`.
+
 ## 0.29.0 - 2026-12-07
 
 ### Added
