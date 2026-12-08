@@ -1,0 +1,10 @@
+// Shared directive palette mixins/helpers using CSS custom properties defined in `_theme.scss`.
+@mixin cal-tone-variants {
+  @for $i from 0 through 7 {
+    &[data-tone='#{$i}'] {
+      --cal-fg: var(--cal-tone-#{$i}-fg);
+      --cal-soft: var(--cal-tone-#{$i}-soft);
+      --cal-border: var(--cal-tone-#{$i}-border);
+    }
+  }
+}

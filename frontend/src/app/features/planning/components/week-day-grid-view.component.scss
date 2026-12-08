@@ -1,0 +1,220 @@
+@use 'tokens' as *;
+@use 'planning-tones' as *;
+
+.time-grid {
+  overflow: hidden;
+  padding: 0;
+}
+
+.time-grid__head,
+.time-grid__allday,
+.time-grid__body {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(var(--col-count, 1), minmax(0, 1fr));
+}
+
+.time-grid__head {
+  border-bottom: 1px solid $color-border;
+  background: $color-surface-tint;
+}
+
+.time-grid__corner,
+.time-grid__allday-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-2;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-bold;
+  color: $color-ink-muted;
+  border-right: 1px solid $color-border;
+}
+
+.time-grid__day-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: $space-2;
+  border: 0;
+  border-right: 1px solid $color-border;
+  background: transparent;
+  cursor: pointer;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  &--today {
+    background: $color-primary-soft;
+    color: $color-primary-strong;
+  }
+}
+
+.time-grid__weekday {
+  font-size: $font-size-2xs;
+  color: $color-ink-muted;
+  text-transform: uppercase;
+}
+
+.time-grid__daynum {
+  font-size: $font-size-md;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+}
+
+.time-grid__allday {
+  border-bottom: 1px solid $color-border;
+  background: $color-surface;
+}
+
+.time-grid__allday-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: $space-1;
+  border-right: 1px solid $color-border;
+
+  &:last-child {
+    border-right: 0;
+  }
+}
+
+.allday-chip {
+  @include cal-tone-variants;
+  border: 1px solid var(--cal-border);
+  border-left: 3px solid var(--cal-fg);
+  border-radius: $radius-xs;
+  background: var(--cal-soft);
+  color: $color-ink;
+  padding: 0.2rem $space-2;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-semibold;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+
+  &--proposed {
+    border-style: dashed;
+  }
+}
+
+.time-grid__scroll {
+  max-height: 36rem;
+  overflow-y: auto;
+}
+
+.time-grid__body {
+  position: relative;
+  height: 60rem; // 24h * 2.5rem per hour
+}
+
+.time-grid__hours {
+  display: grid;
+  grid-template-rows: repeat(24, minmax(0, 1fr));
+  border-right: 1px solid $color-border;
+  background: $color-surface-tint;
+}
+
+.time-grid__hour-label {
+  padding: 0.15rem $space-2 0 0;
+  text-align: right;
+  font-size: $font-size-2xs;
+  color: $color-ink-subtle;
+  border-bottom: 1px solid $color-border;
+}
+
+.time-grid__col {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(24, minmax(0, 1fr));
+  border-right: 1px solid $color-border;
+
+  &:last-child {
+    border-right: 0;
+  }
+}
+
+.time-grid__slot {
+  border: 0;
+  border-bottom: 1px solid $color-border;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-surface-tint;
+  }
+}
+
+.timed-block {
+  @include cal-tone-variants;
+  position: absolute;
+  z-index: 2;
+  padding: 0.2rem $space-2;
+  border: 1px solid var(--cal-border);
+  border-left: 3px solid var(--cal-fg);
+  border-radius: $radius-xs;
+  background: var(--cal-soft);
+  color: $color-ink;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+
+  &:hover {
+    z-index: 4;
+    box-shadow: $shadow-card-hover;
+  }
+
+  &--proposed {
+    border-style: dashed;
+  }
+
+  &--warning {
+    box-shadow: inset 0 0 0 1px $color-warning;
+  }
+}
+
+.timed-block__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $font-size-3xs;
+  font-weight: $font-weight-bold;
+  color: var(--cal-fg);
+}
+
+.timed-block__title {
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timed-block__meta {
+  font-size: $font-size-3xs;
+  color: $color-ink-muted;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-warn-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: $radius-pill;
+  background: $color-warning;
+  color: $color-on-primary;
+  font-size: 0.58rem;
+  font-weight: $font-weight-extrabold;
+  flex-shrink: 0;
+}

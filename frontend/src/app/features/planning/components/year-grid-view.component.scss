@@ -1,0 +1,143 @@
+@use 'tokens' as *;
+@use 'planning-tones' as *;
+
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-4;
+
+  @media (max-width: $breakpoint-lg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: $breakpoint-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: $breakpoint-sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mini-month {
+  padding: $space-3;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.mini-month__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mini-month__title {
+  border: 0;
+  background: transparent;
+  padding: 0.1rem $space-1;
+  border-radius: $radius-xs;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
+}
+
+.mini-month__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: $font-size-3xs;
+  font-weight: $font-weight-bold;
+  color: $color-ink-subtle;
+}
+
+.mini-month__weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mini-month__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.mini-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 2.05rem;
+  padding: 0.18rem 0.1rem;
+  border: 1px solid transparent;
+  border-radius: $radius-xs;
+  background: transparent;
+  color: $color-ink;
+  font-size: $font-size-2xs;
+  cursor: pointer;
+
+  &:hover:not(&--empty) {
+    background: $color-surface-2;
+  }
+
+  &--empty {
+    cursor: default;
+  }
+
+  &--multi {
+    background: $color-surface-tint;
+  }
+
+  &--busy {
+    font-weight: $font-weight-semibold;
+  }
+
+  &--warning {
+    border-color: $color-warning;
+  }
+
+  &--today {
+    background: $color-primary-soft;
+    color: $color-primary-strong;
+    font-weight: $font-weight-bold;
+  }
+
+  &--selected {
+    border-color: $color-primary;
+    box-shadow: 0 0 0 1px $color-primary;
+  }
+}
+
+.mini-day__num {
+  line-height: 1.1;
+}
+
+.mini-day__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.mini-day__dot {
+  @include cal-tone-variants;
+  width: 5px;
+  height: 5px;
+  border-radius: $radius-pill;
+  background: var(--cal-fg);
+}
+
+.mini-day__plus {
+  font-size: 0.55rem;
+  font-weight: $font-weight-bold;
+  color: $color-ink-muted;
+  line-height: 1;
+}

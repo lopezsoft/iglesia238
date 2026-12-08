@@ -130,3 +130,37 @@ ALTER TABLE `internal_transfers`
     (`from_fund_id` IS NOT NULL AND `to_fund_id` IS NOT NULL AND `from_fund_id` <> `to_fund_id`)
     OR (`from_treasury_account_id` IS NOT NULL AND `to_treasury_account_id` IS NOT NULL AND `from_treasury_account_id` <> `to_treasury_account_id`)
   );
+
+-- Reglas del módulo de planeación anual y cronograma de directivas (planning).
+ALTER TABLE `annual_schedules`
+  ADD CONSTRAINT `chk_as_year` CHECK (`year` BETWEEN 2000 AND 2200);
+
+ALTER TABLE `work_plan_items`
+  ADD CONSTRAINT `chk_wpi_dates` CHECK (`proposed_ends_on` >= `proposed_starts_on`),
+  ADD CONSTRAINT `chk_wpi_time_window` CHECK (
+    (`is_all_day` = 1 AND `start_minute` IS NULL AND `end_minute` IS NULL)
+    OR (
+      `is_all_day` = 0
+      AND `start_minute` BETWEEN 0 AND 1439
+      AND `end_minute` BETWEEN 1 AND 1440
+      AND (`proposed_ends_on` > `proposed_starts_on` OR `end_minute` > `start_minute`)
+    )
+  );
+
+ALTER TABLE `schedule_events`
+  ADD CONSTRAINT `chk_se_dates` CHECK (`ends_on` >= `starts_on`),
+  ADD CONSTRAINT `chk_se_active` CHECK (
+    (`status` <> 'CANCELLED' AND `active_key` = 1) OR (`status` = 'CANCELLED' AND `active_key` IS NULL)
+  ),
+  ADD CONSTRAINT `chk_se_time_window` CHECK (
+    (`is_all_day` = 1 AND `start_minute` IS NULL AND `end_minute` IS NULL)
+    OR (
+      `is_all_day` = 0
+      AND `start_minute` BETWEEN 0 AND 1439
+      AND `end_minute` BETWEEN 1 AND 1440
+      AND (`ends_on` > `starts_on` OR `end_minute` > `start_minute`)
+    )
+  ),
+  ADD CONSTRAINT `chk_se_warnings_ack` CHECK (
+    `has_warnings` = 0 OR `warnings_acknowledged` = 1
+  );

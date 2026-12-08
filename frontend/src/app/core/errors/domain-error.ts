@@ -10,6 +10,8 @@ export class DomainError extends Error {
     readonly status?: number,
     /** Seconds to wait before retrying (429 and locked accounts), when the API says so. */
     readonly retryAfterSeconds?: number | null,
+    /** Optional structured metadata (e.g. simultaneous event warnings awaiting confirmation). */
+    readonly details?: Readonly<Record<string, unknown>>,
   ) {
     super(message);
     this.name = 'DomainError';

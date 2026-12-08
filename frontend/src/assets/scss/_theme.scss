@@ -93,6 +93,32 @@ $tone-values: (
       --tone-#{$name}-#{$part}: #{$value};
     }
   }
+
+  // Paleta semántica de 8 tonos para directivas en Cronograma Anual
+  --cal-tone-0-fg: #1f56c4;
+  --cal-tone-0-soft: #e7eefb;
+  --cal-tone-0-border: #b7cdf6;
+  --cal-tone-1-fg: #4f46c8;
+  --cal-tone-1-soft: #e6e5fb;
+  --cal-tone-1-border: #c5c2f3;
+  --cal-tone-2-fg: #17874f;
+  --cal-tone-2-soft: #dcf6e8;
+  --cal-tone-2-border: #a8e3c4;
+  --cal-tone-3-fg: #b45309;
+  --cal-tone-3-soft: #fef3c7;
+  --cal-tone-3-border: #fcd34d;
+  --cal-tone-4-fg: #0e7490;
+  --cal-tone-4-soft: #cffafe;
+  --cal-tone-4-border: #8be0f0;
+  --cal-tone-5-fg: #be123c;
+  --cal-tone-5-soft: #ffe4e6;
+  --cal-tone-5-border: #fda4af;
+  --cal-tone-6-fg: #7e22ce;
+  --cal-tone-6-soft: #f3e8ff;
+  --cal-tone-6-border: #d8b4fe;
+  --cal-tone-7-fg: #334155;
+  --cal-tone-7-soft: #e2e8f0;
+  --cal-tone-7-border: #cbd5e1;
 }
 
 [data-theme='dark'] {
@@ -143,4 +169,29 @@ $tone-values: (
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 3%);
   --shadow-card-hover: 0 0 0 1px rgb(91 141 255 / 40%);
   --shadow-overlay: 0 16px 40px rgb(0 0 0 / 55%);
+
+  --cal-tone-0-fg: #8db6ff;
+  --cal-tone-0-soft: rgb(91 141 255 / 18%);
+  --cal-tone-0-border: rgb(91 141 255 / 42%);
+  --cal-tone-1-fg: #a5a0ff;
+  --cal-tone-1-soft: rgb(129 124 248 / 18%);
+  --cal-tone-1-border: rgb(129 124 248 / 42%);
+  --cal-tone-2-fg: #6ee7b7;
+  --cal-tone-2-soft: rgb(52 211 153 / 18%);
+  --cal-tone-2-border: rgb(52 211 153 / 42%);
+  --cal-tone-3-fg: #fcd34d;
+  --cal-tone-3-soft: rgb(251 191 36 / 18%);
+  --cal-tone-3-border: rgb(251 191 36 / 42%);
+  --cal-tone-4-fg: #67e8f9;
+  --cal-tone-4-soft: rgb(34 211 238 / 18%);
+  --cal-tone-4-border: rgb(34 211 238 / 42%);
+  --cal-tone-5-fg: #fda4af;
+  --cal-tone-5-soft: rgb(251 113 133 / 18%);
+  --cal-tone-5-border: rgb(251 113 133 / 42%);
+  --cal-tone-6-fg: #d8b4fe;
+  --cal-tone-6-soft: rgb(192 132 252 / 18%);
+  --cal-tone-6-border: rgb(192 132 252 / 42%);
+  --cal-tone-7-fg: #cbd5e1;
+  --cal-tone-7-soft: rgb(148 163 184 / 18%);
+  --cal-tone-7-border: rgb(148 163 184 / 42%);
 }

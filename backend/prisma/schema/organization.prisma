@@ -265,6 +265,10 @@ model Congregation {
   aiAccessTokens         AiAccessToken[]
   certificates           Certificate[]
   membershipCards        MembershipCard[]
+  congregationSpaces     CongregationSpace[]
+  annualSchedules        AnnualSchedule[]
+  directiveWorkPlans     DirectiveWorkPlan[]
+  scheduleEvents         ScheduleEvent[]
 
   @@unique([denominationId, name])
   @@unique([denominationId, code])

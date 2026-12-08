@@ -1,0 +1,67 @@
+@use 'tokens' as *;
+@use 'planning-tones' as *;
+
+.day-drawer__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.day-drawer__item {
+  @include cal-tone-variants;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  padding: $space-3;
+  border: 1px solid var(--cal-border);
+  border-left: 4px solid var(--cal-fg);
+  border-radius: $radius-control;
+  background: var(--cal-soft);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: $shadow-card;
+  }
+
+  &--proposed {
+    border-style: dashed;
+  }
+}
+
+.day-drawer__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  font-size: $font-size-xs;
+}
+
+.day-drawer__dir {
+  font-weight: $font-weight-bold;
+  color: var(--cal-fg);
+}
+
+.day-drawer__time {
+  font-family: $font-mono;
+  color: $color-ink-muted;
+}
+
+.day-drawer__title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+}
+
+.day-drawer__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  font-size: $font-size-xs;
+  color: $color-ink-muted;
+}

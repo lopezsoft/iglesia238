@@ -1,0 +1,82 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.gov-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.gov-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.gov-bar__acta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  padding-top: $space-2;
+  border-top: 1px solid $color-border;
+  width: 100%;
+}
+
+.planning-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $space-4;
+
+  @include from($breakpoint-lg) {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.calendar-stage {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.cal-toolbar__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.cal-toolbar__period {
+  font-size: $font-size-md;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+  min-width: 10rem;
+}
+
+.cal-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.cal-toolbar__space {
+  min-width: 12.5rem;
+}
+
+.cal-toolbar__search {
+  min-width: 12rem;
+}

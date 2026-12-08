@@ -1,0 +1,89 @@
+@use 'tokens' as *;
+@use 'planning-tones' as *;
+
+.agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.agenda-month {
+  padding: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.agenda-month__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    font-size: $font-size-md;
+  }
+}
+
+.agenda-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: $space-2 $space-3;
+    border-bottom: 1px solid $color-border;
+    text-align: left;
+    vertical-align: top;
+    font-size: $font-size-sm;
+  }
+
+  th {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    color: $color-ink-muted;
+    background: $color-surface-tint;
+  }
+}
+
+.agenda-row {
+  cursor: pointer;
+
+  &:hover {
+    background: $color-surface-tint;
+  }
+
+  &__date {
+    white-space: nowrap;
+    font-family: $font-mono;
+    font-size: $font-size-xs;
+  }
+
+  &__title {
+    font-weight: $font-weight-semibold;
+    color: $color-ink;
+    white-space: normal;
+  }
+
+  &__sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-1;
+    margin-top: 2px;
+    font-size: $font-size-xs;
+    color: $color-ink-muted;
+  }
+}
+
+.agenda-dir {
+  @include cal-tone-variants;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem $space-2;
+  border-radius: $radius-pill;
+  border: 1px solid var(--cal-border);
+  background: var(--cal-soft);
+  color: var(--cal-fg);
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+}

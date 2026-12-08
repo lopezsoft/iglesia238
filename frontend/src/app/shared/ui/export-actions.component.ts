@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { IconComponent } from './icon.component';
 
-export type ExportFormat = 'pdf' | 'xlsx' | 'csv';
+export type ExportFormat = 'pdf' | 'xlsx' | 'csv' | 'ics';
 
-const FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = { pdf: 'PDF', xlsx: 'Excel', csv: 'CSV' };
+const FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = { pdf: 'PDF', xlsx: 'Excel', csv: 'CSV', ics: 'ICS' };
 
 /**
  * "DESCARGAR  PDF  Excel" pill. It only emits the chosen format: the page decides whether the
@@ -27,7 +27,7 @@ const FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = { pdf: 'PDF', xlsx
           [attr.aria-label]="'Descargar en ' + labelOf(format)"
           (click)="requested.emit(format)"
         >
-          <app-icon [name]="format === 'pdf' ? 'file-text' : 'table'" [size]="14" />
+          <app-icon [name]="format === 'pdf' ? 'file-text' : format === 'ics' ? 'calendar' : 'table'" [size]="14" />
           {{ labelOf(format) }}
         </button>
       }

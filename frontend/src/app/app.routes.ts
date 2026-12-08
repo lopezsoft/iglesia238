@@ -91,6 +91,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/governance/directives/directives.routes'),
       },
       {
+        path: 'planning',
+        title: 'Cronograma anual',
+        canMatch: [permissionGuard(...ACCESS.planning)],
+        loadChildren: () => import('./features/planning/planning.routes'),
+      },
+      {
         path: 'privacy-policy',
         title: 'Política de datos',
         canMatch: [permissionGuard(...ACCESS.privacyPolicy)],

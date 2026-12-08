@@ -38,6 +38,17 @@ export const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
   chk_certificates_void_reason:
     'Solo un certificado anulado puede tener motivo de anulación.',
   chk_person_studies_year: 'El año del estudio no es válido.',
+  chk_as_year: 'El año del cronograma debe estar entre 2000 y 2200.',
+  chk_wpi_dates:
+    'La fecha final propuesta de la actividad no puede ser anterior a la inicial.',
+  chk_wpi_time_window:
+    'La franja horaria de la actividad propuesta no es válida.',
+  chk_se_dates:
+    'La fecha final del evento no puede ser anterior a la fecha inicial.',
+  chk_se_active: 'El estado activo del evento no es coherente.',
+  chk_se_time_window: 'La franja horaria del evento no es válida.',
+  chk_se_warnings_ack:
+    'Debes confirmar las advertencias de simultaneidad antes de guardar el evento.',
 };
 
 export const GENERIC_CHECK_MESSAGE =

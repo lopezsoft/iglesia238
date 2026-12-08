@@ -8,6 +8,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## Sin publicar
 
+## 0.29.0 - 2026-12-07
+
+### Added
+
+- **Módulo de Cronograma Anual y Planes de Trabajo de Directivas (`planning`, Prisma + NestJS + Angular):**
+  - **Modelo de datos y migración (`backend/prisma/schema/planning.prisma`):** nuevas tablas `congregation_spaces`, `annual_schedules`, `directive_work_plans`, `directive_work_plan_items`, `schedule_events`, `schedule_event_revisions` y `schedule_decision_logs` con restricciones `CHECK` e índices por congregación, preservando intacto `ministries.prisma`.
+  - **Motor de conflictos por capas (`domain/conflict-rules/`):** regla bloqueante `DUPLICATE_EVENT` (`409` sin pérdida de datos) y 5 reglas de advertencia no bloqueantes para eventos simultáneos (`SPACE_CONFLICT`, `EXCLUSIVE_CONGREGATION_CONFLICT`, `RESPONSIBLE_CONFLICT`, `DIRECTIVE_OVERLAP`, `CROSS_DIRECTIVE_CONCURRENCY`) con confirmación explícita (`acknowledgeWarnings` + `conflictNote` y código `409 WARNING_CONFIRMATION_REQUIRED`) y sugerencias automáticas de fechas alternativas.
+  - **Flujo Secretaría + Junta Local sin cuentas de directivas (`planning.read`, `planning.manage`, `planning.approve`):** recepción de planes por canales externos (`PHYSICAL`, `DOCUMENT`, `SPREADSHEET`, `WHATSAPP`, `EMAIL`, `IN_MEETING`), carga individual, tabla rápida en lote (`addWorkPlanItemsBatch`), importación CSV/TSV con tolerancia a filas erróneas y plantilla descargable, radicación ante Junta Local, registro de decisiones por ítem con referencia de acta y programación inmediata o diferida en el calendario.
+  - **Calendario de 12 meses estilo Google Calendar (`/planning`):** vistas **Año** (12 mini-meses con puntos y tooltips sin truncamiento), **Mes** (carriles multi-día y drag-and-drop para reprogramar), **Semana** (horario 24 h), **Día** y **Agenda**, panel lateral de filtros por directiva, cajón completo por día (`DayEventsDrawerComponent`), gestión de espacios/recintos, copia de vigencia anterior y exportaciones **PDF** (anual y mensual), **CSV** e **iCalendar (`.ics`)**.
+
 ## 0.28.1 - 2026-11-30
 
 ### Fixed

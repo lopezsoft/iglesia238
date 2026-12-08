@@ -1,0 +1,205 @@
+@use 'tokens' as *;
+@use 'planning-tones' as *;
+
+.month-board {
+  overflow: hidden;
+  padding: 0;
+}
+
+.month-board__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid $color-border;
+  background: $color-surface-tint;
+}
+
+.month-board__weekday {
+  padding: $space-2 $space-3;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  color: $color-ink-muted;
+  text-transform: uppercase;
+  border-right: 1px solid $color-border;
+
+  &:last-child {
+    border-right: 0;
+  }
+}
+
+.month-board__weeks {
+  display: flex;
+  flex-direction: column;
+}
+
+.month-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 1.85rem repeat(var(--lane-count, 1), minmax(1.55rem, auto)) minmax(1.75rem, 1fr);
+  min-height: 7.5rem;
+  border-bottom: 1px solid $color-border;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.month-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: $space-1 $space-2;
+  border-right: 1px solid $color-border;
+  cursor: pointer;
+  min-width: 0;
+
+  &:nth-child(7n) {
+    border-right: 0;
+  }
+
+  &--outside {
+    background: $color-surface-2;
+    opacity: 0.68;
+  }
+
+  &--today {
+    background: $color-primary-soft;
+  }
+
+  &--selected {
+    box-shadow: inset 0 0 0 2px $color-primary;
+  }
+
+  &--drag-over {
+    background: $color-success-soft;
+    box-shadow: inset 0 0 0 2px $color-success;
+  }
+
+  &:hover .month-day__add {
+    opacity: 1;
+  }
+}
+
+.month-day__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-day__num {
+  border: 0;
+  background: transparent;
+  padding: 0.1rem $space-1;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  color: $color-ink;
+  cursor: pointer;
+}
+
+.month-day__add {
+  opacity: 0;
+  border: 0;
+  background: $color-surface;
+  color: $color-primary;
+  border-radius: $radius-pill;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: $shadow-card;
+  transition: opacity 120ms ease;
+}
+
+.month-day__more {
+  align-self: flex-start;
+  margin-top: auto;
+  border: 0;
+  background: transparent;
+  padding: 0.1rem $space-1;
+  border-radius: $radius-xs;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-bold;
+  color: $color-primary;
+  cursor: pointer;
+  z-index: 2;
+
+  &:hover {
+    background: $color-primary-soft;
+  }
+}
+
+.month-bar {
+  @include cal-tone-variants;
+  z-index: 2;
+  align-self: stretch;
+  margin: 1px 4px;
+  padding: 0.15rem $space-2;
+  border: 1px solid var(--cal-border);
+  border-left: 3px solid var(--cal-fg);
+  border-radius: $radius-xs;
+  background: var(--cal-soft);
+  color: var(--cal-fg);
+  font-size: $font-size-2xs;
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  min-width: 0;
+
+  &:hover {
+    filter: brightness(0.97);
+    box-shadow: $shadow-card;
+  }
+
+  &--proposed {
+    border-style: dashed;
+    opacity: 0.85;
+  }
+
+  &--warning {
+    box-shadow: inset 0 0 0 1px $color-warning;
+  }
+
+  &--cont-left {
+    margin-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left-width: 1px;
+  }
+
+  &--cont-right {
+    margin-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+.month-bar__warn {
+  display: inline-grid;
+  place-items: center;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: $radius-pill;
+  background: $color-warning;
+  color: $color-on-primary;
+  font-size: 0.6rem;
+  font-weight: $font-weight-extrabold;
+  flex-shrink: 0;
+}
+
+.month-bar__time {
+  font-weight: $font-weight-bold;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.month-bar__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: $font-weight-medium;
+  color: $color-ink;
+}

@@ -64,8 +64,14 @@ model User {
   createdDirectiveHandovers DirectiveHandover[]            @relation("DirectiveHandoverCreator")
   createdFundOpenings      FundOpeningBalance[]            @relation("FundOpeningCreator")
   createdTreasuryOpenings  TreasuryAccountOpeningBalance[] @relation("TreasuryAccountOpeningCreator")
-  createdInternalTransfers InternalTransfer[]              @relation("InternalTransferCreator")
-  createdTreasuryHandovers TreasuryHandover[]              @relation("TreasuryHandoverCreator")
+  createdInternalTransfers   InternalTransfer[]              @relation("InternalTransferCreator")
+  createdTreasuryHandovers   TreasuryHandover[]              @relation("TreasuryHandoverCreator")
+  approvedAnnualSchedules    AnnualSchedule[]                @relation("AnnualScheduleApprover")
+  loadedWorkPlans            DirectiveWorkPlan[]             @relation("WorkPlanLoader")
+  decidedWorkPlanItems       WorkPlanItem[]                  @relation("WorkPlanItemDecider")
+  createdScheduleEvents      ScheduleEvent[]                 @relation("ScheduleEventCreator")
+  authoredScheduleRevisions  ScheduleEventRevision[]         @relation("ScheduleRevisionAuthor")
+  authoredScheduleDecisions  ScheduleDecisionLog[]           @relation("ScheduleDecisionAuthor")
 
   @@map("users")
 }

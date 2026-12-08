@@ -1,11 +1,11 @@
 # Iglesia 238 — Plataforma de Gestión Eclesiástica, Contable y Administrativa
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.28.1-1d4ed8)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.29.0-1d4ed8)](CHANGELOG.md)
 [![Licencia: AGPL v3](https://img.shields.io/badge/licencia-GNU%20AGPLv3-047857)](LICENSE)
 [![Sitio Oficial](https://img.shields.io/badge/web-iglesia238.com-0f172a)](https://iglesia238.com)
 [![Nube Oficial](https://img.shields.io/badge/app-app.iglesia238.com-2563eb)](https://app.iglesia238.com)
 
-**Versión 0.28.1**. Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
+**Versión 0.29.0**. Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
 
 **Iglesia 238** es una plataforma multi-iglesia y multi-denominación de código abierto diseñada para gestionar con rigor pastoral, administrativo y contable cada congregación: **membresía, secretaría eclesiástica, contabilidad por fondos y liquidación denominacional de diezmos**, con aislamiento estricto de datos por denominación y por sede.
 
@@ -32,9 +32,11 @@ El plan de ingeniería, las decisiones de arquitectura y el backlog están en [`
    - Solicitudes públicas de membresía (`/apply`), flujo de aprobación/rechazo, ficha integral del miembro, núcleo familiar, estudios, cargos eclesiásticos, rangos pastorales, perfil socioeconómico, consentimientos de privacidad y anonimización.
 3. **Secretaría Eclesiástica y Certificados:**
    - Registro de asistencia por servicio y tendencias, actas de matrimonio, presentación de niños, períodos pastorales, carnés de membresía y emisión/verificación de certificados oficiales.
-4. **Contabilidad Congregacional y Liquidación de Diezmos:**
+4. **Planeación Anual y Planes de Trabajo de Directivas:**
+   - Calendario anual de 12 meses (Año, Mes, Semana, Día y Agenda) con detección de duplicidades, advertencias configurables para eventos simultáneos, carga de planes de directivas por Secretaría (formulario, tabla rápida e importación CSV/Excel), aprobación por acta de Junta Local y exportación PDF/CSV/ICS.
+5. **Contabilidad Congregacional y Liquidación de Diezmos:**
    - Configuración contable por denominación/sede, fondos y categorías, registro de aportes (diezmos, ofrendas, votos), libro de caja y comprobantes, presupuesto anual y liquidación periódica de diezmos hacia la denominación.
-5. **Seguridad, Usuarios, Roles y Auditoría:**
+6. **Seguridad, Usuarios, Roles y Auditoría:**
    - Invitaciones por correo transaccional (AWS SES / SMTP) y enlace único de un solo uso para WhatsApp, verificación de correo electrónico, límites de intentos en Redis y bitácora de auditoría sin exposición de datos personales.
 
 ---
